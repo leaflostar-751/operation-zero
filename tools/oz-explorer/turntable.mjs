@@ -1,13 +1,13 @@
 // GOKU "ghoomna": walks the camera ROUND every vehicle, character and landmark (8 angles + one top view) and saves one contact sheet per subject,
 // so every side of every thing can be looked at (by a person, by Claude, or by a vision model later). It also runs the pixel checks on every view.
 // It never edits game code; it only moves the detached debug camera and writes under --out.
-// Usage: node tools/oz-explorer/turntable.mjs <url> [--out turntable] [--only vehicles,characters,landmarks] [--landmarks meridien,vu,ashraf-palace,school-1] [--angles 8] [--names vehicle-ranger,hero] [--maxSeconds 600]
+// Usage: node tools/oz-explorer/turntable.mjs <url> [--out turntable] [--only vehicles,characters,landmarks] [--landmarks skyline-hotel,summit-univ,grand-pavilion,school-1] [--angles 8] [--names vehicle-ranger,hero] [--maxSeconds 600]
 import { chromium } from 'playwright';
 import fs from 'node:fs'; import path from 'node:path';
 import { flagsOf, analyze } from './eyes.mjs';
 const argv = process.argv.slice(2), url = argv[0]; if (!url || url.startsWith('--')) { console.error('usage: turntable.mjs <url> [--out dir] [--only a,b] [--landmarks id,id] [--angles 8]'); process.exit(2); }
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const OUT = String(opt('out', 'turntable')), ONLY = String(opt('only', 'vehicles,characters,landmarks')).split(','), ANG = +opt('angles', 8), LMS = String(opt('landmarks', 'meridien,vu,ashraf-palace,school-1')).split(','), NAMES = opt('names', null) ? String(opt('names')).split(',') : null, MAXS = +opt('maxSeconds', 0), T0 = Date.now(), late = []; // --maxSeconds N: do not START a new subject after N seconds (online runs must stay inside the job time limit)
+const OUT = String(opt('out', 'turntable')), ONLY = String(opt('only', 'vehicles,characters,landmarks')).split(','), ANG = +opt('angles', 8), LMS = String(opt('landmarks', 'skyline-hotel,summit-univ,grand-pavilion,school-1')).split(','), NAMES = opt('names', null) ? String(opt('names')).split(',') : null, MAXS = +opt('maxSeconds', 0), T0 = Date.now(), late = []; // --maxSeconds N: do not START a new subject after N seconds (online runs must stay inside the job time limit)
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
 const p = await b.newPage({ viewport: { width: 640, height: 400 } }); const pageErrs = []; p.on('pageerror', (e) => pageErrs.push(String(e)));

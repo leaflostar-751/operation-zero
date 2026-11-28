@@ -387,7 +387,7 @@ export class City {
         for (const br of BRIDGES) {
           if (Math.hypot(mx - br.at[0], mz - br.at[1]) < 16) skip = true;
         }
-        for (const r of this.roads) { if (r.type !== 'highway' && r.name !== 'Khwaja Gharib Nawaz Rd') continue; if (nearestOnLine(r.sp, mx, mz).d < r.w / 2 + 2) skip = true; }
+        for (const r of this.roads) { if (r.type !== 'highway' && r.name !== 'Crestview Boulevard') continue; if (nearestOnLine(r.sp, mx, mz).d < r.w / 2 + 2) skip = true; }
         if (skip) continue;
         segs.push({ x: mx, z: mz, len: L + 0.15, yaw: Math.atan2(tx, tz) });
       }
@@ -406,7 +406,7 @@ export class City {
 
     // bridge deck over the canal
     for (const br of BRIDGES) {
-      const road = this.roads.find((r) => r.name === 'Khwaja Gharib Nawaz Rd');
+      const road = this.roads.find((r) => r.name === 'Crestview Boulevard');
       const run = road.sp.filter((p) => Math.hypot(p[0] - br.at[0], p[1] - br.at[1]) < br.len / 2 + 12);
       if (run.length > 2) {
         const deck = new THREE.Mesh(
@@ -484,7 +484,7 @@ export class City {
         }
       } else {
         // gate spans the road: its local X axis points across the road
-        const road = this.roads.find((q) => q.name === 'Khwaja Gharib Nawaz Rd');
+        const road = this.roads.find((q) => q.name === 'Crestview Boulevard');
         const n = nearestOnLine(road.sp, x, z);
         x = n.x; z = n.z;
         const i = road.sp.findIndex((p) => Math.hypot(p[0] - n.x, p[1] - n.z) < 8);

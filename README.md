@@ -77,12 +77,12 @@ hand orientation on the rifle is not tuned (arm IK reaches the grips, wrist rota
 * Test stairs now use real dimensions (rise 0.17 m, going 0.28 m, 13 steps).
 * Full audit + prompts for Gemini: see the "Graphics Report" doc.
 
-## Stage 1.9 – Gujranwala city (compact)
+## Stage 1.9 – Redwater City (compact, fictional names)
 - Map is the same layout, shrunk (K=0.7 m/px, ~0.85 x 0.6 km). Press M for the full map.
 - Colonies: lanes (galiyan) every 38 m, attached houses back-to-back, front walls + gates, bazaar lanes of shopfronts.
-- Master City (east): gated villa plots (3 designs, portico/balcony/garage, lawns, palms).
+- Crestview Estates (east): gated villa plots (3 designs, portico/balcony/garage, lawns, palms).
 - Markaz-e-Sanat (west): walled factory compounds (mill, steel, cement silos, warehouse, cold store, workshops, power yard).
-- Landmarks: hospitals, Meridien hotel, VU, mosques, schools, petrol pumps, parks, wedding halls.
+- Landmarks: hospitals, Skyline hotel, Summit University, community buildings (library, health post, market hall), schools, petrol pumps, parks, pavilions. No religious buildings (owner rule).
 - Trees: real broadleaf / palm / cypress / shrub geometry (Trees.js). New: Districts.js, GeoBuilder.js.
 - Not yet done: BMW/Toyota/Jeep-grade car detail, real bike model (needs GLB assets or a further pass).
 

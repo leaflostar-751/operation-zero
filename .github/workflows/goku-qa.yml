@@ -104,7 +104,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 150
         run: |
-          if [ "$MODE" = deep ]; then ARGS="--angles 8 --landmarks all --maxSeconds 7200"; else ARGS="--angles 4 --landmarks meridien,vu --maxSeconds 600"; fi
+          if [ "$MODE" = deep ]; then ARGS="--angles 8 --landmarks all --maxSeconds 7200"; else ARGS="--angles 4 --landmarks skyline-hotel,summit-univ --maxSeconds 600"; fi
           node tools/oz-explorer/turntable.mjs http://localhost:4173/ --out reports/latest/turntable --only vehicles,characters,landmarks $ARGS
       - name: GOKU motion check - how the hero and GOKU run, and how every vehicle drives (extra, never blocks the upload)
         continue-on-error: true
@@ -118,7 +118,8 @@ jobs:
           { echo "== smoke";  node tests/smoke.mjs http://localhost:4173/ reports/latest/game/smoke.png
             echo "== a0";     node tests/a0_debug.mjs http://localhost:4173/
             echo "== goku";   node tests/goku_partner.mjs http://localhost:4173/
-            echo "== zombie pressure (real Rapier)"; node tests/zombie_pressure.mjs http://localhost:4173/ 60; } 2>&1 | tee reports/latest/game/tests.txt
+            echo "== zombie pressure (real Rapier)"; node tests/zombie_pressure.mjs http://localhost:4173/ 60
+            echo "== no religious building / no real place name (runtime)"; node tests/no_religious_runtime.mjs http://localhost:4173/; } 2>&1 | tee reports/latest/game/tests.txt
           exit 0
       - name: Online scoreboard (minutes GOKU really worked on the server)
         run: |
@@ -196,7 +197,8 @@ jobs:
           { echo "== smoke";  node tests/smoke.mjs http://localhost:4173/ gate/smoke.png
             echo "== a0";     node tests/a0_debug.mjs http://localhost:4173/
             echo "== goku";   node tests/goku_partner.mjs http://localhost:4173/
-            echo "== zombie pressure (real Rapier)"; node tests/zombie_pressure.mjs http://localhost:4173/ 60; } 2>&1 | tee gate/tests.txt
+            echo "== zombie pressure (real Rapier)"; node tests/zombie_pressure.mjs http://localhost:4173/ 60
+            echo "== no religious building / no real place name (runtime)"; node tests/no_religious_runtime.mjs http://localhost:4173/; } 2>&1 | tee gate/tests.txt
           node tools/oz-explorer/motion.mjs http://localhost:4173/ --out gate/motion
           node tools/oz-explorer/vehiclemotion.mjs http://localhost:4173/ --out gate/vehicles
           exit 0
