@@ -1,6 +1,14 @@
-# Improve game 12 — improvements 1 to 12 (cumulative)
+# Improve game 13 — improvements 1 to 13 (cumulative)
 
-This file replaces "Improve game 11". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 12". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 13 — M1: Redwater City map skeleton plan from 11 screenshots (plan only, game unchanged)
+- Date: 2026-11-29
+- Status: PARTIAL
+- Changed: map_plan/skeleton.json,map_plan/render_plan.py,map_plan/README.md,map_plan/plan_full.png
+- Evidence: scale bar + centre coordinates per screenshot; canal fitted from water colour in 4 images; traced lines drawn back on 4 screenshots (highway, rail crossing, oval park, pond, Market Road within ~10-20 m); plan 7 km x 3 km rendered, repo renderer reproduces it (80 of 2.39M pixels differ)
+- Commit/tag: -
+- Not verified: image 5 position/scale is an estimate (+-100 m); Crestview avenue grid and dense fill are procedural; owner has not approved the plan yet; game not switched; 7 km map needs tiles/LOD
 
 ## Improvement 12 — OZ-019: no religious buildings, all real names replaced by fictional ones (Redwater City)
 - Date: 2026-11-28
