@@ -1,6 +1,14 @@
-# Improve game 11 — improvements 1 to 11 (cumulative)
+# Improve game 12 — improvements 1 to 12 (cumulative)
 
-This file replaces "Improve game 10". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 11". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 12 — OZ-019: no religious buildings, all real names replaced by fictional ones (Redwater City)
+- Date: 2026-11-28
+- Status: PASS
+- Changed: src/world/CityData.js,src/world/Landmarks.js,src/world/City.js,src/world/Districts.js,src/world/World.js,README.md
+- Evidence: mosque builder removed, wedding-hall dome+minarets replaced by flat roof + glass lantern; 3 mosques -> community hall (flat roof, water tank, solar panels, courtyard). Runtime scan on sandbox: 25 landmarks, 14 roads, 1968 scene objects, 0 banned words. Regression smoke/A0/partner/explorer PASS. Turntable close-ups of community-library and grand-pavilion looked at: no dome, no minaret.
+- Commit/tag: -
+- Not verified: real Rapier + real GPU not available in sandbox (GitHub runner builds the real one)
 
 ## Improvement 11 — Cars now roll OUTWARD in turns (OZ-014): one sign fixed in VehicleSystem.updateFrame
 - Date: 2026-11-24

@@ -1,0 +1,6 @@
+{
+  "note": "Owner rules (2026-11-28): (1) NO mosque or mosque-type building/shape anywhere in the game (no dome, minaret, crescent, prayer hall); (2) NO real place/brand names: every name in the game is a fictional name chosen by Claude. GOKU scans for these (scripts/no_religious_scan.mjs + tests/no_religious_runtime.mjs). Historical docs (blueprints/logs) are exempt; the game, its tools and the workflow are not.",
+  "religious": ["mosque", "masjid", "minaret", "minar", "crescent", "jamia", "madni", "prayer", "ablution", "azan", "namaz", "idgah", "dome"],
+  "domeAllowedPhrases": ["sky dome", "the dome is the background", "domelement"],
+  "realNames": ["gujranwala", "meridien", "virtual university", "jinnah", "ibrahim trust", "ashraf palace", "nazari palace", "butterfly park", "solo dairy", "master city", "pso petrol", "parco", "gt road", "sialkot", "sheikhupura", "makki rd", "khwaja", "pipliwala", "shahpur", "nabi pura", "kangniwala", "chenab", "khawah", "mehuwala", "markaz", "pakistan", "punjab", "fauji", "al-karam", "desi babu", "bazm", "mirha", "ny bites", "atos ", "neelam", "cadet academy", "govt high", "ajwa city", "fba it hub", "young motive", "zam zam", "nadeem engineering", "malik fans"]
+}

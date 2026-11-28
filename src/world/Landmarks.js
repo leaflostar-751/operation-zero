@@ -151,7 +151,7 @@ function hotel(def) {
   add(g, new THREE.CylinderGeometry(0.15, 0.2, 12, 8), std(0xb0b0b0, 0.4, 0.8), 0, top + 9, -2);
   const lamp = new THREE.PointLight(0xff3030, 0.0);
   g.add(lamp);
-  signPlate(g, 'MERIDIEN HOTEL', 18, 2.4, 0, top + 4.2, d / 2 - 2.5, '#1a1d24', '#e4c15a');
+  signPlate(g, def.name.toUpperCase(), 18, 2.4, 0, top + 4.2, d / 2 - 2.5, '#1a1d24', '#e4c15a');
   // canopy and doors
   add(g, BOX(20, 0.6, 10), std(0x1a1d24, 0.5, 0.5), 0, 6.5, podD / 2 + 5);
   for (const x of [-9, 9]) add(g, new THREE.CylinderGeometry(0.35, 0.35, 6.3, 12), std(0xd6c186, 0.4, 0.7), x, 3.2, podD / 2 + 9.5);
@@ -202,7 +202,7 @@ function university(def) {
   const gz = d / 2 - 0.5;
   for (const x of [-7, 7]) { add(g, BOX(2.4, 6, 2.4), std(0xe8dcc3), x, 3, gz); solids.push([x, 3, gz, 1.2, 3, 1.2, 0]); add(g, new THREE.ConeGeometry(1.8, 1.6, 4), std(0x2c6a5a), x, 6.8, gz, { ry: Math.PI / 4 }); }
   add(g, BOX(16, 1.2, 1.6), std(0xe8dcc3), 0, 6.4, gz);
-  signPlate(g, 'VIRTUAL UNIVERSITY OF PAKISTAN', 14.5, 1.1, 0, 6.4, gz + 0.85, '#2c6a5a', '#ffffff');
+  signPlate(g, def.name.toUpperCase(), 14.5, 1.1, 0, 6.4, gz + 0.85, '#2c6a5a', '#ffffff');
   for (const s of [-1, 1]) { add(g, BOX(w / 2 - 8.5, 1.8, 0.6), std(0xd8ccb0), s * (w / 4 + 3.6), 0.9, gz); }
   return { group: g, solids };
 }
@@ -211,7 +211,7 @@ function university(def) {
 function park(def) {
   const g = new THREE.Group(), solids = [];
   const { w, d } = def;
-  const butterfly = def.id === 'butterfly-park';
+  const butterfly = def.id === 'meadow-park';
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: clone(T.grassTexture(butterfly ? '#659141' : '#5f7a3b'), w / 6, d / 6), roughness: 1 }));
   lawn.rotation.x = -HALF_PI; lawn.position.y = 0.03; lawn.receiveShadow = true; g.add(lawn);
   const path = std(0xcfc8b6, 0.95);
@@ -268,9 +268,9 @@ function park(def) {
     }
     add(g, new THREE.CylinderGeometry(0.25, 0.25, 7, 8), std(0x222222), 0, 4.5, 0);
     add(g, new THREE.CylinderGeometry(0.6, 0.8, 1.4, 10), std(0xb7b1a2), 0, 0.7, 0);
-    signPlate(g, 'BUTTERFLY PARK', 10, 1.4, 0, 3.2, d / 2 - 0.5, '#2e7d32', '#ffffff');
+    signPlate(g, def.name.toUpperCase(), 10, 1.4, 0, 3.2, d / 2 - 0.5, '#2e7d32', '#ffffff');
   } else {
-    signPlate(g, 'JINNAH PARK', 9, 1.2, 0, 3.0, d / 2 - 0.5, '#2c6a5a', '#ffffff');
+    signPlate(g, def.name.toUpperCase(), 9, 1.2, 0, 3.0, d / 2 - 0.5, '#2c6a5a', '#ffffff');
   }
   // entrance pylons + low perimeter wall segments
   for (const x of [-4, 4]) add(g, BOX(1.4, 3.4, 1.4), std(0xcfc8b6), x, 1.7, d / 2 - 0.5);
@@ -290,19 +290,18 @@ function wedding(def) {
   const H = 15;
   const wallTex = T.solidFacadeTexture('#f0e3c4', 8);
   facadeBox(g, w, H, d, 3, 8, '#f0e3c4', 0, 0, -4, solids, wallTex);
-  // central entrance arch + dome
+  // central entrance block with a stepped flat roof and a square glass roof lantern (flat roofs only)
   add(g, BOX(18, H + 4, 6), std(0xe9d9aa, 0.6), 0, (H + 4) / 2, d / 2 - 4 + 1.5);
   add(g, BOX(10, 12, 6.2), glass(), 0, 6, d / 2 - 4 + 1.6);
-  add(g, new THREE.CylinderGeometry(9, 9.5, 3, 24), std(0xe9d9aa, 0.6), 0, H + 1.5, -4);
-  const dome = add(g, new THREE.SphereGeometry(8.6, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd4a82c, 0.3, 0.7), 0, H + 3, -4);
-  add(g, new THREE.CylinderGeometry(0.2, 0.3, 5, 8), std(0xd4a82c, 0.3, 0.8), 0, H + 14, -4);
-  add(g, new THREE.SphereGeometry(0.6, 12, 10), std(0xd4a82c, 0.3, 0.8), 0, H + 16.6, -4);
-  // minarets
+  add(g, BOX(w - 6, 1.2, d - 6), std(0xe9d9aa, 0.6), 0, H + 0.6, -4);
+  add(g, BOX(w - 14, 1.0, d - 14), std(0xd4a82c, 0.3, 0.7), 0, H + 1.7, -4);
+  add(g, BOX(12, 3.2, 12), glass(), 0, H + 3.8, -4);
+  add(g, BOX(13, 0.5, 13), std(0xe9d9aa, 0.6), 0, H + 5.6, -4);
+  // square corner pavilions with flat caps
   for (const [x, z] of [[-w / 2 + 2, d / 2 - 6], [w / 2 - 2, d / 2 - 6]]) {
-    add(g, new THREE.CylinderGeometry(1.1, 1.4, H + 8, 12), std(0xefe1bd, 0.6), x, (H + 8) / 2, z);
-    add(g, new THREE.CylinderGeometry(1.7, 1.7, 0.5, 12), std(0xd4a82c, 0.3, 0.7), x, H + 4, z);
-    add(g, new THREE.ConeGeometry(1.5, 3.5, 12), std(0xd4a82c, 0.3, 0.7), x, H + 9.7, z);
-    solids.push([x, (H + 8) / 2, z, 1.4, (H + 8) / 2, 1.4, 0]);
+    add(g, BOX(3.2, H + 3, 3.2), std(0xefe1bd, 0.6), x, (H + 3) / 2, z);
+    add(g, BOX(3.8, 0.5, 3.8), std(0xd4a82c, 0.3, 0.7), x, H + 3.25, z);
+    solids.push([x, (H + 3) / 2, z, 1.6, (H + 3) / 2, 1.6, 0]);
   }
   // decorative LED strips (emissive)
   const led = (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6 });
@@ -361,7 +360,7 @@ function industrial(def) {
   solids.push([0, 1.5, -d / 2, w / 2, 1.5, 0.25, 0], [-w / 2, 1.5, 0, 0.25, 1.5, d / 2, 0], [w / 2, 1.5, 0, 0.25, 1.5, d / 2, 0]);
   for (const s of [-1, 1]) solids.push([s * (w / 4 + 3), 1.5, d / 2, w / 4 - 3, 1.5, 0.25, 0]);
   for (const x of [-5.5, 5.5]) add(g, BOX(1.6, 5, 1.6), std(0x6f6a5e), x, 2.5, d / 2);
-  signPlate(g, 'MARKAZ-E-SANAT', 12, 1.6, 0, 5.8, d / 2 + 0.2, '#1f3b57', '#ffffff');
+  signPlate(g, 'FOUNDRY ROW', 12, 1.6, 0, 5.8, d / 2 + 0.2, '#1f3b57', '#ffffff');
   return { group: g, solids };
 }
 
@@ -390,7 +389,7 @@ function farm(def) {
   // fence
   for (let i = 0; i <= 24; i++) { const x = -w / 2 + (i * w) / 24; add(g, BOX(0.15, 1.3, 0.15), std(0x6b4a2c), x, 0.65, d / 2); }
   add(g, BOX(w, 0.1, 0.1), std(0x6b4a2c), 0, 1.1, d / 2); add(g, BOX(w, 0.1, 0.1), std(0x6b4a2c), 0, 0.6, d / 2);
-  signPlate(g, 'SOLO DAIRY FARM', 9, 1.3, 0, 3.2, d / 2 - 0.2, '#f5f1e6', '#1f5a2f');
+  signPlate(g, def.name.toUpperCase(), 9, 1.3, 0, 3.2, d / 2 - 0.2, '#f5f1e6', '#1f5a2f');
   return { group: g, solids };
 }
 
@@ -405,7 +404,7 @@ function gate(def) {
   }
   add(g, BOX(span + 6.4, 2.6, 2.4), std(0xcfc3a4, 0.7), 0, 9, 0);
   add(g, BOX(span + 7, 0.5, 2.9), std(0x8a7d5c, 0.7), 0, 10.55, 0);
-  for (const z of [1.3, -1.3]) signPlate(g, 'MASTER CITY', span - 2, 2.0, 0, 9, z, '#14202f', '#e4c15a', z < 0 ? Math.PI : 0);
+  for (const z of [1.3, -1.3]) signPlate(g, (def.name || 'CRESTVIEW ESTATES').toUpperCase(), span - 2, 2.0, 0, 9, z, '#14202f', '#e4c15a', z < 0 ? Math.PI : 0);
   return { group: g, solids };
 }
 
@@ -424,7 +423,7 @@ function shop(def) {
   for (let i = 0; i < Math.floor(w / 1.2); i++) add(g, BOX(0.6, 0.17, 2.02), std(0xf4f1e8, 0.8), -w / 2 + 0.6 + i * 1.2, 3.5, d / 2 + 1.0, { rx: 0.25, cast: false });
   signPlate(g, def.name.toUpperCase(), w - 1, 1.3, 0, 4.7, d / 2 + 0.2, col, '#ffffff');
   // rooftop terrace (restaurant)
-  if (/rooftop/i.test(def.name) || def.id === 'pind') {
+  if (/rooftop/i.test(def.name) || def.id === 'terrace-grill') {
     add(g, BOX(w - 1, 1.0, 0.2), std(0x6b4a2c), 0, h + 0.9, d / 2 - 0.5);
     for (let i = 0; i < 8; i++) add(g, new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshStandardMaterial({ color: 0xfff1c9, emissive: 0xffe2a0, emissiveIntensity: 1.2 }), -w / 2 + 1 + i * ((w - 2) / 7), h + 2.6, d / 2 - 0.5, { cast: false });
     for (const x of [-3, 0, 3]) { add(g, new THREE.CylinderGeometry(0.7, 0.7, 0.08, 12), std(0xf0ece0), x, h + 1.4, 0); add(g, new THREE.CylinderGeometry(0.05, 0.05, 1, 6), std(0x444444), x, h + 0.9, 0); }
@@ -438,7 +437,6 @@ const LMATS = () => M('lm', () => ({
   cream: new THREE.MeshStandardMaterial({ color: 0xe9e1cd, roughness: 0.88 }),
   white: new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.7 }),
   stone: new THREE.MeshStandardMaterial({ map: T.concreteTexture('#b6ae9c'), roughness: 0.95 }),
-  dome: new THREE.MeshStandardMaterial({ color: 0x2f7a57, roughness: 0.4, metalness: 0.55 }),
   gold: new THREE.MeshStandardMaterial({ color: 0xd9b24a, roughness: 0.3, metalness: 0.85 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.5, metalness: 0.2 }),
   glass: new THREE.MeshPhysicalMaterial({ color: 0x20384f, metalness: 0.8, roughness: 0.08, clearcoat: 0.6 }),
@@ -458,43 +456,22 @@ function groundPlane(g, mat, w, d, y = 0.04, tile = 6) {
   return m;
 }
 
-/* -------------------------------------------------------------------- mosque */
-function mosque(def) {
+/* -------------------------------------------------------------------- community building (library / health post / market hall) */
+function community(def) {
   const g = new THREE.Group(), solids = [];
   const b = new GeoBuilder();
   const { w, d } = def;
   groundPlane(g, LMATS().stone, w, d, 0.04, 5);
-  const hw = 14, hd = 12, hh = 8; // prayer hall
-  b.box('cream', hw, hh, hd, 0, 0, -d / 2 + hd / 2 + 2);
-  const cz = -d / 2 + hd / 2 + 2;
-  b.box('white', hw + 0.6, 0.5, hd + 0.6, 0, hh, cz);
-  // arcade across the front (columns + arches as slabs)
-  for (let i = -3; i <= 3; i++) b.cyl('white', 0.28, 0.28, 4.2, i * 2.0, 0, cz + hd / 2 + 2.2, 10);
-  b.box('white', 14.5, 0.5, 3.2, 0, 4.2, cz + hd / 2 + 1.7);
-  b.box('dark', 11, 3.6, 0.2, 0, 0, cz + hd / 2 + 0.05);
-  for (const x of [-5.2, 5.2]) b.box('glass', 1.4, 3.2, 0.2, x, 2.2, cz + hd / 2 + 0.06);
-  // main dome on a drum
-  b.cyl('white', 4.2, 4.4, 1.8, 0, hh + 0.5, cz, 20);
-  b.sphere('dome', 4.4, 0, hh + 2.3, cz, 1, 0.95, 1, null, 24);
-  b.cyl('gold', 0.14, 0.2, 2.2, 0, hh + 6.1, cz, 8);
-  b.sphere('gold', 0.4, 0, hh + 8.3, cz, 1, 1, 1, null, 10);
-  // four small corner domes
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    b.cyl('white', 1.3, 1.4, 0.9, sx * 5.6, hh + 0.5, cz + sz * 4.4, 12);
-    b.sphere('dome', 1.35, sx * 5.6, hh + 1.4, cz + sz * 4.4, 1, 1, 1, null, 14);
-  }
-  // two minarets: square base, shafts, balcony, cap
-  for (const sx of [-1, 1]) {
-    const mx = sx * (hw / 2 + 2.5), mz = cz + hd / 2 - 1;
-    b.box('white', 2.2, 5, 2.2, mx, 0, mz);
-    b.cyl('cream', 0.85, 1.0, 12, mx, 5, mz, 14);
-    b.cyl('white', 1.45, 1.45, 0.5, mx, 15.5, mz, 16);
-    b.cyl('cream', 0.7, 0.8, 4, mx, 17, mz, 14);
-    b.cyl('dome', 0.1, 1.0, 2.6, mx, 21, mz, 12);
-    b.cyl('gold', 0.05, 0.08, 1.4, mx, 23.4, mz, 6);
-    solids.push([mx, 11, mz, 1.1, 11, 1.1, 0]);
-  }
-  solids.push([0, hh / 2, cz, hw / 2, hh / 2, hd / 2, 0]);
+  const bw = Math.min(w - 8, 20), bd = 11, bh = 4.8, cz = -d / 2 + bd / 2 + 2;
+  b.box('cream', bw, bh, bd, 0, 0, cz); // main hall, flat roof
+  b.box('white', bw + 0.6, 0.45, bd + 0.6, 0, bh, cz); // parapet slab
+  b.box('glass', bw - 4, 1.4, 0.2, 0, 1.9, cz + bd / 2 + 0.06); // ribbon window
+  b.box('dark', 2.2, 2.8, 0.2, 0, 0, cz + bd / 2 + 0.07); // entrance door
+  for (let i = -3; i <= 3; i++) b.box('white', 0.4, 3.6, 0.4, i * (bw / 6.5), 0, cz + bd / 2 + 2.4); // veranda columns (square)
+  b.box('white', bw + 0.4, 0.4, 3.0, 0, 3.6, cz + bd / 2 + 1.7); // veranda slab
+  b.box('metal', 1.8, 1.5, 1.8, bw / 2 - 2.2, bh + 0.45, cz - 2); // roof water tank
+  for (let i = 0; i < 3; i++) b.box('dark', 3.2, 0.12, 1.8, -bw / 2 + 3 + i * 3.6, bh + 0.6, cz - 2); // roof solar panels
+  solids.push([0, bh / 2, cz, bw / 2, bh / 2, bd / 2, 0]);
   // courtyard wall with gate
   const wz = d / 2 - 0.1;
   for (const s of [-1, 1]) {
@@ -504,14 +481,10 @@ function mosque(def) {
     solids.push([s * w / 2, 1.1, 0, 0.2, 1.1, d / 2, 0]);
   }
   b.box('stone', w, 2.2, 0.4, 0, 0, -d / 2); solids.push([0, 1.1, -d / 2, w / 2, 1.1, 0.2, 0]);
-  for (const x of [-3, 3]) { b.box('white', 1.2, 4.2, 1.2, x, 0, wz); b.sphere('dome', 0.7, x, 4.4, wz, 1, 1, 1, null, 10); }
-  b.box('gold', 6, 0.5, 0.3, 0, 4.0, wz);
+  for (const x of [-3, 3]) b.box('white', 1.2, 3.2, 1.2, x, 0, wz); // square gate posts
   g.add(b.finish(LMATS()));
-  // ablution pool in the courtyard
-  const pool = new THREE.Mesh(new THREE.BoxGeometry(4, 0.2, 3), new THREE.MeshStandardMaterial({ color: 0x3b8fa0, roughness: 0.1, metalness: 0.1 }));
-  pool.position.set(0, 0.1, d / 2 - 7); g.add(pool);
   treeInst(g, [[-w / 2 + 3, d / 2 - 4], [w / 2 - 3, d / 2 - 4], [-w / 2 + 3, -2], [w / 2 - 3, -2]], 0.8, 'cypress');
-  signPlate(g, def.name.toUpperCase(), 5, 0.9, 0, 3.5, wz + 0.3, '#14532d', '#f4e7b0');
+  signPlate(g, def.name.toUpperCase(), 5, 0.9, 0, 3.5, wz + 0.3, '#2c4a6a', '#f4f0e0');
   return { group: g, solids };
 }
 
@@ -578,7 +551,7 @@ function petrol(def) {
   return { group: g, solids };
 }
 
-const BUILDERS = { hospital, hotel, university, park, wedding, industrial, farm, gate, shop, mosque, school, petrol };
+const BUILDERS = { hospital, hotel, university, park, wedding, industrial, farm, gate, shop, community, school, petrol };
 export function buildLandmark(def) {
   const f = BUILDERS[def.kind];
   return f ? f(def) : null;

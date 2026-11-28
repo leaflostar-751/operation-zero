@@ -112,6 +112,7 @@ Asli fps sirf asli GPU/phone par naapi ja sakti hai (UNVERIFIED).
 | OZ-016 | Minor | daudte/chalte waqt tang bilkul seedhi (ghutna lock) | `motion.mjs` reachMax 0.999 (walk/run/sprint) | synth clip ghutna 0° tak seedha | stance mein ≥ 4–6° flex | synth clips | reachMax < 0.995 aur skating PASS | OPEN |
 | OZ-017 | Minor | crouch-walk mein 10.5 % waqt dono paon hawa mein | `motion.mjs` flight 0.105 | crouch-walk duty chhota | clip theek | synth clips | flight ≤ 0.02 | OPEN |
 | OZ-018 | Minor (UNVERIFIED) | jodon (ghutna/kuhni/kandha) par rigid-skin ka sakht kona / gap | tasveer se lagta hai, number nahi | har vertex 100 % ek bone | 2-bone blend weights | `CharacterBuilder.js` | close-up + draw calls na badhen | UNVERIFIED |
+| OZ-019 | Rule (owner) | game mein masjid/gumbad/minar nahi hona chahiye aur asli shehar/dukaan/hotel ke naam nahi | owner ka hukm (Google Earth tasveeron ke saath) | purani map mein 3 masjid + wedding hall par gumbad/minar + asli naam | sab naam kalpnik (Redwater City), masjid -> community hall (flat chhat), pavilion par flat chhat | `CityData.js`, `Landmarks.js`, `City.js`, `Districts.js` | `scripts/no_religious_scan.mjs` (static, 0 hits / 52 files) + `tests/no_religious_runtime.mjs` (25 landmarks, 14 roads, 1968 objects) + turntable tasveer | PASS (sandbox; runner par pehli run baqi) |
 
 ## Phase 8 — Roadmap + zaroori tools
 | Phase | Kaam | Status abhi |

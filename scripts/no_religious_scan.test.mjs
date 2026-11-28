@@ -1,0 +1,17 @@
+import { scanText, scanRepo } from './no_religious_scan.mjs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+let ok = 0, n = 0; const t = (name, cond) => { n++; if (cond) ok++; else console.log('FAIL', name); };
+t('mosque is caught', scanText("kind: 'mosque'").length === 1);
+t('minaret and plural minarets are caught', scanText('// two minarets').length === 1 && scanText('// a minaret here').length === 1);
+t('plural domes and mosques are caught', scanText('// four small domes').length === 1 && scanText('// the mosques').length === 1);
+t('dome is caught', scanText('b.sphere("dome", 4)').length === 1);
+t('sky dome is allowed', scanText('a procedural sky dome follows the clock').length === 0);
+t('abdomen is not a dome', scanText('// pelvis / abdomen / chest').length === 0);
+t('domElement is not a dome', scanText('this.instance.domElement').length === 0);
+t('real name is caught', scanText("name: 'Meridien Hotel'").length === 1);
+t('fictional name passes', scanText("name: 'Skyline Hotel'").length === 0);
+t('butterfly the variable is fine, the real park name is not', scanText('const butterfly = 1').length === 0 && scanText("'Butterfly Park'").length === 1);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const r = scanRepo(root); t(`the repo itself is clean (${r.hits.length} hits in ${r.files} files)`, r.hits.length === 0 && r.files > 20);
+if (r.hits.length) console.log(r.hits.slice(0, 5));
+console.log(JSON.stringify({ passed: ok, total: n }));
+process.exit(ok === n ? 0 : 1);

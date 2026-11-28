@@ -387,7 +387,7 @@ export function generateDistricts(city, ctx) {
   const factory = (zn) => {
     const [gx0, gz0] = px(zn.rect[0], zn.rect[1]), [gx1, gz1] = px(zn.rect[2], zn.rect[3]);
     const CW = 62, CD = 50, LW = 12;
-    const names = ['AL-KARAM TEXTILE MILLS', 'GUJRANWALA STEEL', 'FAUJI CEMENT', 'PUNJAB WAREHOUSING', 'CITY COLD STORAGE', 'ALI AUTO PARTS', 'PUNJAB POWER GRID', 'MALIK FANS', 'SUPER SPORTS GOODS', 'ZAM ZAM BEVERAGES', 'FINE FLOUR MILLS', 'NADEEM ENGINEERING'];
+    const names = ['IRONWOOD TEXTILE MILLS', 'REDWATER STEEL', 'NORTHLINE CEMENT', 'CENTRAL WAREHOUSING', 'CITY COLD STORAGE', 'ACE AUTO PARTS', 'GRID POWER STATION', 'BREEZE FANS', 'SUMMIT SPORTS GOODS', 'CLEARSPRING BEVERAGES', 'FINE FLOUR MILLS', 'VERTEX ENGINEERING'];
     const kinds = ['mill', 'steel', 'cement', 'warehouse', 'cold', 'workshops', 'power'];
     const MATS = facMats();
     const placed = [];

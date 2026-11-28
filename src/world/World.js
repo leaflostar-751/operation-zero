@@ -100,7 +100,7 @@ export class World {
     // Stage 1 locomotion / interaction course (proving ground at the spawn)
     this.buildLocomotionTestCourse(interactionSystem);
 
-    // Gujranwala district: roads, canal, bridge, ~6000 buildings, landmarks (see CityData.js)
+    // Redwater City: roads, canal, bridge, ~6000 buildings, landmarks (see CityData.js)
     this.city = new City(this.scene, this.physics, this.tierConfig, this.renderer.instance);
     this.city.build();
 

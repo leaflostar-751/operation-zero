@@ -1,6 +1,14 @@
-# Goku 13 — improvements 1 to 13 (cumulative)
+# Goku 14 — improvements 1 to 14 (cumulative)
 
-This file replaces "Goku 12". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Goku 13". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 14 — OZ-019: GOKU scan for religious buildings and real place names (static + runtime)
+- Date: 2026-11-28
+- Status: PASS
+- Changed: scripts/no_religious_scan.mjs,scripts/no_religious_scan.test.mjs,tests/no_religious_runtime.mjs,goku_knowledge/banned_names.json,.github/workflows/goku-qa.yml
+- Evidence: scan unit test 11/11 PASS (plurals caught, abdomen not flagged); repo scan 0 hits in 52 files; runtime scan PASS on sandbox; wired into qa + gate game-test steps of goku-qa.yml
+- Commit/tag: -
+- Not verified: runner run of the new step not seen yet (needs the PR to run)
 
 ## Improvement 13 — Server verification (run #2, REAL): A0 PASS, zombie pressure PASS on real Rapier, hero-foot Major gone, zombie sheets, vehicle Major 0
 - Date: 2026-11-24
