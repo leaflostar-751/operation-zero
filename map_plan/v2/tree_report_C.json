@@ -1,0 +1,81 @@
+{
+ "style": "C",
+ "seed": 303,
+ "trees": 59260,
+ "by_origin": {
+  "plot": 33268,
+  "landmark": 52,
+  "fieldline": 1757,
+  "farm": 741,
+  "park": 423,
+  "road": 10271,
+  "channel": 1815,
+  "canalbelt": 5086,
+  "median": 5847
+ },
+ "enforce": {
+  "plot": {
+   "n": 33504,
+   "nudged": 2038,
+   "dropped": 236
+  },
+  "landmark": {
+   "n": 52,
+   "nudged": 12
+  },
+  "fieldline": {
+   "n": 1757,
+   "nudged": 42
+  },
+  "farm": {
+   "n": 742,
+   "nudged": 80,
+   "dropped": 1
+  },
+  "park": {
+   "n": 423,
+   "nudged": 91
+  },
+  "road": {
+   "n": 10424,
+   "nudged": 2491,
+   "dropped": 153
+  },
+  "channel": {
+   "n": 1818,
+   "nudged": 118,
+   "dropped": 3
+  },
+  "canalbelt": {
+   "n": 5087,
+   "nudged": 130,
+   "dropped": 1
+  }
+ },
+ "h1_verge_old": {
+  "length_m": 3404,
+  "mean_cover_L": 0.39,
+  "mean_cover_R": 0.39,
+  "on_both": 0.43,
+  "on_one": 0.35,
+  "on_none": 0.22,
+  "corr_LR": 0.27,
+  "run_on_m_L": 24,
+  "gap_m_L": 16,
+  "run_on_m_R": 26,
+  "gap_m_R": 16
+ },
+ "h1_verge_new": {
+  "length_m": 3404,
+  "mean_cover_L": 0.69,
+  "mean_cover_R": 0.64,
+  "on_both": 0.66,
+  "on_one": 0.33,
+  "on_none": 0.02,
+  "corr_LR": -0.11,
+  "run_on_m_L": 85,
+  "gap_m_L": 15,
+  "run_on_m_R": 64,
+  "gap_m_R": 17
+ }
+}

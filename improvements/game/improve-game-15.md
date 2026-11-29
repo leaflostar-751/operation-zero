@@ -1,6 +1,14 @@
-# Improve game 14 — improvements 1 to 14 (cumulative)
+# Improve game 15 — improvements 1 to 15 (cumulative)
 
-This file replaces "Improve game 13". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 14". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 15 — M1c: roadside trees (3 styles), hard placement rules, measured road widths, skeleton fixes - plan only
+- Date: 2026-11-29
+- Status: PARTIAL
+- Changed: map_plan/v2/roadside_trees.py,map_plan/v2/world_masks.py,map_plan/v2/road_spec.py,map_plan/v2/audit_trees.py,map_plan/v2/gen_world.py,map_plan/v2/render_detail.py,map_plan/skeleton.json,map_plan/analysis_roads.json,map_plan/README.md
+- Evidence: tree audit (trunk on asphalt/shoulder, in building, in water): first version 3586 of 41571 bad (8.6 %), regenerated old rules 4128 of 44372 (9.3 %), styles A/B/C 0 bad of 43802/46663/59111; highway verge measured on 2 screenshot stretches (L/R independent, trees on both sides 0-11 % of length) vs old generator 43 % both sides, style A 4 % both / 72 % none (real mean about 5 % / 72 %); highway width measured with 10 m scale bars: 10.5 m west and 17.5 m ring, generator had 30 m; skeleton bug (Oval Avenue vertices out of order, ran through the oval park) fixed; same-place same-scale side-by-side sheets (original, old, A, B, C) for 5 screenshots looked at
+- Commit/tag: -
+- Not verified: owner has not chosen a style; widths measured at 1-2 spots per road type, proxies not surveys; Crestview houses still smaller and more regular than the real ones, roundabouts and split avenues not drawn; game not switched, no 3D yet
 
 ## Improvement 14 — M1b: natural detailed Redwater City plan (generator v2: houses, trees, lanes, fields) - plan only
 - Date: 2026-11-29

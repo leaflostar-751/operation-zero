@@ -1,6 +1,6 @@
 # Redwater City world generator v2 (natural, data-driven).  Numbers come from the screenshot analysis (see analysis notes).
 import json, math, pickle, sys, time, os, numpy as np
-HERE=os.path.dirname(os.path.abspath(__file__))
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from PIL import Image, ImageDraw
 from scipy.interpolate import PchipInterpolator, RectBivariateSpline
 T0=time.time()
@@ -33,9 +33,11 @@ roads=[]  # (name,cls,pts)
 for k,v in R.items():
     pts=H1 if k=='H1' else [tuple(p) for p in v['pts']]
     roads.append((k,v['name'],v['cls'],pts))
-OW_={'highway':32,'avenue':18,'street':12,'channel':14,'rail':14,'track':0}
+from road_spec import occupancy_width
+OW_={'channel':14,'rail':14,'track':0}
 for k,n,c,pts in roads:
-    if OW_.get(c,0): occ_line(pts,OW_[c])
+    if c in('highway','avenue','street'): occ_line(pts,occupancy_width(k,c,pts))
+    elif OW_.get(c,0): occ_line(pts,OW_[c])
 for k,v in PK.items():
     if v['kind'] in('park','water','ring'): od.polygon([Tm(tuple(p)) for p in v['pts']],fill=255)
 for nm,kd,p in LMK:
@@ -63,7 +65,8 @@ ROOFS=[(172,166,154),(150,138,120),(128,124,118),(196,190,178),(140,126,106),(16
 ROOFW=[.2,.18,.2,.08,.1,.08,.09,.04,.03]
 def pick(ws): return int(rng.choice(len(ws),p=np.array(ws)/sum(ws)))
 buildings=[]; plots=[]; lanes=[]; trees=[]; fields=[]; sheds=[]
-def add_tree(x,z,r,kind='tree'): trees.append((float(x),float(z),float(r),kind,float(rng.uniform(0,1))))
+ORIGIN='plot'
+def add_tree(x,z,r,kind='tree'): trees.append((float(x),float(z),float(r),kind,float(rng.uniform(0,1)),ORIGIN))
 def make_building(Q,floors,zone,kind='house'):
     b=dict(q=Q,fl=floors,h=3.2*floors+(0.9 if kind=='house' else 0.0),col=pick(ROOFW),kind=kind,feat=[],zone=zone)
     f=b['feat']; w=(sl(Q[0],Q[1])+sl(Q[3],Q[2]))/2; d=(sl(Q[0],Q[3])+sl(Q[1],Q[2]))/2
@@ -194,11 +197,12 @@ for az in (70,420,1090,1700,2000):
 vs=np.unique(vs)
 NB=Noise(9,260)
 def crest_built(c):
-    d=math.hypot(c[0]-2150,c[1]-250); return float(np.clip(0.72*math.exp(-d/1050)+0.10+0.18*NB(c[0],c[1]),0.03,0.92))
+    d=math.hypot(c[0]-2150,c[1]-250); return float(np.clip(0.30*math.exp(-d/1400)+0.14+0.30*NB(c[0],c[1]),0.04,0.80))   # patchy: screenshots show 20-60 % of plots built, not a solid carpet
 P=lattice(us,vs,0.0,(0,0),warp(1.5)); inreg=lambda c:district(c[0],c[1])=='crest'
 nb=run_lattice(P,len(us),len(vs),'crest',inreg,9.0,(17,21),(7.5,12),crest_built,lambda c:int(rng.choice([1,2,3],p=[.05,.55,.40])),
     lambda:(rng.uniform(3,5),rng.uniform(1,2),rng.uniform(2,4)),lambda c:4.0,(92,92,96),dmax=25)
 print('crest blocks',nb,'bld',len(buildings)-n0,round(time.time()-t,1),'s'); t=time.time()
+ORIGIN='landmark'
 # ---------------- landmark buildings (large, special)
 for n,k,parts,ex in LMS:
     for c,w,d,th,fl in parts:
@@ -207,6 +211,7 @@ for n,k,parts,ex in LMS:
         l=ex['lawn']; plots.append(dict(q=rect_quad((l[0],l[1]),l[2],l[3],l[4]),built=False,zone='lawn'))
         for _ in range(26): 
             ux,uy=rng.uniform(-.48,.48)*l[2],rng.uniform(-.48,.48)*l[3]; add_tree(l[0]+ux,l[1]+uy,rng.uniform(2,3.6))
+ORIGIN='fieldline'
 # ---------------- fields (east + around) on a skewed, warped lattice; tracks; tree lines
 th=0.10; us=steps(70,210,5600); vs=steps(60,170,5200)
 P=lattice(us+1400,vs-1700,th,(0,0),warp(14.0))
@@ -227,6 +232,7 @@ for i in range(len(us)-1):
                         if rng.random()<.85: add_tree(a[0]+ux*L*f-uz*off,a[1]+uz*L*f+ux*off,rng.uniform(2.2,4.2))
 print('fields',len(fields),'tracks',len(tracks),round(time.time()-t,1),'s'); t=time.time()
 # farm clusters
+ORIGIN='farm'
 for _ in range(60):
     for _try in range(30):
         c=(float(rng.uniform(1500,6600)),float(rng.uniform(-700,2100)))
@@ -239,6 +245,7 @@ for _ in range(60):
         ca,sa=math.cos(th),math.sin(th); cc=(c[0]+u*ca-v*sa,c[1]+u*sa+v*ca)
         make_building(rect_quad(cc,w,d,th+(0 if k%2 else .1)),1 if not big else 1,'farm','shed' if big else 'house')
     for k in range(int(rng.integers(8,18))): add_tree(c[0]+rng.normal(0,34),c[1]+rng.normal(0,28),rng.uniform(2.2,4.8))
+ORIGIN='park'
 # ---------------- parks (trees, paths)
 paths=[]
 for k,v in PK.items():
@@ -252,6 +259,7 @@ for k,v in PK.items():
             if got>=cnt: break
     cxp,czp=sum(xs)/len(xs),sum(zs)/len(zs)
     paths.append([(cxp+(p[0]-cxp)*.62,czp+(p[1]-czp)*.62) for p in pts]+[(cxp+(pts[0][0]-cxp)*.62,czp+(pts[0][1]-czp)*.62)])
+ORIGIN='canalbelt'
 # ---------------- canal tree belts (both banks), road avenues, channels, rail verge
 NT=Noise(5,60)
 for z in np.arange(BZ0,BZ1,3.5):
@@ -270,6 +278,7 @@ def trees_along(pts,off,step,rlo,rhi,skip=.3,jit=2.0,both=True):
                 if rng.random()>skip: 
                     o=off+float(rng.uniform(-jit,jit)); add_tree(a[0]+ux*t_-uz*o*sd,a[1]+uz*t_+ux*o*sd,float(rng.uniform(rlo,rhi)))
             t_+=step*float(rng.uniform(.75,1.3))
+ORIGIN='road'
 for k,n,c,pts in roads:
     if c=='highway': trees_along(pts,19.5,8,2.8,5.0,.12)
     elif c=='avenue': trees_along(pts,11.5,16,2.0,3.2,.35)

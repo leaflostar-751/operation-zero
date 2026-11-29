@@ -1,7 +1,13 @@
 import pickle, math, sys, json, os, numpy as np, cv2, collections
 HERE=os.path.dirname(os.path.abspath(__file__))
 from PIL import Image, ImageDraw
-D=pickle.load(open(os.path.join(HERE,'world_v2.pkl'),'rb'))
+D=pickle.load(open(os.path.join(HERE,os.environ.get('WORLD_PKL','world_v2.pkl')),'rb'))
+NAT=os.environ.get('ROADS','natural')=='natural'      # natural = irregular roads (width noise, wobble, gravel shoulders, flares); flat = old constant-width roads
+import zlib, sys
+sys.path.insert(0,HERE)
+from road_spec import width_profile, median_profile
+from scipy import ndimage as _ndi
+from scipy.spatial import cKDTree as _KD
 CAN=np.array(D['canal']); CZ,CX,CW=CAN[:,1],CAN[:,0],CAN[:,2]
 CELL=200.0
 def build_index(items,bbox_fn):
@@ -25,6 +31,26 @@ def gather(name,box,pad=40):
         for b in range(int((z0-pad)//CELL),int((z1+pad)//CELL)+1): out.update(IDX[name].get((a,b),[]))
     return sorted(out)
 SUN=np.array([-0.78,0.62]); SUN/=np.linalg.norm(SUN)
+def _mouths():
+    pts=[]
+    for k,n,c,p in D['roads']:
+        if c in('channel','rail','track'): continue
+        P=np.array(p,float)
+        for u,v in zip(P[:-1],P[1:]):
+            m_=max(1,int(np.hypot(*(v-u))/4)); pts+=[u+(v-u)*i/m_ for i in range(m_+1)]
+    kd=_KD(np.array(pts)); out=[]
+    for a_,b_,wd,cl in D['lanes']:
+        for e in (a_,b_):
+            if kd.query(e)[0]<16.0: out.append((e[0],e[1],wd,cl))
+    return out
+MOUTHS=_mouths() if NAT else []
+def _runs(rg,total,m_on,m_off,sig=.6):
+    out=[];pos=0.0;cur=rg.random()<m_on/(m_on+m_off)
+    while pos<total:
+        ln=float(rg.lognormal(math.log(max(m_on if cur else m_off,1))-sig*sig/2,sig))
+        if cur: out.append((pos,min(total,pos+ln)))
+        pos+=ln;cur=not cur
+    return out
 def noise(h,w,scale,seed):
     r=np.random.default_rng(seed); n=r.random((max(2,int(h/scale)+2),max(2,int(w/scale)+2))).astype(np.float32)
     return cv2.resize(n,(w,h),interpolation=cv2.INTER_CUBIC)-0.5
@@ -43,8 +69,8 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
     base=np.zeros((H,W,3),np.float32)
     cols={1:(96,88,76),2:(92,84,72),0:(168,148,114),4:(150,150,100)}
     for z_,c in cols.items(): base[zone==z_]=c
-    scrub=np.array((66,80,50),np.float32); soil=np.array((120,100,76),np.float32)
-    n4=noise(H,W,max(1.2,2.2/mpp),seed+11); mix=((0.5*n1+0.9*n2+0.6*n4)>0.16)[...,None]
+    scrub=np.array((62,74,54),np.float32); soil=np.array((98,88,70),np.float32)      # Crestview vacant plots: dark grey-green weeds, little bare soil
+    n4=noise(H,W,max(1.2,2.2/mpp),seed+11); mix=((0.5*n1+0.9*n2+0.6*n4)>0.30)[...,None]
     cr=np.where(mix,soil,scrub); base=np.where((zone==3)[...,None],cr,base)
     base=base+(34*n1+20*n2+7*n3)[...,None]*np.array([1,1,.8],np.float32)
     im=Image.fromarray(np.clip(base,0,255).astype(np.uint8)).resize((w,h),Image.BILINEAR)
@@ -77,8 +103,8 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
     zc=np.arange(z0-60,z1+60,8.0); cxz=np.interp(zc,CZ,CX); cwz=np.interp(zc,CZ,CW)
     def band(o): return [(cxz[i]+o*cwz[i]/2,zc[i]) for i in range(len(zc))]
     poly(band(-1.0)[:]+[(cxz[i]+1.0*cwz[i]/2+0,zc[i]) for i in range(len(zc))][::-1],(0,0,0,0))
-    bank=[(cxz[i]-cwz[i]/2-9,zc[i]) for i in range(len(zc))]+[(cxz[i]+cwz[i]/2+9,zc[i]) for i in range(len(zc))][::-1]; poly(bank,(178,156,118,255))
-    for sd in (-1,1): line([(cxz[i]+sd*(cwz[i]/2+11),zc[i]) for i in range(len(zc))],3.5,(190,164,122,255))
+    bank=[(cxz[i]-cwz[i]/2-4,zc[i]) for i in range(len(zc))]+[(cxz[i]+cwz[i]/2+4,zc[i]) for i in range(len(zc))][::-1]; poly(bank,(146,128,100,255))   # narrow bank: the originals show trees/houses right at the water
+    for sd in (-1,1): line([(cxz[i]+sd*(cwz[i]/2+6.5),zc[i]) for i in range(len(zc))],2.2,(176,152,114,255))
     water=[(cxz[i]-cwz[i]/2,zc[i]) for i in range(len(zc))]+[(cxz[i]+cwz[i]/2,zc[i]) for i in range(len(zc))][::-1]; poly(water,(128,115,106,255))
     for k in range(int(40*(z1-z0)/400+10)):
         zi=int(rn.integers(0,len(zc))); off=rn.uniform(-.45,.45); L=int(rn.integers(3,10))
@@ -106,6 +132,54 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
             elif p.get('plow'): poly(p['q'],(112,88,66,255))
             d.line([T(q) for q in p['q']]+[T(p['q'][0])],fill=(176,168,150,150 if p['built'] else 55),width=max(1,int(m(.4))))
         elif p['built']: poly(p['q'],(104,96,82,255))
+    # ---- junction flares: a lane mouth widens where it meets the road (drawn before the asphalt so the road covers the overlap)
+    if NAT:
+        for (mx,mz,mw,mc) in MOUTHS:
+            if not(x0-20<mx<x1+20 and z0-20<mz<z1+20): continue
+            q=T((mx,mz)); rr=m(mw*0.85); col_=(160,156,146,255) if mc==(92,92,96) else ((84,78,70,255) if mc[0]<130 else mc+(255,))
+            d.ellipse([q[0]-rr,q[1]-rr,q[0]+rr,q[1]+rr],fill=col_)
+    def natural_road(k,c,pts,wd,col):
+        rg=np.random.default_rng(zlib.crc32(k.encode())+seed)
+        P=np.array(pts,float)
+        if P[:,0].max()<x0-60 or P[:,0].min()>x1+60 or P[:,1].max()<z0-60 or P[:,1].min()>z1+60: return
+        cum=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))]; n=max(3,int(cum[-1]/5)+1); s_=np.linspace(0,cum[-1],n)
+        X=np.interp(s_,cum,P[:,0]); Z=np.interp(s_,cum,P[:,1]); kk=5
+        Xs=_ndi.uniform_filter1d(X,2*kk+1,mode='nearest'); Zs=_ndi.uniform_filter1d(Z,2*kk+1,mode='nearest')
+        tx=np.gradient(Xs); tz=np.gradient(Zs); q_=np.hypot(tx,tz)+1e-9; nx=-tz/q_; nz=tx/q_
+        ph=rg.uniform(0,6.28,6); wn=.6*np.sin(s_/37+ph[0])+.4*np.sin(s_/11+ph[1]); cw=.6*np.sin(s_/53+ph[2])+.4*np.sin(s_/17+ph[3])
+        hi=(c=='highway'); cx_=X+nx*cw*(0 if hi else .55); cz_=Z+nz*cw*(0 if hi else .55)
+        wprof=np.interp(s_,cum,width_profile(k,c,pts)); mprof=np.interp(s_,cum,median_profile(k,c,pts)); hw=wprof/2*(1+(.035 if hi else .07)*wn)
+        if float(np.mean(P[:,0]))>1400: col=(142,140,134) if c=='street' else (134,132,126)          # Crestview roads are pale concrete/dusty asphalt, not dark
+        def strip_(i0,i1,side,o1,o2,fill):
+            i0=max(0,i0); i1=min(n-1,i1)
+            if i1-i0<1: return
+            o1_=o1[i0:i1+1] if hasattr(o1,'__len__') else np.full(i1-i0+1,o1); o2_=o2[i0:i1+1] if hasattr(o2,'__len__') else np.full(i1-i0+1,o2)
+            A=[(cx_[i]+nx[i]*side*o1_[i-i0],cz_[i]+nz[i]*side*o1_[i-i0]) for i in range(i0,i1+1)]
+            B=[(cx_[i]+nx[i]*side*o2_[i-i0],cz_[i]+nz[i]*side*o2_[i-i0]) for i in range(i0,i1+1)]
+            d.polygon([T(p) for p in A+B[::-1]],fill=fill)
+        for side in (-1,1):
+            shw=2.25+.5*(.5*np.sin(s_/29+ph[4])+.5*np.sin(s_/9+ph[5]))
+            strip_(0,n-1,side,hw-.3,hw+shw,(168,162,148,255))                                  # dust / compacted shoulder
+            for a_,b_ in _runs(rg,cum[-1],70,45):                                            # pale gravel or darker dirt patches
+                g=(190,174,142,255) if rg.random()<.65 else (146,134,110,255); w1=float(rg.uniform(1.2,2.2))
+                strip_(int(a_/5),int(b_/5),side,hw+.2,hw+.2+w1,g)
+            if c in('avenue','highway') and k not in('MKT','MKT2'):
+                for a_,b_ in _runs(rg,cum[-1],110 if c=='avenue' else 60,100 if c=='avenue' else 260):   # footpath, not everywhere
+                    strip_(int(a_/5),int(b_/5),side,hw+.35,hw+1.95,(208,200,178,255))
+        A=[(cx_[i]-nx[i]*hw[i],cz_[i]-nz[i]*hw[i]) for i in range(n)]; B=[(cx_[i]+nx[i]*hw[i],cz_[i]+nz[i]*hw[i]) for i in range(n)]
+        d.polygon([T(p) for p in A+B[::-1]],fill=col+(255,))
+        for sg in (-1,1): strip_(0,n-1,sg,0.0,0.14+0.0*hw,(228,226,212,200))               # centre line
+        if mprof.max()>0.5:                                                                   # median: kerb + planted strip (trees are added by roadside_trees.py)
+            mk=lambda o:[(cx_[i]+nx[i]*o*mprof[i]/2,cz_[i]+nz[i]*o*mprof[i]/2) for i in range(n)]
+            d.polygon([T(p) for p in mk(-1)+mk(1)[::-1]],fill=(176,170,156,255) if mprof.max()>3 else (72,72,76,255))
+            if mprof.max()>3:
+                mg=lambda o:[(cx_[i]+nx[i]*o*(mprof[i]/2-.55),cz_[i]+nz[i]*o*(mprof[i]/2-.55)) for i in range(n)]
+                d.polygon([T(p) for p in mg(-1)+mg(1)[::-1]],fill=(84,98,68,255))
+        for i in range(0,n-3,12):                                                             # repair patches
+            if rg.random()<.30:
+                L_=int(rg.integers(1,3)); f=float(rg.uniform(.35,.9)); o=float(rg.uniform(-1,1))*hw[i]*(1-f)
+                a1=[(cx_[j]+nx[j]*(o-f*hw[j]),cz_[j]+nz[j]*(o-f*hw[j])) for j in range(i,min(n,i+L_+1))]; b1=[(cx_[j]+nx[j]*(o+f*hw[j]),cz_[j]+nz[j]*(o+f*hw[j])) for j in range(i,min(n,i+L_+1))]
+                sh_=-12 if rg.random()<.6 else 10; d.polygon([T(p) for p in a1+b1[::-1]],fill=tuple(int(np.clip(v+sh_,0,255)) for v in col)+(120,))
     # ---- major roads
     STY={'highway':(30,(96,96,100)),'avenue':(13,(104,104,108)),'street':(8.5,(112,112,116)),'track':(5,(176,152,112))}
     for k,n,c,pts in D['roads']:
@@ -114,8 +188,10 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
             line(pts,9,(120,114,104,255)); line(pts,6.5,(142,136,126,255)); continue
         if k in('MKT','MKT2'): line(pts,11,(196,174,134,255)); line(pts,7,(186,162,120,255)); continue
         wd,col=STY[c]
-        line(pts,wd+4.5,(168,162,148,255)); line(pts,wd,col+(255,))
-        if c in('highway',): 
+        if NAT: natural_road(k,c,pts,wd,col)
+        else:
+            line(pts,wd+4.5,(168,162,148,255)); line(pts,wd,col+(255,))
+        if c in('highway',) and not NAT: 
             line(pts,3.2,(78,84,60,255)); line(pts,.35,(238,236,224,255))
     for k,n,c,pts in D['roads']:
         if c=='rail':
@@ -125,14 +201,14 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
                     L=math.hypot(b[0]-a[0],b[1]-a[1]) or 1; ux,uz=(b[0]-a[0])/L,(b[1]-a[1])/L
                     pp+= [(a[0]-uz*sd,a[1]+ux*sd),(b[0]-uz*sd,b[1]+ux*sd)]
                 d.line([T(p) for p in pp],fill=(60,58,56,255),width=max(1,int(m(.35))))
-    for nm,x,z,ang,L,W_ in [('overpass',64,11,0.30,70,40),('bridge',892,162,-0.55,60,16)]:
+    for nm,x,z,ang,L,W_ in [('overpass',64,11,0.146,26,14),('bridge',892,162,-0.55,60,16)]:
         ca,sa=math.cos(ang),math.sin(ang); c=(x,z)
         q=[(c[0]+u*ca-v*sa,c[1]+u*sa+v*ca) for u,v in ((-L/2,-W_/2),(L/2,-W_/2),(L/2,W_/2),(-L/2,W_/2))]
-        poly(q,(168,164,154,255),(120,116,108,255))
+        poly(q,(104,104,108,255),(176,172,162,255))
     # ---- shadows
     sh=Image.new('RGBA',(w,h),(0,0,0,0)); sd_=ImageDraw.Draw(sh)
     for i in gather('t',box,10):
-        x,z,r,kind,s=D['trees'][i]; ht=(2.2+1.4*r) if kind!='bush' else 0.8+0.5*r
+        x,z,r,kind,s=D['trees'][i][:5]; ht=(2.2+1.4*r) if kind!='bush' else 0.8+0.5*r
         c=(x+SUN[0]*ht*.8,z+SUN[1]*ht*.8); q=T(c); rr=m(r)*(1.0 if kind!='bush' else .9)
         sd_.ellipse([q[0]-rr,q[1]-rr,q[0]+rr,q[1]+rr],fill=(8,12,6,110))
     bl=[D['buildings'][i] for i in gather('b',box,40)]
@@ -169,14 +245,14 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
             L=math.hypot(b[0]-a[0],b[1]-a[1]) or 1; ux,uz=(b[0]-a[0])/L,(b[1]-a[1])/L; t_=float(rv.uniform(0,10))
             if max(a[0],b[0])<x0-30 or min(a[0],b[0])>x1+30 or max(a[1],b[1])<z0-30 or min(a[1],b[1])>z1+30: continue
             while t_<L:
-                lane=float(rv.choice([-10.5,-6.5,-2.8,2.8,6.5,10.5])); p=(a[0]+ux*t_-uz*lane,a[1]+uz*t_+ux*lane); ln=float(rv.choice([4.2,4.6,5.0,9.0])) 
+                w_=float(width_profile(k,c,[a])[0]); lane=float(rv.choice([-w_*.25,w_*.25] if w_<12 else ([-w_*.31,-w_*.14,w_*.14,w_*.31] if w_<20 else [-w_*.36,-w_*.25,-w_*.14,w_*.14,w_*.25,w_*.36]))); p=(a[0]+ux*t_-uz*lane,a[1]+uz*t_+ux*lane); ln=float(rv.choice([4.2,4.6,5.0,9.0])) 
                 q=[(p[0]+ux*u-uz*v,p[1]+uz*u+ux*v) for u,v in ((-ln/2,-.95),(ln/2,-.95),(ln/2,.95),(-ln/2,.95))]
                 qs=[(pp[0]+SUN[0]*1.2,pp[1]+SUN[1]*1.2) for pp in q]; poly(qs,(0,0,0,110)); poly(q,VC[int(rv.integers(0,len(VC)))]+(255,))
                 t_+=float(rv.uniform(7,26))
     # ---- crowns
     cols=[((28,48,30),(44,70,40)),((36,58,34),(56,82,44)),((44,66,36),(68,92,50))]; bcol=((52,66,40),(76,92,54))
     tr=[D['trees'][i] for i in gather('t',box,10)]; rt=np.random.default_rng(seed+6)
-    for x,z,r,kind,s in tr:
+    for x,z,r,kind,s,*_ in tr:
         c=T((x,z)); rr=m(r)
         dk,lt=(bcol if kind=='bush' else cols[int(s*3)%3])
         nv=9 if rr>3 else 6; ang0=rt.uniform(0,6.28)
@@ -197,6 +273,10 @@ def bil_(Q,s,t):
 if __name__=='__main__':
     import time; t=time.time()
     which=sys.argv[1] if len(sys.argv)>1 else 'deliver'
+    if which=='boxes':
+        spec=json.load(open(sys.argv[2])); outdir=sys.argv[3]; os.makedirs(outdir,exist_ok=True)
+        for nm,bx,mp in spec: render(tuple(bx),mp,os.path.join(outdir,nm+'.png'),S=2,bar=False); print(nm,round(time.time()-t,1),'s')
+        sys.exit(0)
     if which=='deliver':
         render((-450,6700,-760,2250),3.0,os.path.join(HERE,'overview.png'),S=1,bar=True)
         for nm,bx,mp in [('west_highway',(-200,500,-160,290),0.7),('canal_old',(780,1480,-260,190),0.7),('crest_oval',(1750,2450,-40,410),0.7),('crest_boulevard',(2050,2750,1180,1630),0.7),('fields_farm',(3800,4700,600,1200),1.0)]:

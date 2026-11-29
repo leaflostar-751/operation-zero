@@ -1,6 +1,14 @@
-# Goku 14 — improvements 1 to 14 (cumulative)
+# Goku 15 — improvements 1 to 15 (cumulative)
 
-This file replaces "Goku 13". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Goku 14". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 15 — OZ-020: tree/road/building/water placement audit (audit_trees.py) available as a GOKU map check
+- Date: 2026-11-29
+- Status: PARTIAL
+- Changed: map_plan/v2/audit_trees.py,map_plan/v2/world_masks.py
+- Evidence: audit counts trunks on asphalt/shoulder/footpath, inside buildings, in water per tree origin; run on 4 worlds: 4128 bad (old rules) vs 0 (A,B,C)
+- Commit/tag: -
+- Not verified: not wired into the GOKU workflow yet; checks the plan data, not the 3D game
 
 ## Improvement 14 — OZ-019: GOKU scan for religious buildings and real place names (static + runtime)
 - Date: 2026-11-28
