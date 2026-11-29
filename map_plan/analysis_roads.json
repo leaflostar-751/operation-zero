@@ -1,0 +1,161 @@
+{
+ "about": "Numbers measured on 11 satellite screenshots (layout reference only, no imagery stored) and on the generated world. Proxy measurements from colour classes, not surveys. Real = 2 highway stretches (600-690 m each).",
+ "real_highway_verge_2_to_14m_beyond_edge": {
+  "dense_reach_img11": {
+   "length_m": 609,
+   "cover_L": 0.31,
+   "cover_R": 0.19,
+   "trees_on_both_sides": 0.11,
+   "on_one_side": 0.35,
+   "none": 0.54,
+   "corr_LR": 0.23,
+   "run_on_m": [
+    28,
+    11
+   ],
+   "gap_m": [
+    36,
+    51
+   ],
+   "cover_by_3m_bin_dense_side": [
+    0.56,
+    0.43,
+    0.29,
+    0.19,
+    0.18,
+    0.14,
+    0.12,
+    0.17,
+    0.15,
+    0.14
+   ]
+  },
+  "open_reach_img10": {
+   "length_m": 687,
+   "cover_L": 0.06,
+   "cover_R": 0.06,
+   "trees_on_both_sides": 0.0,
+   "on_one_side": 0.1,
+   "none": 0.9,
+   "corr_LR": -0.04,
+   "run_on_m": [
+    12,
+    9
+   ],
+   "gap_m": [
+    160,
+    223
+   ]
+  },
+  "reading": "sides are independent; a dense belt (about 17 m thick) hugs one edge while the other side is open scrub/gravel/buildings; belts are broken into 10-30 m runs"
+ },
+ "generated_highway_verge_same_definition": {
+  "old": {
+   "length_m": 3404,
+   "mean_cover_L": 0.39,
+   "mean_cover_R": 0.39,
+   "on_both": 0.43,
+   "on_one": 0.35,
+   "on_none": 0.22,
+   "corr_LR": 0.27,
+   "run_on_m_L": 24,
+   "gap_m_L": 16,
+   "run_on_m_R": 26,
+   "gap_m_R": 16
+  },
+  "A_image_fitted": {
+   "length_m": 3404,
+   "mean_cover_L": 0.13,
+   "mean_cover_R": 0.11,
+   "on_both": 0.04,
+   "on_one": 0.23,
+   "on_none": 0.72,
+   "corr_LR": 0.13,
+   "run_on_m_L": 18,
+   "gap_m_L": 83,
+   "run_on_m_R": 19,
+   "gap_m_R": 108
+  },
+  "B_planned": {
+   "length_m": 3404,
+   "mean_cover_L": 0.38,
+   "mean_cover_R": 0.39,
+   "on_both": 0.36,
+   "on_one": 0.44,
+   "on_none": 0.2,
+   "corr_LR": 0.1,
+   "run_on_m_L": 21,
+   "gap_m_L": 14,
+   "run_on_m_R": 19,
+   "gap_m_R": 14
+  },
+  "C_lush": {
+   "length_m": 3404,
+   "mean_cover_L": 0.69,
+   "mean_cover_R": 0.64,
+   "on_both": 0.66,
+   "on_one": 0.33,
+   "on_none": 0.02,
+   "corr_LR": -0.11,
+   "run_on_m_L": 85,
+   "gap_m_L": 15,
+   "run_on_m_R": 64,
+   "gap_m_R": 17
+  }
+ },
+ "tree_audit_after_regeneration": {
+  "old": {
+   "n": 44372,
+   "on_road_or_shoulder": 2422,
+   "crown_over_asphalt": 1575,
+   "bad": 4128,
+   "inside_building": 1683,
+   "in_water": 37,
+   "on_path": 34
+  },
+  "A": {
+   "n": 43802
+  },
+  "B": {
+   "n": 46663
+  },
+  "C": {
+   "n": 59111
+  }
+ },
+ "tree_audit_first_version_before": {
+  "trees": 41571,
+  "bad": 3586,
+  "on_road_or_shoulder": 1496,
+  "inside_building": 2070,
+  "in_water": 37,
+  "road_origin_on_road_pct": 18.5,
+  "park_origin_on_road_pct": 22.9
+ },
+ "measured_road_widths_m": {
+  "west_highway_img11": "10.2-10.7 (undivided two-lane, pale 1 m edges, bridge over rail ~ road width)",
+  "ring_highway_img10": "~17.5 (two carriageways + kerbed median ~1.4 m)",
+  "crestview_oval_avenue_img4": "carriageway ~7-11 each, planted median ~7 incl. a row of small trees (spacing ~4.4 m, crown ~1.5-2 m)",
+  "crestview_street_img2": "~7.9; some streets are two roads split by a 1.5-2.5 m median with palms",
+  "generator_before": {
+   "highway": 30,
+   "avenue": 13,
+   "street": 8.5
+  },
+  "generator_now": {
+   "H1 west": 10.5,
+   "H1 ring": 17.5,
+   "Crestview Boulevard": 22,
+   "Crestview avenue": 22,
+   "street": 8.5,
+   "Market Road (dirt)": 11
+  }
+ },
+ "other_observations": [
+  "Crestview roads are pale grey/beige, west highway dark grey asphalt",
+  "Crestview street trees (img4): rows on both sides of some streets, rows staggered between sides, spacing about 9-15 m, about 15-20 % of positions empty, many other streets have no tree at all",
+  "Park-edge trees (img3) stand in loose clumps beside the road, not in a row; footpath is a separate pale strip",
+  "Canal banks (img7-9): trees right at the water edge, narrow bank, no wide sand strip",
+  "Crestview plots: dark grey-green weeds, houses large (2-3 floors, terraces, solar), only about 20-60 % of plots built in patches"
+ ]
+}

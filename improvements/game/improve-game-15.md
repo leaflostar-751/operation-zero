@@ -1,6 +1,30 @@
-# Improve game 12 — improvements 1 to 12 (cumulative)
+# Improve game 15 — improvements 1 to 15 (cumulative)
 
-This file replaces "Improve game 11". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 14". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 15 — M1c: roadside trees (3 styles), hard placement rules, measured road widths, skeleton fixes - plan only
+- Date: 2026-11-29
+- Status: PARTIAL
+- Changed: map_plan/v2/roadside_trees.py,map_plan/v2/world_masks.py,map_plan/v2/road_spec.py,map_plan/v2/audit_trees.py,map_plan/v2/gen_world.py,map_plan/v2/render_detail.py,map_plan/skeleton.json,map_plan/analysis_roads.json,map_plan/README.md
+- Evidence: tree audit (trunk on asphalt/shoulder, in building, in water): first version 3586 of 41571 bad (8.6 %), regenerated old rules 4128 of 44372 (9.3 %), styles A/B/C 0 bad of 43802/46663/59111; highway verge measured on 2 screenshot stretches (L/R independent, trees on both sides 0-11 % of length) vs old generator 43 % both sides, style A 4 % both / 72 % none (real mean about 5 % / 72 %); highway width measured with 10 m scale bars: 10.5 m west and 17.5 m ring, generator had 30 m; skeleton bug (Oval Avenue vertices out of order, ran through the oval park) fixed; same-place same-scale side-by-side sheets (original, old, A, B, C) for 5 screenshots looked at
+- Commit/tag: -
+- Not verified: owner has not chosen a style; widths measured at 1-2 spots per road type, proxies not surveys; Crestview houses still smaller and more regular than the real ones, roundabouts and split avenues not drawn; game not switched, no 3D yet
+
+## Improvement 14 — M1b: natural detailed Redwater City plan (generator v2: houses, trees, lanes, fields) - plan only
+- Date: 2026-11-29
+- Status: PARTIAL
+- Changed: map_plan/v2/gen_world.py,map_plan/v2/render_detail.py,map_plan/analysis.json,map_plan/README.md,map_plan/v2/overview.png
+- Evidence: screenshots re-analysed (roof/canopy/shadow/footprint proxies per zone, visual vocabulary); generator makes 18.8k buildings + 41.7k trees in 2.6 s; same-place same-scale side-by-side with 4 screenshots, 3 refinement rounds (blocks fill, merged irregular buildings, darker palette/shadows, dense canal belts, scrub/ploughed plots, vehicles)
+- Commit/tag: -
+- Not verified: owner has not approved the look; still more regular than the real town; proxy numbers from colour thresholds, not surveys; game not switched; 3D models and tiles/LOD not done
+
+## Improvement 13 — M1: Redwater City map skeleton plan from 11 screenshots (plan only, game unchanged)
+- Date: 2026-11-29
+- Status: PARTIAL
+- Changed: map_plan/skeleton.json,map_plan/render_plan.py,map_plan/README.md,map_plan/plan_full.png
+- Evidence: scale bar + centre coordinates per screenshot; canal fitted from water colour in 4 images; traced lines drawn back on 4 screenshots (highway, rail crossing, oval park, pond, Market Road within ~10-20 m); plan 7 km x 3 km rendered, repo renderer reproduces it (80 of 2.39M pixels differ)
+- Commit/tag: -
+- Not verified: image 5 position/scale is an estimate (+-100 m); Crestview avenue grid and dense fill are procedural; owner has not approved the plan yet; game not switched; 7 km map needs tiles/LOD
 
 ## Improvement 12 — OZ-019: no religious buildings, all real names replaced by fictional ones (Redwater City)
 - Date: 2026-11-28
