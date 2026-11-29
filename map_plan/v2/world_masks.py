@@ -61,7 +61,7 @@ class Masks:
         for k, v in D['parks'].items():
             if v['kind'] == 'ring':
                 q = [tuple(p) for p in v['pts']]
-                line(dc, q + [q[0]], 9.0); line(ds, q + [q[0]], 9.0 + 2.5)
+                line(dc, q + [q[0]], 9.0); line(ds, q + [q[0]], 9.0 + 2.5); line(dr, q + [q[0]], 9.0)
         for pth in D['paths']:
             line(dp, pth, 2.6 + 1.6)
         for b in D['buildings']:

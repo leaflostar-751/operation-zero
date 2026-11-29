@@ -1,85 +1,84 @@
 {
  "style": "B",
  "seed": 202,
- "trees": 46741,
+ "trees": 46987,
  "by_origin": {
-  "plot": 33267,
+  "plot": 32050,
   "landmark": 52,
-  "fieldline": 1757,
-  "farm": 741,
+  "fieldline": 1775,
+  "farm": 762,
   "park": 423,
-  "road": 5170,
-  "rail": 63,
-  "channel": 438,
-  "canalbelt": 1490,
-  "median": 3340
+  "road": 5778,
+  "rail": 66,
+  "channel": 444,
+  "canalbelt": 1691,
+  "median": 3946
  },
  "enforce": {
   "plot": {
-   "n": 33504,
-   "nudged": 2037,
-   "dropped": 237
+   "n": 32281,
+   "nudged": 2026,
+   "dropped": 231
   },
   "landmark": {
    "n": 52,
-   "nudged": 12
+   "nudged": 14
   },
   "fieldline": {
-   "n": 1757,
-   "nudged": 42
+   "n": 1783,
+   "dropped": 8,
+   "nudged": 38
   },
   "farm": {
-   "n": 742,
-   "nudged": 80,
-   "dropped": 1
+   "n": 762,
+   "nudged": 106
   },
   "park": {
    "n": 423,
-   "nudged": 91
+   "nudged": 92
   },
   "road": {
-   "n": 5227,
-   "nudged": 1177,
-   "dropped": 57
+   "n": 5820,
+   "nudged": 1289,
+   "dropped": 42
   },
   "rail": {
-   "n": 64,
-   "nudged": 6,
-   "dropped": 1
+   "n": 66,
+   "nudged": 8
   },
   "channel": {
-   "n": 438,
-   "nudged": 21
+   "n": 444,
+   "nudged": 24
   },
   "canalbelt": {
-   "n": 1490,
-   "nudged": 29
+   "n": 1691,
+   "nudged": 25
   }
  },
  "h1_verge_old": {
-  "length_m": 3404,
-  "mean_cover_L": 0.39,
-  "mean_cover_R": 0.39,
-  "on_both": 0.43,
-  "on_one": 0.35,
-  "on_none": 0.22,
-  "corr_LR": 0.27,
-  "run_on_m_L": 24,
-  "gap_m_L": 16,
-  "run_on_m_R": 26,
-  "gap_m_R": 16
- },
- "h1_verge_new": {
-  "length_m": 3404,
+  "length_m": 3367,
   "mean_cover_L": 0.38,
   "mean_cover_R": 0.39,
-  "on_both": 0.36,
-  "on_one": 0.44,
-  "on_none": 0.2,
-  "corr_LR": 0.1,
-  "run_on_m_L": 21,
-  "gap_m_L": 14,
-  "run_on_m_R": 19,
+  "on_both": 0.43,
+  "on_one": 0.32,
+  "on_none": 0.25,
+  "corr_LR": 0.33,
+  "run_on_m_L": 25,
+  "gap_m_L": 18,
+  "run_on_m_R": 27,
+  "gap_m_R": 18
+ },
+ "h1_verge_new": {
+  "length_m": 3367,
+  "mean_cover_L": 0.38,
+  "mean_cover_R": 0.38,
+  "on_both": 0.34,
+  "on_one": 0.47,
+  "on_none": 0.19,
+  "corr_LR": 0.04,
+  "run_on_m_L": 20,
+  "gap_m_L": 15,
+  "run_on_m_R": 18,
   "gap_m_R": 14
  }
 }

@@ -45,3 +45,14 @@ New files (all in `v2/`):
 
 Run: `python3 gen_world.py && python3 roadside_trees.py A && python3 audit_trees.py world_v2_A.pkl`  (B and C the same way).
 Still different from the screenshots: Crestview houses are smaller and more regular than the real large 2-3 floor houses, roundabouts and split avenues are not drawn, the old quarter is more regular. Owner has not chosen a tree style.
+
+## v4 - road network repair (OZ-021)
+The owner saw roads that "do not attach naturally" and junk pieces. `v2/network.py audit` now measures this instead of someone pointing at each place:
+- only 11 of 58 road ends joined another road; roads overlapped (V6a, S2a, B1w/B1e), the ring highway had a 170 deg hairpin, the Crestview grid ended in open space, 458 field-track pieces (59 km) floated unconnected, 41 buildings stood on asphalt
+- `v2/fix_skeleton.py` (run once, data repair in skeleton.json): duplicates removed, West/East Ring Avenues added, grid avenues end on boundary roads, overshoots trimmed, short ends extended to the road they should join; `gen_world.py` joins Crestview Boulevard to the ring highway and drops the hairpin vertex; field tracks are now continuous lattice lines
+- `v2/network.py fix`: extends lane ends to asphalt, deletes track pieces that reach no road, buildings on asphalt, lanes through buildings/water
+- `v2/network_markup.py world.pkl prefix`: top-down pictures with problems marked; `network_report.json` has before/after numbers
+- renderer: dead-end streets get a turning bulb; Crestview lanes and the oval ring are pale concrete like the screenshots
+Pipeline: `python3 gen_world.py && python3 network.py fix world_v2.pkl world_v2.pkl && python3 roadside_trees.py A && python3 audit_trees.py world_v2_A.pkl`
+Not done: houses are still box types with the same footprints, trees are still two kinds (round crown, bush), cars are the 5 game cars.
+

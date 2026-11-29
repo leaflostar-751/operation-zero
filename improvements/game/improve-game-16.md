@@ -1,6 +1,14 @@
-# Improve game 15 — improvements 1 to 15 (cumulative)
+# Improve game 16 — improvements 1 to 16 (cumulative)
 
-This file replaces "Improve game 14". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 15". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 16 — OZ-021: road network repair - roads now join, duplicates/hairpin/floating tracks/buildings-on-road removed (plan only)
+- Date: 2026-11-30
+- Status: PARTIAL
+- Changed: map_plan/v2/network.py,map_plan/v2/fix_skeleton.py,map_plan/v2/network_markup.py,map_plan/v2/gen_world.py,map_plan/v2/render_detail.py,map_plan/skeleton.json,map_plan/network_report.json,map_plan/README.md
+- Evidence: automatic audit instead of owner pointing: road ends joined 11/58 -> 48/54 (rest: 2 map-edge, 3 dead-end streets with turning bulb, 1 oval ring tip); ring-highway hairpin 170 deg removed; 4 duplicate corridors removed; Crestview grid closed with West/East Ring Avenues; field tracks 458 isolated pieces (59 km) -> 0 isolated; buildings on asphalt 41 -> 1 (landmark); tree audit still 0 bad for A/B/C (43890/46942/60689 trees); before/after top-down markup pictures and wide renders of Crestview and West looked at
+- Commit/tag: -
+- Not verified: owner has not seen the pictures yet; lane dead ends (82) kept as cul-de-sacs; junction shapes (roundabouts, split avenues, flares only at lane mouths) not designed yet; houses/trees species/cars not done; game not switched
 
 ## Improvement 15 — M1c: roadside trees (3 styles), hard placement rules, measured road widths, skeleton fixes - plan only
 - Date: 2026-11-29

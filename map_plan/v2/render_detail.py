@@ -44,6 +44,22 @@ def _mouths():
             if kd.query(e)[0]<16.0: out.append((e[0],e[1],wd,cl))
     return out
 MOUTHS=_mouths() if NAT else []
+def _free_ends():
+    """street ends that join nothing get a round turning bulb (cul-de-sac) instead of stopping as a bare line"""
+    dense=[]
+    for k,n,c,p in D['roads']:
+        if c in('channel','rail','track'): continue
+        P=np.array(p,float)
+        for u,v in zip(P[:-1],P[1:]):
+            m_=max(1,int(np.hypot(*(v-u))/6)); dense+=[(k,u+(v-u)*i/m_) for i in range(m_+1)]
+    out=[]
+    for k,n,c,p in D['roads']:
+        if c!='street': continue
+        for e in (p[0],p[-1]):
+            near=[q for kk_,q in dense if kk_!=k and np.hypot(*(q-np.array(e)))<18]
+            if not near: out.append((float(e[0]),float(e[1])))
+    return out
+FREE_ENDS=_free_ends() if NAT else []
 def _runs(rg,total,m_on,m_off,sig=.6):
     out=[];pos=0.0;cur=rg.random()<m_on/(m_on+m_off)
     while pos<total:
@@ -114,14 +130,14 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
     LC={(125,115,102):(122,113,100),(118,106,90):(118,108,94),(92,92,96):(92,92,96)}
     for i in gather('l',box,30):
         a,b,wd,cl=D['lanes'][i]; 
-        if cl==(92,92,96): line([a,b],wd+2.5,(160,156,146,255)); line([a,b],wd,(88,88,93,255))
+        if cl==(92,92,96): line([a,b],wd+2.5,(176,170,154,255)); line([a,b],wd,(146,144,138,255))      # Crestview streets are pale concrete in the screenshots
         else: line([a,b],wd,(84,78,70,255) if cl[0]<130 else LC.get(cl,cl)+(255,))
     # ---- parks / ponds
     for k,v in D['parks'].items():
         q=[tuple(p) for p in v['pts']]
         if v['kind']=='park': poly(q,(94,120,70,255),(70,95,52,255))
         elif v['kind']=='water': poly(q,(62,72,80,255),(150,140,110,255))
-        elif v['kind']=='ring': d.line([T(p) for p in q]+[T(q[0])],fill=(92,92,96,255),width=int(m(9)))
+        elif v['kind']=='ring': d.line([T(p) for p in q]+[T(q[0])],fill=(176,170,154,255),width=int(m(11.5))); d.line([T(p) for p in q]+[T(q[0])],fill=(146,144,138,255),width=int(m(9)))
     for pth in D['paths']: d.line([T(p) for p in pth],fill=(214,204,180,255),width=int(m(2.6)),joint='curve')
     # ---- plots (vacant ground, walls)
     for i in gather('p',box,20):
@@ -136,7 +152,7 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
     if NAT:
         for (mx,mz,mw,mc) in MOUTHS:
             if not(x0-20<mx<x1+20 and z0-20<mz<z1+20): continue
-            q=T((mx,mz)); rr=m(mw*0.85); col_=(160,156,146,255) if mc==(92,92,96) else ((84,78,70,255) if mc[0]<130 else mc+(255,))
+            q=T((mx,mz)); rr=m(mw*0.85); col_=(146,144,138,255) if mc==(92,92,96) else ((84,78,70,255) if mc[0]<130 else mc+(255,))
             d.ellipse([q[0]-rr,q[1]-rr,q[0]+rr,q[1]+rr],fill=col_)
     def natural_road(k,c,pts,wd,col):
         rg=np.random.default_rng(zlib.crc32(k.encode())+seed)
@@ -180,6 +196,10 @@ def render(box,mpp,out,S=2,seed=3,bar=True):
                 L_=int(rg.integers(1,3)); f=float(rg.uniform(.35,.9)); o=float(rg.uniform(-1,1))*hw[i]*(1-f)
                 a1=[(cx_[j]+nx[j]*(o-f*hw[j]),cz_[j]+nz[j]*(o-f*hw[j])) for j in range(i,min(n,i+L_+1))]; b1=[(cx_[j]+nx[j]*(o+f*hw[j]),cz_[j]+nz[j]*(o+f*hw[j])) for j in range(i,min(n,i+L_+1))]
                 sh_=-12 if rg.random()<.6 else 10; d.polygon([T(p) for p in a1+b1[::-1]],fill=tuple(int(np.clip(v+sh_,0,255)) for v in col)+(120,))
+    if NAT:
+        for (ex,ez) in FREE_ENDS:
+            if not(x0-20<ex<x1+20 and z0-20<ez<z1+20): continue
+            q=T((ex,ez)); rb=m(7.5); d.ellipse([q[0]-rb-m(2.2),q[1]-rb-m(2.2),q[0]+rb+m(2.2),q[1]+rb+m(2.2)],fill=(168,162,148,255)); d.ellipse([q[0]-rb,q[1]-rb,q[0]+rb,q[1]+rb],fill=(142,140,134,255))
     # ---- major roads
     STY={'highway':(30,(96,96,100)),'avenue':(13,(104,104,108)),'street':(8.5,(112,112,116)),'track':(5,(176,152,112))}
     for k,n,c,pts in D['roads']:

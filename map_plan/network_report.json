@@ -1,0 +1,96 @@
+{
+ "about": "Road-network audit before and after repair (network.py audit / fix, fix_skeleton.py). Before = same audit script on the previous skeleton (commit 5645231 data).",
+ "before": {
+  "road_ends": {
+   "attached": 11,
+   "total": 58,
+   "ends_that_miss_a_road": "V6b 18 m, OV_N2 25 m, OV_D 97 m, S2a 106 m + 85 m, S2e 3.6 m"
+  },
+  "road_kinks_over_50deg": "H1 170 deg and 141 deg (hairpin where the ring highway joined its canal-side extension), BR1 51 deg",
+  "duplicate_corridors": "V6a lay on Garden Road, S2a 20 m beside AVN1, B1w/B1e 50-80 m beside the ring highway / West Ring Avenue",
+  "crestview_grid": "avenues ended in open space (AVN at z=-120 and 2020, AVE at x=1500 and 3470, no boundary road)",
+  "lane_free_ends": {
+   "dead_end": 80,
+   "touching_road": 24,
+   "gap_to_road": 3,
+   "total": 107
+  },
+  "field_tracks": {
+   "segments": 532,
+   "isolated_segments": 458,
+   "isolated_metres": 59302
+  },
+  "buildings_on_asphalt": 41,
+  "lanes_through_building": 1
+ },
+ "after": {
+  "lane_free_ends": {
+   "dead_end": 82,
+   "touching_road": 103,
+   "total": 185
+  },
+  "lane_islands": {
+   "count": 0,
+   "lanes": 0,
+   "metres": 0
+  },
+  "tiny_lanes": 0,
+  "duplicate_lanes": 0,
+  "lanes_through_building": 0,
+  "lanes_through_water": 0,
+  "tracks": {
+   "segments": 83,
+   "components": 42,
+   "isolated_components": 0,
+   "isolated_segments": 0,
+   "isolated_metres": 0
+  },
+  "buildings_on_asphalt": 1,
+  "road_ends": {
+   "total": 54,
+   "attached": 48,
+   "gap": [],
+   "free": [
+    [
+     "H1",
+     0
+    ],
+    [
+     "H1",
+     -1
+    ],
+    [
+     "V6b",
+     -1
+    ],
+    [
+     "V6c",
+     -1
+    ],
+    [
+     "V6d",
+     -1
+    ],
+    [
+     "OV",
+     -1
+    ]
+   ]
+  },
+  "road_kinks_over_50deg": [
+   [
+    "BR1",
+    1,
+    51
+   ]
+  ]
+ },
+ "fix_log": {
+  "lane_ends_extended_to_road": 5,
+  "lanes_through_building_or_water_removed": 1,
+  "track_pieces_attached_by_extension": 36,
+  "isolated_track_segments_removed": 391,
+  "buildings_on_asphalt_removed": 36
+ },
+ "left_as_is": "2 map-edge ends of H1, 3 dead-end streets (V6b-d, now drawn with a turning bulb), oval ring tip, 82 lane dead ends (cul-de-sacs), BR1 51 deg bridge approach"
+}
