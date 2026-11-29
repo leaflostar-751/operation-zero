@@ -1,0 +1,310 @@
+{
+ "note": "Analysis of the 11 owner screenshots (layout/feel reference only). Numbers are PROXIES from colour thresholds on screenshots, not surveys: roof = bright low-saturation pixels, canopy = dark green. Crop fields read as canopy, so field zones are not trees.",
+ "measured_proxy": {
+  "villa_sparse_A": {
+   "mpp": 0.3871,
+   "roof": 0.243,
+   "canopy": 0.143,
+   "grass_field": 0.017,
+   "shadow": 0.143,
+   "solar": 0.1253,
+   "footprints": {
+    "n": 22,
+    "median_m2": 59.0,
+    "p25": 40.0,
+    "p75": 101.0
+   },
+   "crowns": {
+    "n": 61,
+    "median_m2": 12.0,
+    "p90_m2": 98.0
+   }
+  },
+  "villa_sparse_B": {
+   "mpp": 0.3871,
+   "roof": 0.37,
+   "canopy": 0.021,
+   "grass_field": 0.02,
+   "shadow": 0.143,
+   "solar": 0.2069,
+   "footprints": {
+    "n": 17,
+    "median_m2": 156.0,
+    "p25": 55.0,
+    "p75": 263.0
+   },
+   "crowns": {
+    "n": 27,
+    "median_m2": 7.0,
+    "p90_m2": 33.0
+   }
+  },
+  "villa_edge_6": {
+   "mpp": 0.6757,
+   "roof": 0.221,
+   "canopy": 0.026,
+   "grass_field": 0.003,
+   "shadow": 0.145,
+   "solar": 0.0479,
+   "footprints": {
+    "n": 32,
+    "median_m2": 58.0,
+    "p25": 39.0,
+    "p75": 179.0
+   },
+   "crowns": {
+    "n": 36,
+    "median_m2": 8.0,
+    "p90_m2": 24.0
+   }
+  },
+  "old_east_7": {
+   "mpp": 0.6098,
+   "roof": 0.407,
+   "canopy": 0.039,
+   "grass_field": 0.005,
+   "shadow": 0.203,
+   "solar": 0.1286,
+   "footprints": {
+    "n": 187,
+    "median_m2": 63.0,
+    "p25": 38.0,
+    "p75": 131.0
+   },
+   "crowns": {
+    "n": 32,
+    "median_m2": 19.0,
+    "p90_m2": 76.0
+   }
+  },
+  "old_east_8": {
+   "mpp": 0.6135,
+   "roof": 0.406,
+   "canopy": 0.062,
+   "grass_field": 0.017,
+   "shadow": 0.189,
+   "solar": 0.1095,
+   "footprints": {
+    "n": 121,
+    "median_m2": 66.0,
+    "p25": 39.0,
+    "p75": 124.0
+   },
+   "crowns": {
+    "n": 55,
+    "median_m2": 13.0,
+    "p90_m2": 206.0
+   }
+  },
+  "west_dense_11": {
+   "mpp": 0.4268,
+   "roof": 0.434,
+   "canopy": 0.009,
+   "grass_field": 0.003,
+   "shadow": 0.22,
+   "solar": 0.2339,
+   "footprints": {
+    "n": 54,
+    "median_m2": 106.0,
+    "p25": 45.0,
+    "p75": 216.0
+   },
+   "crowns": {
+    "n": 9,
+    "median_m2": 6.0,
+    "p90_m2": 69.0
+   }
+  },
+  "west_grid_9": {
+   "mpp": 0.6024,
+   "roof": 0.373,
+   "canopy": 0.012,
+   "grass_field": 0.014,
+   "shadow": 0.158,
+   "solar": 0.3074,
+   "footprints": {
+    "n": 93,
+    "median_m2": 66.0,
+    "p25": 41.0,
+    "p75": 123.0
+   },
+   "crowns": {
+    "n": 45,
+    "median_m2": 12.0,
+    "p90_m2": 43.0
+   }
+  },
+  "scheme_dense_4": {
+   "mpp": 0.8547,
+   "roof": 0.282,
+   "canopy": 0.041,
+   "grass_field": 0.01,
+   "shadow": 0.13,
+   "solar": 0.2296,
+   "footprints": {
+    "n": 116,
+    "median_m2": 77.0,
+    "p25": 50.0,
+    "p75": 133.0
+   },
+   "crowns": {
+    "n": 128,
+    "median_m2": 11.0,
+    "p90_m2": 60.0
+   }
+  },
+  "scheme_sparse_4": {
+   "mpp": 0.8547,
+   "roof": 0.152,
+   "canopy": 0.027,
+   "grass_field": 0.016,
+   "shadow": 0.089,
+   "solar": 0.0916,
+   "footprints": {
+    "n": 58,
+    "median_m2": 69.0,
+    "p25": 40.0,
+    "p75": 125.0
+   },
+   "crowns": {
+    "n": 98,
+    "median_m2": 10.0,
+    "p90_m2": 57.0
+   }
+  },
+  "fields_1": {
+   "mpp": 3.784,
+   "roof": 0.058,
+   "canopy": 0.71,
+   "grass_field": 0.026,
+   "shadow": 0.088,
+   "solar": 0.0144,
+   "footprints": {
+    "n": 191,
+    "median_m2": 158.0,
+    "p25": 72.0,
+    "p75": 294.0
+   },
+   "crowns": {
+    "n": 123,
+    "median_m2": 229.0,
+    "p90_m2": 4573.0
+   }
+  },
+  "fields_6": {
+   "mpp": 0.6757,
+   "roof": 0.072,
+   "canopy": 0.453,
+   "grass_field": 0.026,
+   "shadow": 0.087,
+   "solar": 0.1155,
+   "footprints": {
+    "n": 14,
+    "median_m2": 77.0,
+    "p25": 35.0,
+    "p75": 129.0
+   },
+   "crowns": {
+    "n": 67,
+    "median_m2": 14.0,
+    "p90_m2": 337.0
+   }
+  },
+  "park_3": {
+   "mpp": 0.1622,
+   "roof": 0.048,
+   "canopy": 0.396,
+   "grass_field": 0.089,
+   "shadow": 0.111,
+   "solar": 0.1268,
+   "footprints": {
+    "n": 2,
+    "median_m2": 46.0,
+    "p25": 43.0,
+    "p75": 49.0
+   },
+   "crowns": {
+    "n": 13,
+    "median_m2": 9.0,
+    "p90_m2": 347.0
+   }
+  },
+  "oval_park_4": {
+   "mpp": 0.8547,
+   "roof": 0.27,
+   "canopy": 0.342,
+   "grass_field": 0.166,
+   "shadow": 0.03,
+   "solar": 0.0215,
+   "footprints": {
+    "n": 13,
+    "median_m2": 78.0,
+    "p25": 44.0,
+    "p75": 89.0
+   },
+   "crowns": {
+    "n": 32,
+    "median_m2": 20.0,
+    "p90_m2": 401.0
+   }
+  }
+ },
+ "observed": {
+  "old_quarter": [
+   "contiguous 2-5 storey flat-roof buildings with party walls, irregular outlines, courtyards",
+   "lanes 2-5 m, dark with deep shadow",
+   "roof coverage about 0.40, shadow about 0.20",
+   "rooftop: stair-head room, black water tanks, solar arrays on roughly 1 in 8 roofs, clutter",
+   "tan unpaved main road about 9-10 m wide (Market Road)",
+   "dense dark tree belt 10-30 m wide on both canal banks"
+  ],
+  "west_quarter": [
+   "same vocabulary as old quarter but blocks about 70 x 65 m with lanes about 5 m, buildings also front the highway directly, large grey sheds along the highway",
+   "solar on roughly 1 in 3 roofs",
+   "roof coverage 0.37-0.43"
+  ],
+  "crestview_estates": [
+   "villas 2-3 storey on 5 and 10 marla plots (7.5 x 17 and 12 x 21 m), set back 3-5 m, rooftop solar common",
+   "only about 20-60 percent of plots built, rest scrub, bare soil, ploughed patches, dense dark bushes",
+   "roads about 9-10 m grey asphalt with pale gravel shoulders, road to road about 58 m",
+   "oval park with ring road, avenue through it; small round parks; street trees along avenues"
+  ],
+  "highway": [
+   "4-6 lanes with median and shrubs, heavy traffic, dense tree belt on the north verge",
+   "passes over the north-south rail line on a short overpass"
+  ],
+  "fields": [
+   "irregular patchwork 60-200 m, green/olive/brown/pale, field tracks, tree lines, small farm clusters"
+  ],
+  "light": [
+   "shadows fall to the upper-left (north-west) in the screenshots; mpp scale from scale bar"
+  ]
+ },
+ "parameters_used": {
+  "west": {
+   "block": "62-82 x 54-72 m",
+   "lane": 4.5,
+   "floors": "1-5",
+   "merge_p": 0.35,
+   "built": 0.93
+  },
+  "old": {
+   "block": "30-52 x 26-42 m tilted -24 deg",
+   "lane": 3.4,
+   "floors": "1-5",
+   "merge_p": 0.5,
+   "built": 0.96
+  },
+  "crest": {
+   "street_pitch": "55 or 62 m",
+   "plot_width": "7.5-12 m",
+   "built": "0.72*exp(-d/1050)+0.10 (+noise) from the oval park"
+  },
+  "trees": {
+   "canal_belt": "dense, crown r 2.4-8 m",
+   "highway": "every ~8 m both sides",
+   "vacant_plots": "Poisson 4 bushes"
+  },
+  "checked": "side-by-side crops at screenshot scale (cmp sheets) after 3 refinement rounds; generated is still cleaner and more regular than the real thing"
+ }
+}

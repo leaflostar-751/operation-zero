@@ -1,6 +1,14 @@
-# Improve game 13 — improvements 1 to 13 (cumulative)
+# Improve game 14 — improvements 1 to 14 (cumulative)
 
-This file replaces "Improve game 12". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 13". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 14 — M1b: natural detailed Redwater City plan (generator v2: houses, trees, lanes, fields) - plan only
+- Date: 2026-11-29
+- Status: PARTIAL
+- Changed: map_plan/v2/gen_world.py,map_plan/v2/render_detail.py,map_plan/analysis.json,map_plan/README.md,map_plan/v2/overview.png
+- Evidence: screenshots re-analysed (roof/canopy/shadow/footprint proxies per zone, visual vocabulary); generator makes 18.8k buildings + 41.7k trees in 2.6 s; same-place same-scale side-by-side with 4 screenshots, 3 refinement rounds (blocks fill, merged irregular buildings, darker palette/shadows, dense canal belts, scrub/ploughed plots, vehicles)
+- Commit/tag: -
+- Not verified: owner has not approved the look; still more regular than the real town; proxy numbers from colour thresholds, not surveys; game not switched; 3D models and tiles/LOD not done
 
 ## Improvement 13 — M1: Redwater City map skeleton plan from 11 screenshots (plan only, game unchanged)
 - Date: 2026-11-29
