@@ -28,10 +28,21 @@ def occ_line(pts,w): od.line([Tm(p) for p in pts],fill=255,width=max(1,int(round
 zz=np.linspace(BZ0,BZ1,200); CANAL=[(float(canal_x(z)),float(z)) for z in zz]
 occ_line(CANAL,float(canal_w(0))+60)
 H1N=[(float(canal_x(z)-canal_w(z)/2-72),float(z)) for z in np.linspace(300,BZ1,90)]
-H1=[tuple(p) for p in R['H1']['pts']]+H1N[1:]
+H1=[tuple(p) for p in R['H1']['pts'][:-1]]+H1N[1:]     # drop the skeleton's last vertex: it lay beyond H1N[1] and made a hairpin
+def join_to(pts,target,end=0,maxext=300.0):
+    """extend the first/last point of pts along its own direction until it reaches polyline `target`"""
+    p=np.array(pts[0] if end==0 else pts[-1],float); q=np.array(pts[1] if end==0 else pts[-2],float); u=p-q; u/=np.linalg.norm(u); best=None
+    for s0,s1 in zip(target[:-1],target[1:]):
+        s0=np.array(s0);s1=np.array(s1);v=s1-s0;den=u[0]*v[1]-u[1]*v[0]
+        if abs(den)<1e-9: continue
+        r=s0-p; t=(r[0]*v[1]-r[1]*v[0])/den; s=(r[0]*u[1]-r[1]*u[0])/den
+        if 0<=s<=1 and 0<t<maxext and (best is None or t<best): best=t
+    if best is None: return pts
+    n=tuple(p+u*best); return [n]+list(pts) if end==0 else list(pts)+[n]
 roads=[]  # (name,cls,pts)
 for k,v in R.items():
     pts=H1 if k=='H1' else [tuple(p) for p in v['pts']]
+    if k=='B1': pts=join_to(pts,H1,0)        # Crestview Boulevard meets the ring highway
     roads.append((k,v['name'],v['cls'],pts))
 from road_spec import occupancy_width
 OW_={'channel':14,'rail':14,'track':0}
@@ -217,13 +228,14 @@ th=0.10; us=steps(70,210,5600); vs=steps(60,170,5200)
 P=lattice(us+1400,vs-1700,th,(0,0),warp(14.0))
 CROP=[(66,100,48),(88,122,58),(112,136,72),(132,128,72),(108,84,64),(172,156,112),(96,128,60),(150,120,84)]
 CW=[.2,.2,.14,.12,.12,.1,.08,.04]; tracks=[]
+uon=rng.random(len(us))<0.30; von=rng.random(len(vs))<0.22
 for i in range(len(us)-1):
     for j in range(len(vs)-1):
         Q=[P[i,j],P[i+1,j],P[i+1,j+1],P[i,j+1]]; c=centroid(Q)
         if district(c[0],c[1])!='field' or busy(c): continue
         ang=float(rng.choice([th,th+math.pi/2])); fields.append(dict(q=sub(Q,.02,.98,.02,.98),col=pick(CW),ang=ang))
         for e in (((i,j),(i+1,j)),((i,j),(i,j+1))):
-            if rng.random()<0.4:
+            if (uon[i] if e[1][1]==j else von[j]):          # whole lattice lines are farm tracks (continuous, they run into roads), not random single edges
                 a,b=P[e[0]],P[e[1]]; tracks.append((a,b,3.4))
                 if rng.random()<0.3:
                     L=sl(a,b); k=int(L/9)

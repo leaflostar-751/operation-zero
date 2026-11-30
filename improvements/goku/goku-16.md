@@ -1,6 +1,14 @@
-# Goku 15 — improvements 1 to 15 (cumulative)
+# Goku 16 — improvements 1 to 16 (cumulative)
 
-This file replaces "Goku 14". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Goku 15". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 16 — OZ-021: network audit (network.py) available as a GOKU map check
+- Date: 2026-11-30
+- Status: PARTIAL
+- Changed: map_plan/v2/network.py,map_plan/v2/network_markup.py
+- Evidence: audit counts unattached road ends, lane/track gaps, isolated pieces, kinks, buildings on asphalt; run before/after on the Redwater plan: 11/58 -> 48/54 road ends joined
+- Commit/tag: -
+- Not verified: not wired into the GOKU workflow; checks plan data only, not the 3D game
 
 ## Improvement 15 — OZ-020: tree/road/building/water placement audit (audit_trees.py) available as a GOKU map check
 - Date: 2026-11-29

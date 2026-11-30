@@ -1,85 +1,84 @@
 {
  "style": "A",
  "seed": 101,
- "trees": 43886,
+ "trees": 43961,
  "by_origin": {
-  "plot": 33268,
+  "plot": 32050,
   "landmark": 52,
-  "fieldline": 1757,
-  "farm": 741,
+  "fieldline": 1775,
+  "farm": 762,
   "park": 423,
-  "road": 2341,
-  "rail": 25,
-  "channel": 382,
-  "canalbelt": 2407,
-  "median": 2490
+  "road": 2789,
+  "rail": 37,
+  "channel": 325,
+  "canalbelt": 2411,
+  "median": 3337
  },
  "enforce": {
   "plot": {
-   "n": 33504,
-   "nudged": 2038,
-   "dropped": 236
+   "n": 32281,
+   "nudged": 2026,
+   "dropped": 231
   },
   "landmark": {
    "n": 52,
-   "nudged": 12
+   "nudged": 14
   },
   "fieldline": {
-   "n": 1757,
-   "nudged": 42
+   "n": 1783,
+   "dropped": 8,
+   "nudged": 38
   },
   "farm": {
-   "n": 742,
-   "nudged": 80,
-   "dropped": 1
+   "n": 762,
+   "nudged": 106
   },
   "park": {
    "n": 423,
-   "nudged": 91
+   "nudged": 92
   },
   "road": {
-   "n": 2365,
-   "nudged": 606,
-   "dropped": 24
+   "n": 2820,
+   "nudged": 732,
+   "dropped": 31
   },
   "rail": {
-   "n": 25,
-   "nudged": 1
+   "n": 37,
+   "nudged": 8
   },
   "channel": {
-   "n": 382,
-   "nudged": 22
+   "n": 325,
+   "nudged": 25
   },
   "canalbelt": {
-   "n": 2408,
-   "nudged": 59,
-   "dropped": 1
+   "n": 2411,
+   "nudged": 37
   }
  },
  "h1_verge_old": {
-  "length_m": 3404,
-  "mean_cover_L": 0.39,
+  "length_m": 3367,
+  "mean_cover_L": 0.38,
   "mean_cover_R": 0.39,
   "on_both": 0.43,
-  "on_one": 0.35,
-  "on_none": 0.22,
-  "corr_LR": 0.27,
-  "run_on_m_L": 24,
-  "gap_m_L": 16,
-  "run_on_m_R": 26,
-  "gap_m_R": 16
+  "on_one": 0.32,
+  "on_none": 0.25,
+  "corr_LR": 0.33,
+  "run_on_m_L": 25,
+  "gap_m_L": 18,
+  "run_on_m_R": 27,
+  "gap_m_R": 18
  },
  "h1_verge_new": {
-  "length_m": 3404,
-  "mean_cover_L": 0.13,
+  "length_m": 3367,
+  "mean_cover_L": 0.12,
   "mean_cover_R": 0.11,
   "on_both": 0.04,
-  "on_one": 0.23,
+  "on_one": 0.24,
   "on_none": 0.72,
-  "corr_LR": 0.13,
-  "run_on_m_L": 18,
-  "gap_m_L": 83,
-  "run_on_m_R": 19,
-  "gap_m_R": 108
+  "corr_LR": 0.08,
+  "run_on_m_L": 17,
+  "gap_m_L": 88,
+  "run_on_m_R": 18,
+  "gap_m_R": 103
  }
 }
