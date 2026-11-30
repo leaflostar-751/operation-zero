@@ -1,6 +1,14 @@
-# Improve game 16 — improvements 1 to 16 (cumulative)
+# Improve game 17 — improvements 1 to 17 (cumulative)
 
-This file replaces "Improve game 15". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 16". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 17 — OZ-022: original house kit (11 types), 17 regional tree species, 9 traffic vehicles + catalogue sheet viewer (assets only, not placed in the map yet)
+- Date: 2026-11-30
+- Status: PARTIAL
+- Changed: src/world/HouseKit.js,src/world/TreeKit.js,src/world/TreeSpecies.js,src/world/Trees.js,src/vehicles/CarKit.js,tools/oz-catalogue/index.html,tools/oz-catalogue/catalogue.js,tools/oz-catalogue/README.md,tools/oz-catalogue/sheets
+- Evidence: catalogue sheets rendered (SwiftShader, local harness) for trees/houses/cars at LOD0 and LOD1: 0 page errors; looked at front, back and side views and fixed what showed: rear cap of car body missing (seen from behind), black front slab bumpers, wheel/arch merged into one black disc, dome-shaped haystack replaced by a bale stack (owner rule: no dome-like shape); tris: houses 432 (shed) to 9400 (apartment), cars 1508 (bike) to 6328 (truck); makeTreeGeos for all 21 kinds 265 ms at LOD0 and 93 ms at LOD1; game regression after the Trees.js change: smoke PASS 0 errors, A0 audit PASS, GOKU partner kills 4 and explorer 0 findings
+- Commit/tag: -
+- Not verified: owner has not seen the sheets; nothing is placed in the city plan or the game (Trees.js now only builds the extra species geometries); no real Rapier/GPU timing; vite build not run here (GitHub PR gate will); rickshaw nose and car shells are still low-poly flat-shaded, no interiors, no textures; houses have no interiors; LOD1 only checked for errors, not looked at
 
 ## Improvement 16 — OZ-021: road network repair - roads now join, duplicates/hairpin/floating tracks/buildings-on-road removed (plan only)
 - Date: 2026-11-30
