@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeSpeciesGeos, SPECIES_META } from './TreeSpecies.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
@@ -188,6 +189,7 @@ export function makeTreeGeos(lod = 0) {
     }
     out.shrub = t.build();
   }
+  Object.assign(out, makeSpeciesGeos(lod)); // regional species (neem, shisham, kikar, date palm, ...)
   return out;
 }
 
@@ -215,7 +217,8 @@ export function buildTreeInstances(list, geos, mat, group, hooks = {}) {
         m.compose(p.set(t.x, 0, t.z), q, s.set(sc, sc * (0.92 + ((i * 7) % 5) * 0.035), sc));
         inst.setMatrixAt(i, m);
         inst.setColorAt(i, c.setHSL(0, 0, 0.82 + ((i * 13) % 10) * 0.02));
-        if (withSolid && hooks.solid && k !== 'shrub') hooks.solid(t.x, t.z, k === 'palm' ? 0.3 : 0.4);
+        const meta = SPECIES_META[k];
+        if (withSolid && hooks.solid && k !== 'shrub' && !(meta && meta.noSolid)) hooks.solid(t.x, t.z, meta ? meta.solidR : k === 'palm' ? 0.3 : 0.4);
       });
       inst.castShadow = shadow;
       inst.receiveShadow = false;
@@ -223,7 +226,7 @@ export function buildTreeInstances(list, geos, mat, group, hooks = {}) {
       group.add(inst);
       return inst;
     };
-    const hi = make(geos[k], k !== 'shrub', true);
+    const hi = make(geos[k], k !== 'shrub' && k !== 'hedge' && !k.startsWith('bougain'), true);
     const lo = geosLo ? make(geosLo[k], false, false) : null;
     if (lo) lo.visible = false;
     let cx = 0, cz = 0; for (const t of arr) { cx += t.x; cz += t.z; } cx /= arr.length; cz /= arr.length;
