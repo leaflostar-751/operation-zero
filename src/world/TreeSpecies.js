@@ -96,7 +96,7 @@ export function makeSpeciesGeos(lod = 0) {
   // ---------------- shisham: straight trunk, three upright leaders, open light-green crown
   {
     const t = collect(), r = rnd(23);
-    trunk(t, [[0, -0.1, 0], [0.12, 1.2, 0.05], [-0.05, 2.4, 0.1], [0.05, 3.4, 0]], [0.4, 0.3, 0.25, 0.22], LO ? 6 : 8, barkFn(0.09, 0.14, 0.22, 0.06));
+    trunk(t, [[0, -0.1, 0], [0.12, 1.2, 0.05], [-0.05, 2.4, 0.1], [0.05, 3.4, 0]], [0.4, 0.3, 0.25, 0.22], LO ? 6 : 8, barkFn(0.085, 0.18, 0.11, 0.04));
     const o = { h: 0.2, s: 0.5, l0: 0.13, l1: 0.34, hj: 0.05, sat: 1 };
     for (let k = 0; k < 3; k++) {
       const a = k * 2.094 + 0.5, lx = Math.cos(a), lz = Math.sin(a);
@@ -178,7 +178,7 @@ export function makeSpeciesGeos(lod = 0) {
     const t = collect(), r = rnd(61);
     const pts = [], rad = [], H = 12.3;
     for (let i = 0; i <= (LO ? 4 : 10); i++) { const u = i / (LO ? 4 : 10); pts.push([0.35 * u * u, u * H, 0.1 * u]); rad.push(0.34 - u * 0.12 + (LO ? 0 : (i % 2 ? 0.02 : 0))); }
-    t.push(tube(pts, rad, LO ? 6 : 8), new THREE.Matrix4(), (c, x, y, z) => { const j = hash3(x * 7, y * 7, z * 7, 3); c.setHSL(0.1, 0.12 + j * 0.06, 0.33 + (Math.floor(y / 0.35) % 2) * 0.04 + j * 0.06); }, true);
+    t.push(tube(pts, rad, LO ? 6 : 8), new THREE.Matrix4(), (c, x, y, z) => { const j = hash3(x * 7, y * 7, z * 7, 3); c.setHSL(0.09, 0.16 + j * 0.06, 0.15 + (Math.floor(y / 0.35) % 2) * 0.03 + j * 0.06); }, true);
     const top = pts[pts.length - 1];
     t.push(new THREE.CylinderGeometry(0.95, 0.28, 2.0, LO ? 6 : 9, 1, true), M4(top[0], top[1] - 0.8, top[2]), (c, x, y, z) => { const j = hash3(x * 5, y * 5, z * 5, 4); c.setHSL(0.09, 0.35, 0.22 + j * 0.12); }, true);   // hanging dead-frond skirt
     const nf = LO ? 10 : 18;
@@ -245,7 +245,7 @@ export function makeSpeciesGeos(lod = 0) {
     out[name] = t.build();
   }
   // ---------------- bougainvillea mounds
-  for (const [name, bloom, seed] of [['bougain_m', { h: 0.9, s: 0.78, l: 0.46, p: 0.75 }, 121], ['bougain_w', { h: 0.1, s: 0.2, l: 0.86, p: 0.7 }, 131]]) {
+  for (const [name, bloom, seed] of [['bougain_m', { h: 0.9, s: 0.7, l: 0.34, p: 0.6 }, 121], ['bougain_w', { h: 0.1, s: 0.2, l: 0.86, p: 0.7 }, 131]]) {
     const t = collect(), r = rnd(seed), o = { h: 0.27, s: 0.5, l0: 0.14, l1: 0.3, bloom, big: 0.3, small: 0.3 };
     for (let k = 0; k < 6; k++) { const a = k * 1.05 + r(), d = 0.3 + r() * 0.7; foliage(t, LO, Math.cos(a) * d, 0.8 + r() * 0.7, Math.sin(a) * d, 0.8 + r() * 0.3, 0.65 + r() * 0.25, 0.8 + r() * 0.3, o, k * 5 + 1); }
     out[name] = t.build();

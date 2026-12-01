@@ -4,17 +4,17 @@
   "asphalt_new": {
    "tile": 3.0,
    "note": "fresh road asphalt: fine aggregate",
-   "albedo": 0.2186046689748764
+   "albedo": 0.23833799362182617
   },
   "asphalt_worn": {
    "tile": 4.0,
    "note": "faded asphalt: cracks, a repair patch, oil stain",
-   "albedo": 0.33627238869667053
+   "albedo": 0.41648080945014954
   },
   "concrete_pale": {
    "tile": 4.0,
    "note": "pale concrete slab with joints (Crestview roads, kerbs)",
-   "albedo": 0.6242674250172228
+   "albedo": 0.6325040473775183
   },
   "gravel": {
    "tile": 2.0,

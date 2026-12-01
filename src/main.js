@@ -125,6 +125,13 @@ class OperationZeroApp {
     this.vehicles.spawn('ranger', 18, 16, HALF_PI);
     this.vehicles.spawn('vortex', 18, 22, HALF_PI);
     this.vehicles.spawn('sprint-r', 24, 7, HALF_PI);
+    // second row: everyday traffic vehicles built from the CarKit (right-hand drive, wheels spin/steer, glass + interior)
+    this.vehicles.spawn('hatch', 31, 4, HALF_PI);
+    this.vehicles.spawn('sedan', 31, 10, HALF_PI);
+    this.vehicles.spawn('suv', 31, 16, HALF_PI);
+    this.vehicles.spawn('pickup', 31, 22, HALF_PI);
+    this.vehicles.spawn('van', 31, 28, HALF_PI);
+    this.vehicles.spawn('bike70', 36, 7, HALF_PI);
 
     this.interactionSystem.hero = this.hero;
     this.interactionSystem.onPickUp = () => this.hero.playPickup();

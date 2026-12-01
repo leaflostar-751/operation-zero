@@ -1,6 +1,22 @@
-# Improve game 18 — improvements 1 to 18 (cumulative)
+# Improve game 19 — improvements 1 to 20 (cumulative)
 
-This file replaces "Improve game 17". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 20 — OZ-025: CarKit vehicles are drivable in the real game (hatch, sedan, SUV, pickup, van, 70cc bike)
+- Date: 2026-12-01
+- Status: PARTIAL
+- Changed: src/vehicles/CarKit.js,src/vehicles/CarRig.js,src/vehicles/VehicleModels.js,src/vehicles/VehicleSystem.js,src/main.js
+- Evidence: real game, SwiftShader: each type spawns with 4 (bike 2) separate spinning wheels, front wheels steer (Ackermann: inner 0.365 / outer 0.306 rad at steer 0.33), steering wheel turns, glass is transparent so seats/dashboard are visible from outside, brake/head lamps are separate emissive materials; hero entered, drove (sedan 9 m/s, bike 11.8 m/s) and exited with 0 page errors; found + fixed a white headliner that poked through the roof; default-game regression after adding 6 vehicles to the parking pad: smoke PASS, A0 PASS (vehicles 11), GOKU partner PASS, explorer 0 findings
+- Commit/tag: -
+- Not verified: real GPU look/fps (software GL); bike steering feel and crash exit; hero seat pose inside cars only checked from outside (driver is right-hand-drive seat); interiors are simple (seats, dash, console, headliner, steering wheel) - no door cards detail, mirrors, pedals mesh; truck, tractor and rickshaw are not drivable yet; GOKU explore showed stuck=2 (was 0) after the extra vehicles - still PASS, watch it
+
+## Improvement 19 — OZ-024: generated Redwater map streams into the game behind ?map=v2 (default game unchanged), roads 10x lighter
+- Date: 2026-12-01
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,src/world/World.js,src/ui/Minimap.js,src/world/HouseKit.js,src/world/TreeSpecies.js,map_plan/v2/export_game.py,map_plan/v2/ground_splat.py,map_plan/v2/road_mesh.py,tools/oz-materials/gen_materials.py,public/assets/world/v2,public/assets/materials
+- Evidence: ?map=v2 boots in about 9 s in the real game and streams 24 tiles (avenue, houses with 3 LODs, per-species instanced trees, painted ground splat, per-tile colliders); road tiles simplified (cross-sections on straight lines dropped, < 3 cm error): road data 15.0 MB -> 1.9 MB, whole map data 5.9 MB, avenue view 434k tris / 214 draw calls (was 467-672k tris); same-camera pictures road_avn/roadtop_avn/road_h1 compared before/after
+- Commit/tag: -
+- Not verified: Android budget not met yet (still above 300k tris / 150 calls in town views, software GL has no real fps); walls are flat plaster (no windows depth), canal/water, field furrows, plot walls and landmarks are not in v2; bougainvillea and palm shapes still weak; v2 hero/zombies/cars use the old fallbacks; owner has not approved switching the default map
 
 ## Improvement 18 — OZ-023 road kit + materials library (not yet in the game)
 - Date: 2026-12-01

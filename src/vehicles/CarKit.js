@@ -11,6 +11,7 @@ import { MeshBuilder } from '../world/HouseKit.js';
  */
 const c3 = (h) => new THREE.Color(h);
 const GLASS = 0x2b3b49, UNDER = 0x121314, TRIM = 0x1b1c1e, CHROME = 0xbfc3c8, LAMP = 0xe8e4d2, TAIL = 0xa81616, AMBER = 0xd98a1a, RUBBER = 0x141414;
+export const PART_COLORS = { GLASS, TAIL, LAMP };
 export const PAINTS = { white: 0xe6e8ea, silver: 0xa4a9af, black: 0x15161a, red: 0xa3141c, blue: 0x1c3f86, green: 0x1d5a3a, grey: 0x5a5f66, beige: 0xc9b896, maroon: 0x5a1520, yellow: 0xe0b01a };
 
 export const CAR_TYPES = {
@@ -124,7 +125,9 @@ function rod(b, p0, p1, r, hex, seg = 6) {
 }
 
 /** wheel with rubber tyre, 5-spoke rim, brake disc; axis along x; side = +1 (left, +x) or -1 */
+let WSINK = null, FSINK = null;   // rig mode: wheels (and the bike front end) are collected instead of merged into the body
 function wheel(b, x, y, z, R, wid, side, o = {}) {
+  if (WSINK && !b.isPart) { WSINK.push({ x, y, z, R, wid, side, o }); return; }
   const rim = o.rim ?? 0xb8bcc2, seg = b.lo ? 10 : 20;
   const prof = [[R * 0.66, -wid / 2], [R * 0.9, -wid / 2], [R * 0.985, -wid * 0.36], [R, -wid * 0.18], [R, wid * 0.18], [R * 0.985, wid * 0.36], [R * 0.9, wid / 2], [R * 0.66, wid / 2]].map((p) => new THREE.Vector2(p[0], p[1]));
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2)), new THREE.Vector3(1, 1, 1));
@@ -241,13 +244,15 @@ function buildRickshaw(paint, lod) {
 
 function buildBike(paint, lod) {
   const b = new MeshBuilder(91, lod), P = c3(paint), R = 0.3, zF = 0.62, zR = -0.62;
-  const wheel1 = (z) => { const prof = [[R * 0.7, -0.045], [R * 0.95, -0.045], [R, 0], [R * 0.95, 0.045], [R * 0.7, 0.045]].map((q) => new THREE.Vector2(q[0], q[1])); b.geo(new THREE.LatheGeometry(prof, lod ? 10 : 20), new THREE.Matrix4().compose(new THREE.Vector3(0, R, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2)), new THREE.Vector3(1, 1, 1)), RUBBER); b.geo(new THREE.CylinderGeometry(R * 0.72, R * 0.72, 0.03, lod ? 10 : 18), new THREE.Matrix4().compose(new THREE.Vector3(0, R, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), new THREE.Vector3(1, 1, 1)), 0xb6babf); if (!lod) for (let s = 0; s < 12; s++) { const a = s * Math.PI / 6; rod(b, [0, R, z], [0, R + Math.cos(a) * R * 0.7, z + Math.sin(a) * R * 0.7], 0.005, 0x9a9da2, 3); } };
+  const mainB = b;
+  const wheel1 = (z, b = mainB) => { if (WSINK && b === mainB) { WSINK.push({ bike: true, x: 0, y: R, z, R, wid: 0.09, side: 1, draw: (bd) => wheel1(0, bd) }); return; } const prof = [[R * 0.7, -0.045], [R * 0.95, -0.045], [R, 0], [R * 0.95, 0.045], [R * 0.7, 0.045]].map((q) => new THREE.Vector2(q[0], q[1])); b.geo(new THREE.LatheGeometry(prof, lod ? 10 : 20), new THREE.Matrix4().compose(new THREE.Vector3(0, R, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2)), new THREE.Vector3(1, 1, 1)), RUBBER); b.geo(new THREE.CylinderGeometry(R * 0.72, R * 0.72, 0.03, lod ? 10 : 18), new THREE.Matrix4().compose(new THREE.Vector3(0, R, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), new THREE.Vector3(1, 1, 1)), 0xb6babf); if (!lod) for (let s = 0; s < 12; s++) { const a = s * Math.PI / 6; rod(b, [0, R, z], [0, R + Math.cos(a) * R * 0.7, z + Math.sin(a) * R * 0.7], 0.005, 0x9a9da2, 3); } };
   wheel1(zF); wheel1(zR);
+  const fb = FSINK ? (FSINK.b = new MeshBuilder(92, lod)) : b;   // front end (fork, bars, headlamp, mudguard) steers as one piece in the game rig
   // forks, handlebar, headlight, front mudguard
-  for (const sd of [1, -1]) { rod(b, [sd * 0.1, R, zF], [sd * 0.09, 0.95, zF - 0.17], 0.022, 0xb6babf); }
-  rod(b, [-0.3, 1.02, zF - 0.2], [0.3, 1.02, zF - 0.2], 0.014, 0x1a1a1a); for (const sd of [1, -1]) rod(b, [sd * 0.3, 1.02, zF - 0.2], [sd * 0.34, 1.0, zF - 0.3], 0.018, 0x1a1a1a);
-  b.geo(new THREE.SphereGeometry(0.1, 12, 8), new THREE.Matrix4().makeTranslation(0, 0.93, zF - 0.06), LAMP);
-  b.box(-0.04, R + 0.17, zF - 0.14, 0.04, R + 0.2, zF + 0.28, P);
+  for (const sd of [1, -1]) { rod(fb, [sd * 0.1, R, zF], [sd * 0.09, 0.95, zF - 0.17], 0.022, 0xb6babf); }
+  rod(fb, [-0.3, 1.02, zF - 0.2], [0.3, 1.02, zF - 0.2], 0.014, 0x1a1a1a); for (const sd of [1, -1]) rod(fb, [sd * 0.3, 1.02, zF - 0.2], [sd * 0.34, 1.0, zF - 0.3], 0.018, 0x1a1a1a);
+  fb.geo(new THREE.SphereGeometry(0.1, 12, 8), new THREE.Matrix4().makeTranslation(0, 0.93, zF - 0.06), LAMP);
+  fb.box(-0.04, R + 0.17, zF - 0.14, 0.04, R + 0.2, zF + 0.28, P);
   b.box(-0.045, R + 0.1, zR - 0.28, 0.045, R + 0.14, zR + 0.26, P);       // rear mudguard
   // frame, tank, engine, seat
   rod(b, [0, 0.9, zF - 0.17], [0, 0.45, zR + 0.4], 0.04, 0x2a2b2e); rod(b, [0, 0.45, zR + 0.4], [0, R, zR], 0.03, 0x2a2b2e); rod(b, [0, 0.45, zF - 0.2], [0, R, zF], 0.03, 0x2a2b2e);
@@ -327,6 +332,35 @@ export function catalogue(lod = 0) {
     const t = CAR_TYPES[id], g = buildCar(id, { paint: paints[id], lod });
     const grp = new THREE.Group(); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; grp.add(m);
     out.push({ id, name: t.name, sub: Math.round(g.attributes.position.count / 3) + ' tris  ' + t.L + 'x' + t.W + 'x' + t.H + ' m', group: grp, size: t.L * 1.2 });
+  }
+  return out;
+}
+
+/** shape numbers (zc, zrf, zrr, zt ...) of a lofted car - used by the game rig to place seats and the dashboard */
+export function specOf(type) { const p = { ...SPEC[type] }; keysOf(p); return p; }
+
+/**
+ * Parts for the drivable game rig: the body WITHOUT wheels plus every wheel as its own small geometry, so wheels can spin
+ * and steer. Wheel geometry is centred on its own axle: wheels[i] = { x, y, z, R, wid, side, geo, bike? }.
+ * bike70 also returns `front` = { geo, pivot:[x,y,z] } (fork + bars + headlamp), steered as one piece.
+ */
+export function buildCarParts(type, o = {}) {
+  const paint = o.paint ?? PAINTS.white, lod = o.lod ?? 0;
+  let ws, fs, body;
+  WSINK = []; FSINK = type === 'bike70' ? {} : null;
+  try { body = buildCar(type, { paint, lod }); } finally { ws = WSINK; fs = FSINK; WSINK = null; FSINK = null; }
+  const wheels = ws.map((w, i) => {
+    const wb = new MeshBuilder(40 + i, lod); wb.isPart = true;
+    let geo;
+    if (w.bike) { w.draw(wb); geo = wb.build(); geo.translate(0, -w.R, 0); }
+    else { wheel(wb, 0, 0, 0, w.R, w.wid, w.side, w.o); geo = wb.build(); }
+    return { x: w.x, y: w.y, z: w.z, R: w.R, wid: w.wid, side: w.side, bike: !!w.bike, geo };
+  });
+  const out = { body, wheels, spec: SPEC[type] ? specOf(type) : null };
+  if (fs && fs.b) {
+    const piv = [0, 0.95, 0.62 - 0.17];
+    const g = fs.b.build(); g.translate(-piv[0], -piv[1], -piv[2]);
+    out.front = { geo: g, pivot: piv };
   }
   return out;
 }

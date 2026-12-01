@@ -23,6 +23,26 @@ class Buf:
     def __init__(s): s.P = []; s.N = []; s.UV = []; s.I = []; s.n = 0; s.tris = 0
 
 
+
+SIMPLIFY = True
+
+
+def simplify_idx(A, B, uvA, uvB, eps=0.03, uv_eps=0.02):
+    """indices of the cross-sections to keep (joint Douglas-Peucker over both edge polylines and their UVs)"""
+    n = len(A); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))])
+    if d[-1] < 1e-9: return np.arange(n)
+    keep = {0, n - 1}; stack = [(0, n - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j - i < 2: continue
+        k = np.arange(i + 1, j); t = ((d[k] - d[i]) / max(d[j] - d[i], 1e-9))[:, None]
+        da = np.linalg.norm(A[k] - (A[i] + (A[j] - A[i]) * t), axis=1); db = np.linalg.norm(B[k] - (B[i] + (B[j] - B[i]) * t), axis=1)
+        du = np.maximum(np.abs(uvA[k] - (uvA[i] + (uvA[j] - uvA[i]) * t)).max(axis=1), np.abs(uvB[k] - (uvB[i] + (uvB[j] - uvB[i]) * t)).max(axis=1))
+        r = np.maximum(np.maximum(da, db) / eps, du / uv_eps); m = int(np.argmax(r))
+        if r[m] > 1.0: keep.add(i + 1 + m); stack += [(i, i + 1 + m), (i + 1 + m, j)]
+    return np.array(sorted(keep))
+
+
 class Mesh:
     def __init__(s): s.b = {}
     def buf(s, m): return s.b.setdefault(m, Buf())
@@ -31,6 +51,13 @@ class Mesh:
         """quad strip between polylines A (left) and B (right). hint = (n,3) outward direction, default up"""
         n = len(A)
         if n < 2: return
+        if SIMPLIFY and n > 2:                                       # drop cross-sections that lie on the straight line between their neighbours (<3 cm off, UV linear)
+            A = np.asarray(A, float); B = np.asarray(B, float); uvA = np.asarray(uvA, float); uvB = np.asarray(uvB, float)
+            keep = simplify_idx(A, B, uvA, uvB)
+            if len(keep) < n:
+                A, B, uvA, uvB = A[keep], B[keep], uvA[keep], uvB[keep]
+                if hint is not None: hint = np.asarray(hint)[keep]
+                n = len(A)
         P = np.empty((2 * n, 3)); P[0::2] = A; P[1::2] = B
         UV = np.empty((2 * n, 2)); UV[0::2] = uvA; UV[1::2] = uvB
         i = np.arange(n - 1) * 2

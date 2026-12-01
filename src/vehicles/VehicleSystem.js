@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAP_BOUNDS } from '../world/CityData.js';
 import { buildVehicle, VEHICLE_INFO } from './VehicleModels.js';
+import { RIG_TUNE } from './CarRig.js';
 import { solveTwoBone, rotateBoneAboutAxis } from '../characters/TwoBoneIK.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -187,7 +188,7 @@ class Vehicle {
     this.sys = system;
     this.type = type;
     this.info = VEHICLE_INFO[type];
-    this.tune = TUNE[type];
+    this.tune = TUNE[type] || RIG_TUNE[type];
     this.model = buildVehicle(type, color ? { color } : {});
     this.group = this.model.group;
     this.bike = this.model.kind === 'bike';

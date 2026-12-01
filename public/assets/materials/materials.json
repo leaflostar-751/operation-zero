@@ -35,6 +35,12 @@
    "tile": 2.0,
    "note": "grass / planted median, with dry patches",
    "albedo": 0.3207782208919525
+  },
+  "plaster": {
+   "tile": 2.0,
+   "note": "neutral stucco, tinted per house; vertical grime streaks",
+   "tint": true,
+   "albedo": 0.8521559834480286
   }
  }
 }

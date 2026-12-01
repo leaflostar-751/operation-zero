@@ -82,13 +82,13 @@ def reg(name, tile, note, **kw): M[name] = {'tile': tile, 'note': note, **kw}
 # ------------------------------------------------------------------ ROADS
 def asphalt(worn, seed):
     g = rnd(seed).random((N, N)).astype(np.float32); st = norm(blur(g, 0.9)); big = fbm(1.1, seed + 1); blot = fbm(1.6, seed + 2)
-    base = (0.37 if worn else 0.22) + 0.07 * (big - 0.5) + (0.05 if worn else 0.03) * (blot - 0.5)
+    base = (0.45 if worn else 0.24) + 0.07 * (big - 0.5) + (0.05 if worn else 0.03) * (blot - 0.5)
     a = base + (st - 0.5) * (0.20 if worn else 0.13)
     h = st * 0.6 + big * 0.25; rough = 0.9 - 0.12 * st
     alb = col(rgb(1.0, 0.99, 0.97), a)
     if worn:
-        f1, f2, idx = voronoi(7, seed + 3); edge = clip(1 - (f2 - f1) / 0.05); on = (fbm(1.3, seed + 4) > 0.60).astype(np.float32)
-        crack = clip(blur(edge * on, 0.8) * 2.2); alb *= (1 - 0.55 * crack)[..., None]; h -= crack * 0.9
+        f1, f2, idx = voronoi(7, seed + 3); edge = clip(1 - (f2 - f1) / 0.05); on = (fbm(1.3, seed + 4) > 0.67).astype(np.float32)
+        crack = clip(blur(edge * on, 0.8) * 2.2); alb *= (1 - 0.26 * crack)[..., None]; h -= crack * 0.35
         patch = np.zeros((N, N), np.float32)
         for (x0, y0, w, hh) in [(0.1, 0.55, 0.38, 0.3), (0.62, 0.08, 0.3, 0.22)]:
             patch[int(y0 * N):int((y0 + hh) * N), int(x0 * N):int((x0 + w) * N)] = 1
@@ -105,11 +105,11 @@ def concrete_pale(seed):
     a = 0.66 + 0.08 * (fbm(1.2, seed) - 0.5) + 0.10 * (blur(rnd(seed + 1).random((N, N)).astype(np.float32), 0.8) - 0.5)
     j = np.zeros((N, N), np.float32)
     for k in (0, N // 2): j[:, k:k + 3] = 1; j[k:k + 3, :] = 1
-    j = blur(j, 0.9); f1, f2, idx = voronoi(5, seed + 3); crack = clip(1 - (f2 - f1) / 0.02) * (fbm(1.3, seed + 4) > 0.64)
+    j = blur(j, 0.9); f1, f2, idx = voronoi(5, seed + 3); crack = clip(1 - (f2 - f1) / 0.02) * (fbm(1.3, seed + 4) > 0.71)
     pit = (rnd(seed + 6).random((N, N)) > 0.995).astype(np.float32); pit = clip(blur(pit, 1.0) * 6)
     stain = fbm(2.0, seed + 5)
-    alb = col(rgb(1.0, 0.99, 0.96), a * (1 - 0.4 * j) * (1 - 0.5 * blur(crack, 0.7)) * (1 - 0.3 * pit) * (0.92 + 0.12 * stain))
-    h = 0.5 + 0.1 * fbm(0.9, seed + 7) - 0.5 * j - 0.4 * blur(crack, 0.7) - 0.2 * pit
+    alb = col(rgb(1.0, 0.99, 0.96), a * (1 - 0.2 * j) * (1 - 0.25 * blur(crack, 0.7)) * (1 - 0.12 * pit) * (0.92 + 0.12 * stain))
+    h = 0.5 + 0.1 * fbm(0.9, seed + 7) - 0.3 * j - 0.2 * blur(crack, 0.7) - 0.1 * pit
     return alb, h, 0.82 + 0.1 * stain
 
 

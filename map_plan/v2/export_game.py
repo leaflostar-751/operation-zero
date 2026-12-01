@@ -9,6 +9,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import road_mesh as RM
+import ground_splat
 from road_spec import width_profile
 
 TS = 250.0
@@ -39,7 +40,7 @@ def pick(rng, spec):
 def main():
     pkl, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
     for f in os.listdir(out):
-        if f.startswith(('t_', 'r_')) or f == 'index.json': os.remove(os.path.join(out, f))
+        if f.startswith(('t_', 'r_')) or f in ('index.json', 'ground.png'): os.remove(os.path.join(out, f))
     t0 = time.time(); D = pickle.load(open(pkl, 'rb')); rng = np.random.default_rng(2026)
     oc = np.array(D['parks']['oval']['pts']).mean(0); S = (float(oc[0]), -float(oc[1]))
     tf = lambda x, z: (float(x) - S[0], -float(z) - S[1])
@@ -106,10 +107,11 @@ def main():
     nbytes = 0
     for key in sorted(keys_for_road):
         ix, iz = key; m = 4.0
-        box = [ix * TS - m, iz * TS - m, (ix + 1) * TS + m, (iz + 1) * TS + m]
-        mesh, st = RM.bake(D2, box, 3.0, seed=(ix + 100) * 1000 + (iz + 100))
+        # bake in PLAN coordinates (road_mesh thresholds like 'Crestview = x > 1400' use them), then move to game space when writing
+        box = [ix * TS - m + S[0], -((iz + 1) * TS + m) - S[1], (ix + 1) * TS + m + S[0], -(iz * TS - m) - S[1]]
+        mesh, st = RM.bake(D, box, 3.0, seed=(ix + 100) * 1000 + (iz + 100))
         if not any(b.P for b in mesh.b.values()): continue
-        nbytes += write_road(os.path.join(out, f'r_{ix}_{iz}.bin'), mesh); road_tiles[key] = 1; T(key)
+        nbytes += write_road(os.path.join(out, f'r_{ix}_{iz}.bin'), mesh, S); road_tiles[key] = 1; T(key)
     # ---- files
     index = {'tile': TS, 'spawn': {'x': 0, 'z': 4, 'yaw': 0}, 'origin_plan': {'x': round(S[0], 2), 'z_plan': round(-S[1], 2)}, 'types': TYPES, 'species': SPECIES, 'tiles': {}, 'roads': [], 'canal': None}
     for (ix, iz), v in tiles.items():
@@ -122,17 +124,21 @@ def main():
         index['roads'].append({'id': k, 'name': n, 'type': TYPE_MAP.get(c, 'street'), 'w': round(w, 1), 'pts': [[round(a, 1), round(b, 1)] for a, b in P]})
     index['minor'] = [{'id': k, 'w': 6.0, 'pts': [[round(a, 1), round(b, 1)] for a, b in tfp(pts)]} for k, n, c, pts in D['roads'] if c == 'channel']
     can = D['canal']; cp = [tf(x, z) for x, z, w in can]; index['canal'] = {'w': round(float(np.mean([w for x, z, w in can])), 1), 'pts': [[round(a, 1), round(b, 1)] for a, b in cp[::6]]}
+    sp = ground_splat.make(D, os.path.join(out, 'ground.png'))
+    index['splat'] = {'file': 'ground.png', 'x0': round(sp['xmin'] - S[0], 1), 'z0': round(-sp['zmax'] - S[1], 1), 'w': sp['w'], 'h': sp['h']}
     json.dump(index, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
     tot = sum(os.path.getsize(os.path.join(out, f)) for f in os.listdir(out))
     print(json.dumps({'sec': round(time.time() - t0, 1), 'tiles': len(tiles), 'buildings': sum(cnt.values()), 'by_type': cnt, 'trees': nT, 'road_tiles': len(road_tiles), 'road_MB': round(nbytes / 1e6, 2), 'total_MB': round(tot / 1e6, 2)}))
 
 
-def write_road(path, mesh):
+def write_road(path, mesh, S):
     mats = []; blobs = []
     pad = lambda b: b + b'\0' * (-len(b) % 4)
     for name, b in mesh.b.items():
         if not b.P: continue
-        P = np.concatenate(b.P).astype('<f4'); N = np.clip(np.round(np.concatenate(b.N) * 127), -127, 127).astype('i1'); UV = np.concatenate(b.UV).astype('<f4'); I = np.concatenate(b.I)
+        P = np.concatenate(b.P).astype('<f4'); P[:, 0] -= S[0]; P[:, 2] = -P[:, 2] - S[1]             # plan (x east, z north) -> game (x east, z south, origin = spawn)
+        Nn = np.concatenate(b.N).copy(); Nn[:, 2] = -Nn[:, 2]; N = np.clip(np.round(Nn * 127), -127, 127).astype('i1'); UV = np.concatenate(b.UV).astype('<f4')
+        I = np.concatenate(b.I)[:, [0, 2, 1]]                                                          # the z flip mirrors the mesh: keep faces pointing up
         wide = len(P) >= 65535; I = I.astype('<u4' if wide else '<u2')
         mats.append({'n': name, 'v': int(len(P)), 'i': int(I.size), 'wide': int(wide)}); blobs += [pad(P.tobytes()), pad(N.tobytes()), pad(UV.tobytes()), pad(I.tobytes())]
     hdr = pad(json.dumps({'mats': mats}, separators=(',', ':')).encode())

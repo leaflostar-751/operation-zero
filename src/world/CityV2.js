@@ -15,9 +15,13 @@ import { assetUrl } from '../utils/assetUrl.js';
  */
 const TILE = 250, CELLS = 4, CELL = TILE / CELLS;
 const FLOOR_H = 3.3;
-const LOD_D = { l0: 46, l1: 190, l2: 460 };           // distance from the cell edge
-const TREE_HI = 48, TREE_LO = 170;
-const ROAD_R = 430, LOAD_R = 520, DROP_R = 760;
+// view-distance table per quality tier (metres): house LOD0/LOD1/LOD2 reach (from the cell edge), tree near/far reach, road mesh reach, tile load/drop radius
+const REACH = {
+  LOW:    { l0: 22, l1: 85,  l2: 210, treeHi: 18, treeLo: 85,  road: 230, load: 330, drop: 520 },
+  MEDIUM: { l0: 32, l1: 140, l2: 330, treeHi: 30, treeLo: 125, road: 330, load: 430, drop: 640 },
+  HIGH:   { l0: 46, l1: 190, l2: 460, treeHi: 48, treeLo: 170, road: 430, load: 520, drop: 760 },
+  ULTRA:  { l0: 70, l1: 280, l2: 650, treeHi: 70, treeLo: 240, road: 600, load: 720, drop: 980 },
+};
 const ROOF = [0x9b9588, 0x8b8272, 0xa39d90, 0x7f7a70, 0x9a8a70, 0x8a6f58];
 const GLASS = 0x26343f;
 
@@ -123,6 +127,7 @@ function mergeGeos(list) {
 export class CityV2 {
   constructor(scene, physics, tierConfig, renderer) {
     this.scene = scene; this.physics = physics; this.tier = tierConfig; this.renderer = renderer;
+    const qs = new URLSearchParams(location.search).get('reach'); this.L = REACH[(qs || tierConfig?.name || 'HIGH').toUpperCase()] || REACH.HIGH;
     this.group = new THREE.Group(); this.group.name = 'cityV2'; scene.add(this.group);
     this.tiles = new Map(); this.pending = new Set(); this.chunks = new Map(); this.jobs = []; this.queued = new Set();
     this.roads = []; this.canal = { w: 60, sp: [] }; this.minor = []; this.bounds = null; this.stats = { buildings: 0, solids: 0 };
@@ -141,6 +146,17 @@ export class CityV2 {
     this.lib = await loadMaterialLibrary(assetUrl('/assets/materials/'), { anisotropy: Math.min(8, this.renderer.capabilities.getMaxAnisotropy()) });
     this._buildGround(); this._buildMaterials(); this._buildTreePool();
     this.houseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+    const plaster = this.lib.get('plaster').map;   // world-space (triplanar) plaster grain over the vertex colours: walls stop looking like flat paint
+    this.houseMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uPlaster = { value: plaster };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPlaster; varying vec3 vWp; varying vec3 vWn;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  vec3 bw = pow(abs(normalize(vWn)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+  vec3 pl = texture2D(uPlaster, vWp.zy / 2.0).rgb * bw.x + texture2D(uPlaster, vWp.xz / 2.0).rgb * bw.y + texture2D(uPlaster, vWp.xy / 2.0).rgb * bw.z;
+  float grain = clamp(1.0 + (dot(pl, vec3(0.2126, 0.7152, 0.0722)) / 0.696 - 1.0) * 3.0, 0.8, 1.14);
+  diffuseColor.rgb *= grain;`);
+    };
     await this._streamTiles(this.index.spawn.x, this.index.spawn.z, true);
     this._cellLod(this.index.spawn.x, this.index.spawn.z, true); this._runJobs(1e9); this._updateTrees(this.index.spawn.x, this.index.spawn.z, true);
     this.stats.ms = Math.round(performance.now() - t0);
@@ -150,24 +166,27 @@ export class CityV2 {
 
   /* ------------------------------------------------------------ ground */
   _buildGround() {
-    const dirt = this.lib.get('dirt'), grass = this.lib.get('grass');
+    const dirt = this.lib.get('dirt'), grass = this.lib.get('grass'), I = this.index.splat;
+    const splat = new THREE.TextureLoader().load(this.base + I.file);
+    splat.flipY = false; splat.colorSpace = THREE.SRGBColorSpace; splat.generateMipmaps = false; splat.minFilter = THREE.LinearFilter; splat.magFilter = THREE.LinearFilter; splat.wrapS = splat.wrapT = THREE.ClampToEdgeWrapping;
     const mat = new THREE.MeshStandardMaterial({ map: dirt.map, roughness: 1, metalness: 0, color: 0xffffff });
     mat.userData.noShare = true;
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uGrass = { value: grass.map };
+      sh.uniforms.uGrass = { value: grass.map }; sh.uniforms.uSplat = { value: splat }; sh.uniforms.uSO = { value: new THREE.Vector4(I.x0, I.z0, I.w, I.h) };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uGrass; varying vec3 vWp;
+uniform sampler2D uGrass; uniform sampler2D uSplat; uniform vec4 uSO; varying vec3 vWp;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <map_fragment>', `
   vec2 wp = vWp.xz;
-  vec4 tA = texture2D(map, wp / 3.0); vec4 tB = texture2D(uGrass, wp / 2.0);
-  vec4 tA2 = texture2D(map, wp / 11.3 + 0.37); vec4 tB2 = texture2D(uGrass, wp / 7.1 + 0.11);   // second, larger scale layer hides the tiling
-  float n = vn(wp * 0.0032) * 0.55 + vn(wp * 0.011) * 0.3 + vn(wp * 0.05) * 0.15;
-  float g = smoothstep(0.40, 0.62, n);
-  vec4 texel = mix(mix(tA, tA2, 0.45), mix(tB, tB2, 0.45), g) * (0.86 + 0.28 * vn(wp * 0.21));
-  diffuseColor *= texel;`);
+  vec3 tint = texture2D(uSplat, (wp - uSO.xy) / uSO.zw).rgb;                       // colour of this ground, painted from the plan (parks, fields, plots)
+  vec4 dA = mix(texture2D(map, wp / 3.0), texture2D(map, wp / 11.3 + 0.37), 0.45);   // two scales of each detail texture hide the tiling
+  vec4 gA = mix(texture2D(uGrass, wp / 2.0), texture2D(uGrass, wp / 7.1 + 0.11), 0.45);
+  float gr = smoothstep(0.0, 0.03, tint.g - tint.r);
+  float luma = dot(mix(dA.rgb, gA.rgb, gr), vec3(0.2126, 0.7152, 0.0722)), ref = mix(0.0994, 0.1439, gr);
+  float mott = 0.84 + 0.32 * (vn(wp * 0.011) * 0.6 + vn(wp * 0.07) * 0.4);
+  diffuseColor.rgb *= tint * clamp(luma / ref, 0.45, 2.2) * mott;`);
     };
     const g = new THREE.Mesh(new THREE.PlaneGeometry(14000, 7000), mat);
     g.rotation.x = -Math.PI / 2; g.position.set((this.bounds.minX + this.bounds.maxX) / 2, -0.04, (this.bounds.minZ + this.bounds.maxZ) / 2); g.receiveShadow = true; g.name = 'ground';
@@ -184,24 +203,24 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
       decal_dark: new THREE.MeshStandardMaterial({ color: 0x131315, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, transparent: false }),
     };
     // road UVs are in tile units already (metres / tileM): textures use plain repeat
-    for (const k of ['asphalt_new', 'asphalt_worn', 'concrete_pale', 'gravel', 'dirt', 'grass']) this.roadMat[k].userData.noShare = true;
+    for (const k of ['asphalt_new', 'asphalt_worn', 'concrete_pale', 'gravel', 'dirt', 'grass', 'paving']) { const m = this.roadMat[k]; m.userData.noShare = true; if (m.normalScale) m.normalScale.set(0.55, 0.55); m.aoMapIntensity = 0.6; }
   }
 
   /* ------------------------------------------------------------ tiles */
   async _streamTiles(fx, fz, wait = false) {
     const I = this.index, want = [];
-    const r = Math.ceil(LOAD_R / TILE) + 1, cx = Math.floor(fx / TILE), cz = Math.floor(fz / TILE);
+    const r = Math.ceil(this.L.load / TILE) + 1, cx = Math.floor(fx / TILE), cz = Math.floor(fz / TILE);
     for (let ix = cx - r; ix <= cx + r; ix++) for (let iz = cz - r; iz <= cz + r; iz++) {
       const k = key(ix, iz); if (!I.tiles[k]) continue;
       const d = Math.hypot((ix + 0.5) * TILE - fx, (iz + 0.5) * TILE - fz) - TILE * 0.7;
-      if (d < LOAD_R && !this.tiles.has(k) && !this.pending.has(k)) want.push([d, ix, iz, k]);
+      if (d < this.L.load && !this.tiles.has(k) && !this.pending.has(k)) want.push([d, ix, iz, k]);
     }
     want.sort((a, b) => a[0] - b[0]);
     const jobs = want.slice(0, wait ? 64 : 3).map(([, ix, iz, k]) => { this.pending.add(k); return this._loadTile(ix, iz, k).finally(() => this.pending.delete(k)); });
     if (wait) await Promise.all(jobs);
     for (const [k, t] of this.tiles) {   // unload far tiles
       const d = Math.hypot((t.ix + 0.5) * TILE - fx, (t.iz + 0.5) * TILE - fz);
-      if (d > DROP_R) this._unloadTile(k, t);
+      if (d > this.L.drop) this._unloadTile(k, t);
     }
   }
 
@@ -282,7 +301,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     for (const t of this.tiles.values()) for (const cell of t.cells.values()) {
       const d = Math.hypot(cell.cx - fx, cell.cz - fz) - CELL * 0.72;
       const h = cell.lod < 0 ? 0 : 10;   // hysteresis against flicker
-      let want = d < LOD_D.l0 + (cell.lod === 0 ? h : 0) ? 0 : d < LOD_D.l1 + (cell.lod === 1 ? h : 0) ? 1 : d < LOD_D.l2 + (cell.lod === 2 ? h : 0) ? 2 : -1;
+      let want = d < this.L.l0 + (cell.lod === 0 ? h : 0) ? 0 : d < this.L.l1 + (cell.lod === 1 ? h : 0) ? 1 : d < this.L.l2 + (cell.lod === 2 ? h : 0) ? 2 : -1;
       if (want === cell.lod) continue;
       if (want === -1) { if (cell.mesh) { this.group.remove(cell.mesh); cell.mesh.geometry.dispose(); cell.mesh = null; } cell.lod = -1; continue; }
       const jk = t.k + '|' + cell.cx + '|' + cell.cz + '|' + want; if (this.queued.has(jk)) continue;
@@ -317,13 +336,13 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 
   _updateTrees(fx, fz) {
     const nH = this.pool.map(() => 0), nL = this.pool.map(() => 0); const m = this._m, q = this._q, e = this._e, p = this._p, s = this._s, c = this._c;
-    const R = TREE_LO + 8;
+    const R = this.L.treeLo + 8, HI = this.L.treeHi;
     for (const t of this.tiles.values()) {
       if (Math.abs((t.ix + 0.5) * TILE - fx) > TILE * 0.71 + R || Math.abs((t.iz + 0.5) * TILE - fz) > TILE * 0.71 + R) continue;
       const a = t.trees;
       for (let i = 0; i < a.length; i += 5) {
         const dx = a[i] - fx, dz = a[i + 1] - fz, d2 = dx * dx + dz * dz; if (d2 > R * R) continue;
-        const sp = a[i + 2] | 0, P = this.pool[sp], near = d2 < TREE_HI * TREE_HI, mesh = near ? P.hi : P.lo, n = near ? nH[sp] : nL[sp];
+        const sp = a[i + 2] | 0, P = this.pool[sp], near = d2 < HI * HI, mesh = near ? P.hi : P.lo, n = near ? nH[sp] : nL[sp];
         if (n >= (near ? 900 : 2200)) continue;
         const sc = a[i + 3]; e.set(0, a[i + 4], 0); q.setFromEuler(e);
         m.compose(p.set(a[i], 0, a[i + 1]), q, s.set(sc, sc * (0.94 + ((i / 5) % 5) * 0.03), sc)); mesh.setMatrixAt(n, m);
@@ -376,7 +395,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
       this._t = 0.3; this._streamTiles(focus.x, focus.z).catch((e) => console.warn('[CityV2] stream', e));
       if (Math.hypot(focus.x - this._tf.x, focus.z - this._tf.z) > 3 || this.jobs.length === 0) { this._cellLod(focus.x, focus.z); }
       // roads of far tiles are hidden (less overdraw / draw calls)
-      for (const t of this.tiles.values()) if (t.road) { const d = Math.hypot((t.ix + 0.5) * TILE - focus.x, (t.iz + 0.5) * TILE - focus.z) - TILE * 0.7; const v = d < ROAD_R; if (v !== t.roadVisible) { t.roadVisible = v; t.road.visible = v; } }
+      for (const t of this.tiles.values()) if (t.road) { const d = Math.hypot((t.ix + 0.5) * TILE - focus.x, (t.iz + 0.5) * TILE - focus.z) - TILE * 0.7; const v = d < this.L.road; if (v !== t.roadVisible) { t.roadVisible = v; t.road.visible = v; } }
     }
     if (this._tt <= 0 && Math.hypot(focus.x - this._tf.x, focus.z - this._tf.z) > 4) { this._tt = 0.35; this._tf.x = focus.x; this._tf.z = focus.z; this._updateTrees(focus.x, focus.z); }
     this._runJobs(4);
@@ -391,6 +410,6 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 
   debugStats() {
     let l = [0, 0, 0]; for (const t of this.tiles.values()) for (const c of t.cells.values()) if (c.lod >= 0) l[c.lod]++;
-    return { tiles: this.tiles.size, cellsLod: l, jobs: this.jobs.length, treesHi: this.stats.treesHi, treesLo: this.stats.treesLo, buildings: this.stats.buildings, solids: this.stats.solids, buildMs: this.stats.ms };
+    return { tier: this.tier?.name, tiles: this.tiles.size, cellsLod: l, jobs: this.jobs.length, treesHi: this.stats.treesHi, treesLo: this.stats.treesLo, buildings: this.stats.buildings, solids: this.stats.solids, buildMs: this.stats.ms };
   }
 }
