@@ -1,6 +1,14 @@
-# Improve game 17 — improvements 1 to 17 (cumulative)
+# Improve game 18 — improvements 1 to 18 (cumulative)
 
-This file replaces "Improve game 16". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 17". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 18 — OZ-023 road kit + materials library (not yet in the game)
+- Date: 2026-12-01
+- Status: PARTIAL
+- Changed: map_plan/v2/road_mesh.py,tools/oz-materials/gen_materials.py,src/world/Materials.js,tools/oz-catalogue/glb.js,qa/BASELINE_2026-11-30.md
+- Evidence: Road mesh (crowned asphalt/pale concrete, kerbs opened at side-street mouths, grass median, paving footpath, gravel verge, marking ribbons, manholes, repair decals) built for the Crestview test box (23.9k tris, 2.8 MB glb) and rendered top-down + ground level with the PBR materials; baseline QA of the real game recorded in qa/BASELINE_2026-11-30.md
+- Commit/tag: -
+- Not verified: Roads are not yet loaded by the game; no GPU timing; junction patches/dropped kerbs are plain strips; paving colour too saturated
 
 ## Improvement 17 — OZ-022: original house kit (11 types), 17 regional tree species, 9 traffic vehicles + catalogue sheet viewer (assets only, not placed in the map yet)
 - Date: 2026-11-30

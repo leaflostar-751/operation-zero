@@ -1,0 +1,97 @@
+{
+ "size": 512,
+ "materials": {
+  "asphalt_new": {
+   "tile": 3.0,
+   "note": "fresh road asphalt: fine aggregate",
+   "albedo": 0.2186046689748764
+  },
+  "asphalt_worn": {
+   "tile": 4.0,
+   "note": "faded asphalt: cracks, a repair patch, oil stain",
+   "albedo": 0.33627238869667053
+  },
+  "concrete_pale": {
+   "tile": 4.0,
+   "note": "pale concrete slab with joints (Crestview roads, kerbs)",
+   "albedo": 0.6242674250172228
+  },
+  "gravel": {
+   "tile": 2.0,
+   "note": "gravel shoulder / track",
+   "albedo": 0.41380366794240886
+  },
+  "dirt": {
+   "tile": 3.0,
+   "note": "dirt road / farm ground",
+   "albedo": 0.3286810005218885
+  },
+  "paving": {
+   "tile": 1.2,
+   "note": "interlocking brick footpath",
+   "albedo": 0.41502758860588074
+  },
+  "plaster": {
+   "tile": 2.0,
+   "note": "neutral stucco, tinted per house; vertical grime streaks",
+   "tint": true,
+   "albedo": 0.8521559834480286
+  },
+  "brick_red": {
+   "tile": 1.2,
+   "note": "red clay brick, running bond",
+   "albedo": 0.38039517402648926
+  },
+  "mud_plaster": {
+   "tile": 2.0,
+   "note": "mud-brick farmhouse plaster",
+   "albedo": 0.4500489873926486
+  },
+  "concrete_grey": {
+   "tile": 2.0,
+   "note": "shuttered concrete (grey structure, slabs)",
+   "albedo": 0.4123867452144623
+  },
+  "roof_tar": {
+   "tile": 2.5,
+   "note": "flat roof: tar, patches, puddle stains",
+   "albedo": 0.21987199783325195
+  },
+  "corrugated_metal": {
+   "tile": 2.0,
+   "note": "corrugated sheet, rust patches",
+   "metal": true,
+   "albedo": 0.4656408727169037
+  },
+  "floor_tile": {
+   "tile": 1.6,
+   "note": "polished ceramic floor tile with veins (interiors)",
+   "albedo": 0.7403488159179688
+  },
+  "wood_dark": {
+   "tile": 1.0,
+   "note": "dark timber planks (doors, jharokha, furniture)",
+   "albedo": 0.2118464559316635
+  },
+  "fabric": {
+   "tile": 0.5,
+   "note": "car seat / sofa fabric weave",
+   "albedo": 0.28093016147613525
+  },
+  "leather": {
+   "tile": 0.5,
+   "note": "leather grain (dashboard, seats)",
+   "albedo": 0.11443902398465251
+  },
+  "rubber": {
+   "tile": 0.5,
+   "note": "tyre / rubber trim",
+   "albedo": 0.09045267850160599
+  },
+  "grass": {
+   "tile": 2.0,
+   "note": "grass / planted median, with dry patches",
+   "albedo": 0.3207782208919525
+  }
+ }
+}
