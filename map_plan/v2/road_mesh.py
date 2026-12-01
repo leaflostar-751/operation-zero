@@ -225,10 +225,11 @@ def write_glb(path, mesh, with_textures=True):
     return total
 
 
-def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('pkl'); ap.add_argument('out'); ap.add_argument('--box', nargs=4, type=float); ap.add_argument('--step', type=float, default=3.0)
-    a = ap.parse_args(); D = pickle.load(open(a.pkl, 'rb')); rng = np.random.default_rng(5)
-    bx = a.box or [-1e9, -1e9, 1e9, 1e9]
+def bake(D, box=None, step=3.0, seed=5):
+    """build the road Mesh for everything whose stations fall inside box (x0,z0,x1,z1); returns (Mesh, stats)"""
+    import types
+    a = types.SimpleNamespace(box=box, step=step); rng = np.random.default_rng(seed)
+    bx = box or [-1e9, -1e9, 1e9, 1e9]
     inside = lambda x, z: (bx[0] <= x <= bx[2]) and (bx[1] <= z <= bx[3])
     m = Mesh(); stats = {'roads': 0, 'km': 0.0}
     # raster of lower-class roads (streets, lanes, tracks) so kerbs/footpaths open where they join a bigger road
@@ -286,6 +287,13 @@ def main():
         t = d / L; nl = np.array([t[1], -t[0]]); y = LAYER['track']; tile = LIB['dirt']['tile']
         A = np.array([[p0[0] + nl[0] * w / 2, y, p0[1] + nl[1] * w / 2], [p1[0] + nl[0] * w / 2, y, p1[1] + nl[1] * w / 2]]); B = np.array([[p0[0] - nl[0] * w / 2, y, p0[1] - nl[1] * w / 2], [p1[0] - nl[0] * w / 2, y, p1[1] - nl[1] * w / 2]])
         m.strip('dirt', A, B, np.array([[0, w / 2 / tile], [L / tile, w / 2 / tile]]), np.array([[0, -w / 2 / tile], [L / tile, -w / 2 / tile]]))
+    return m, stats
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('pkl'); ap.add_argument('out'); ap.add_argument('--box', nargs=4, type=float); ap.add_argument('--step', type=float, default=3.0)
+    a = ap.parse_args(); D = pickle.load(open(a.pkl, 'rb'))
+    m, stats = bake(D, a.box, a.step)
     size = write_glb(a.out, m)
     tris = {k: v.tris for k, v in m.b.items()}
     print(json.dumps({'glb_MB': round(size / 1e6, 2), 'roads': stats['roads'], 'km': round(stats['km'], 1), 'tris_total': sum(tris.values()), 'tris': tris}))

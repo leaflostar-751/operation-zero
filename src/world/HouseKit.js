@@ -495,4 +495,9 @@ export function catalogue(lod = 0) {
   }
   return out;
 }
+export const WALL_PAL = {
+  west_row: PAL.plaster, shop_row: PAL.plaster, old_haveli: PAL.old, farmhouse: PAL.mud, crest_modern: PAL.modern,
+  crest_classic: [0xf0e6cc, 0xe9d7b0, 0xe8c9a8, 0xf2eee2], apartment: [0xd6d2c6, 0xe2dccb, 0xc9ccc8, 0xd9c8b0],
+  bungalow: [0xece6d6, 0xdcd2b8, 0xc9c6bd, 0xe6d5bd], grey_structure: [0x9c9a94], farm_shed: [0xb99d77],
+};
 export { HB as MeshBuilder };

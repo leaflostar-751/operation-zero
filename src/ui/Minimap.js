@@ -6,7 +6,7 @@ export class Minimap {
     this.city = city;
     this.S = 0.25; // pixels per metre on the cached map
     this.big = false;
-    const b = MAP_BOUNDS;
+    const b = city.bounds || MAP_BOUNDS;
     this.ox = b.minX;
     this.oz = b.minZ;
     this.base = document.createElement('canvas');
