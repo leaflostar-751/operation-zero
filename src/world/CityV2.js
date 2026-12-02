@@ -3,6 +3,8 @@ import { loadMaterialLibrary } from './Materials.js';
 import { buildHouse, WALL_PAL } from './HouseKit.js';
 import { makeSpeciesGeos, SPECIES_META } from './TreeSpecies.js';
 import { assetUrl } from '../utils/assetUrl.js';
+import { Out, rgb, lin, makeLocal } from './OutBuilder.js';
+import { PropPools, roadProps, parkPlan, waterDisc, waterPolygon, waterRibbon, CAR_SETS, CAR_DIMS } from './CityProps.js';
 
 /**
  * Redwater City v2: the generated map (map_plan/v2) streamed in 250 m tiles. Enabled with ?map=v2 (the default game is unchanged).
@@ -17,10 +19,10 @@ const TILE = 250, CELLS = 4, CELL = TILE / CELLS;
 const FLOOR_H = 3.3;
 // view-distance table per quality tier (metres): house LOD0/LOD1/LOD2 reach (from the cell edge), tree near/far reach, road mesh reach, tile load/drop radius
 const REACH = {
-  LOW:    { l0: 22, l1: 85,  l2: 210, treeHi: 18, treeLo: 85,  road: 230, load: 330, drop: 520 },
-  MEDIUM: { l0: 32, l1: 140, l2: 330, treeHi: 30, treeLo: 125, road: 330, load: 430, drop: 640 },
-  HIGH:   { l0: 46, l1: 190, l2: 460, treeHi: 48, treeLo: 170, road: 430, load: 520, drop: 760 },
-  ULTRA:  { l0: 70, l1: 280, l2: 650, treeHi: 70, treeLo: 240, road: 600, load: 720, drop: 980 },
+  LOW:    { l0: 22, l1: 85,  l2: 210, treeHi: 18, treeLo: 85,  road: 230, load: 330, drop: 520, lamp: 90,  car: 45 },
+  MEDIUM: { l0: 32, l1: 140, l2: 330, treeHi: 30, treeLo: 125, road: 330, load: 430, drop: 640, lamp: 120, car: 60 },
+  HIGH:   { l0: 46, l1: 190, l2: 460, treeHi: 48, treeLo: 170, road: 430, load: 520, drop: 760, lamp: 150, car: 75 },
+  ULTRA:  { l0: 70, l1: 280, l2: 650, treeHi: 70, treeLo: 240, road: 600, load: 720, drop: 980, lamp: 220, car: 110 },
 };
 const ROOF = [0x9b9588, 0x8b8272, 0xa39d90, 0x7f7a70, 0x9a8a70, 0x8a6f58];
 const GLASS = 0x26343f;
@@ -38,49 +40,28 @@ function nearestOnPolyline(pts, x, z) {
   return { d: best, x: bx, z: bz };
 }
 
-/** vertex-coloured box/quad writers with a Y rotation applied: output goes straight into world arrays */
-class Out {
-  constructor() { this.P = []; this.N = []; this.C = []; }
-  tri(a, b, c, n, col) { for (const v of [a, b, c]) { this.P.push(v[0], v[1], v[2]); this.N.push(n[0], n[1], n[2]); this.C.push(col[0], col[1], col[2]); } }
-  geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.N), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.C), 3));
-    g.computeBoundingSphere(); return g;
-  }
-}
-const rgb = (hex, k = 1) => [((hex >> 16) & 255) / 255 * k, ((hex >> 8) & 255) / 255 * k, (hex & 255) / 255 * k];
-const lin = (c) => c.map((v) => Math.pow(v, 2.2));   // HouseKit colours go through THREE.Color (linear); mimic for the simple LODs
-
-function makeLocal(out, x0, y0, z0, rot) {
-  const c = Math.cos(rot), s = Math.sin(rot);
-  const W = (lx, ly, lz) => [x0 + lx * c + lz * s, y0 + ly, z0 - lx * s + lz * c];
-  const Nn = (nx, ny, nz) => [nx * c + nz * s, ny, -nx * s + nz * c];
-  const quad = (a, b, cc, d, n, col) => { const N = Nn(...n); out.tri(W(...a), W(...b), W(...cc), N, col); out.tri(W(...a), W(...cc), W(...d), N, col); };
-  const box = (ax, ay, az, bx, by, bz, col, sides = 15, top = true) => {
-    // sides bitmask: 1 +z (front) 2 -z 4 +x 8 -x
-    if (sides & 1) quad([ax, ay, bz], [bx, ay, bz], [bx, by, bz], [ax, by, bz], [0, 0, 1], col);
-    if (sides & 2) quad([bx, ay, az], [ax, ay, az], [ax, by, az], [bx, by, az], [0, 0, -1], col);
-    if (sides & 4) quad([bx, ay, bz], [bx, ay, az], [bx, by, az], [bx, by, bz], [1, 0, 0], col);
-    if (sides & 8) quad([ax, ay, az], [ax, ay, bz], [ax, by, bz], [ax, by, az], [-1, 0, 0], col);
-    if (top) quad([ax, by, bz], [bx, by, bz], [bx, by, az], [ax, by, az], [0, 1, 0], col);
-  };
-  const prism = (ax, ay, az, bx, by, bz, ridge, col, alongX = true) => {  // gable roof: eaves at ay, ridge at ay+ridge (ridge along local x if alongX)
-    const rcol = col, mid = alongX ? (az + bz) / 2 : (ax + bx) / 2, ry = ay + ridge;
-    if (alongX) {
-      quad([ax, ay, bz], [bx, ay, bz], [bx, ry, mid], [ax, ry, mid], [0, 0.6, 0.8], rcol); quad([bx, ay, az], [ax, ay, az], [ax, ry, mid], [bx, ry, mid], [0, 0.6, -0.8], rcol);
-      out.tri(W(bx, ay, bz), W(bx, ay, az), W(bx, ry, mid), Nn(1, 0, 0), rcol); out.tri(W(ax, ay, az), W(ax, ay, bz), W(ax, ry, mid), Nn(-1, 0, 0), rcol);
-    } else {
-      quad([bx, ay, bz], [bx, ay, az], [mid, ry, az], [mid, ry, bz], [0.8, 0.6, 0], rcol); quad([ax, ay, az], [ax, ay, bz], [mid, ry, bz], [mid, ry, az], [-0.8, 0.6, 0], rcol);
-      out.tri(W(ax, ay, bz), W(bx, ay, bz), W(mid, ry, bz), Nn(0, 0, 1), rcol); out.tri(W(bx, ay, az), W(ax, ay, az), W(mid, ry, az), Nn(0, 0, -1), rcol);
-    }
-  };
-  return { quad, box, prism };
-}
-
 const PITCHED = new Set(['bungalow', 'crest_classic', 'farmhouse', 'farm_shed', 'old_haveli']);
 const HEIGHT_FLOORS = (type, floors) => (type === 'farm_shed' ? 3.3 : type === 'farmhouse' ? 3.2 : floors * FLOOR_H + (type === 'crest_modern' || type === 'crest_classic' || type === 'bungalow' ? 1.2 : 0.4));
+
+
+const WALLED = { crest_modern: 2.6, crest_classic: 1.2, bungalow: 1.5 };   // plot compound wall + gate (x of the gate centre from the house's left edge)
+/** flat-roof clutter every Pakistani roof has: 1-2 black water tanks, stair head (mumty) on tall blocks */
+function roofFeatures(L, b, type, w, d, H, nf, wall, pitched) {
+  if (pitched || type === 'grey_structure') return;
+  const seed = b[7], tk = lin(rgb(0x1f2733)), hw = w / 2, hd = d / 2, r = (k) => hashI(seed * 13 + k);
+  const n = type === 'apartment' ? 3 : r(1) < 0.65 ? 2 : 1;
+  for (let i = 0; i < n; i++) { const cx = -hw + 1.2 + i * 1.5, cz = -hd + 1.6; L.cyl(cx, H + 0.3, cz, 0.55, 0.55, 1.15, tk, 8); L.cyl(cx, H + 1.45, cz, 0.38, 0.1, 0.3, tk, 8); }
+  if (nf >= 2 && r(2) < 0.85) { const mw = Math.min(2.4, w * 0.4), mc = lin(rgb(0xcfc8b6)); L.box(hw - mw - 0.4, H + 0.3, -hd + 0.4, hw - 0.4, H + 2.8, -hd + 0.4 + 2.5, wall, 15, true); L.box(hw - mw - 0.5, H + 2.8, -hd + 0.3, hw - 0.3, H + 2.92, -hd + 3.0, mc, 15, true); }
+  if (r(3) < 0.45) { const sc = lin(rgb(0x2a3140)); L.quad([hw - 4.2, H + 0.45, hd - 0.8], [hw - 1.6, H + 0.45, hd - 0.8], [hw - 1.6, H + 1.0, hd - 2.0], [hw - 4.2, H + 1.0, hd - 2.0], [0, 0.9, 0.4], sc); }
+}
+function compoundWall(L, w, d, gate, wall) {
+  const x0 = -w / 2 - 0.9, x1 = w / 2 + 0.9, z0 = -d / 2 - 0.4, z1 = d / 2 + 2.4, h = 1.9, t = 0.2, gw = 4.2, gu = -w / 2 + gate;
+  const wc = lin(rgb(0xe4dccb)), cp = lin(rgb(0x9a958a)), gc = lin(rgb(0x2a3a2f)), ga = Math.max(x0, gu - gw / 2), gb = Math.min(x1, gu + gw / 2);
+  L.box(x0, 0, z0, x1, h, z0 + t, wc, 15, true); L.box(x0, 0, z0 + t, x0 + t, h, z1, wc, 15, true); L.box(x1 - t, 0, z0 + t, x1, h, z1, wc, 15, true);
+  L.box(x0, 0, z1 - t, ga, h, z1, wc, 15, true); L.box(gb, 0, z1 - t, x1, h, z1, wc, 15, true);
+  for (const px of [ga - 0.1, gb - 0.3]) L.box(px, 0, z1 - 0.3, px + 0.4, h + 0.55, z1 + 0.1, cp, 15, true);
+  L.box(ga, 0.15, z1 - 0.12, gb, h - 0.1, z1 - 0.06, gc, 3, false);   // gate leaf (front/back faces only)
+}
 
 /** LOD1: massing + floor bands + window quads + roof (~100-200 tris). LOD2: box + roof slab. */
 function simpleHouse(out, b, lod, type, wallHex, roofHex) {
@@ -90,6 +71,7 @@ function simpleHouse(out, b, lod, type, wallHex, roofHex) {
   if (lod === 2) {
     L.box(-hw, 0, -hd, hw, H, hd, wall, 15, !PITCHED.has(type));
     if (PITCHED.has(type)) L.prism(-hw - 0.3, H, -hd - 0.3, hw + 0.3, H + 1.4, hd + 0.3, 1.5, roof, w >= d * 0.8);
+    else if (type !== 'grey_structure') { const tk = lin(rgb(0x1f2733)); L.box(-hw + 0.6, H + 0.35, -hd + 0.9, -hw + 1.8, H + 1.6, -hd + 2.1, tk, 15, true); }   // roof water tank
     return;
   }
   L.box(-hw, 0, -hd, hw, H, hd, wall, 15, !PITCHED.has(type));
@@ -112,6 +94,8 @@ function simpleHouse(out, b, lod, type, wallHex, roofHex) {
     }
   };
   winsOn(w, hd, [0, 0, 1], 1); winsOn(w, -hd, [0, 0, -1], 2); winsOn(d, hw, [1, 0, 0], 4); winsOn(d, -hw, [-1, 0, 0], 8);
+  roofFeatures(L, b, type, w, d, H, nf, wall, pitched);
+  if (WALLED[type]) compoundWall(L, w, d, WALLED[type], wall);
   const dc = lin(rgb(0x4a3322)); L.quad([-0.65, 0, hd + 0.035], [0.65, 0, hd + 0.035], [0.65, 2.2, hd + 0.035], [-0.65, 2.2, hd + 0.035], [0, 0, 1], dc);
 }
 
@@ -144,7 +128,7 @@ export class CityV2 {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const k of Object.keys(I.tiles)) { const [ix, iz] = k.split('_').map(Number); x0 = Math.min(x0, ix); x1 = Math.max(x1, ix + 1); z0 = Math.min(z0, iz); z1 = Math.max(z1, iz + 1); }
     this.bounds = { minX: x0 * TILE, maxX: x1 * TILE, minZ: z0 * TILE, maxZ: z1 * TILE };
     this.lib = await loadMaterialLibrary(assetUrl('/assets/materials/'), { anisotropy: Math.min(8, this.renderer.capabilities.getMaxAnisotropy()) });
-    this._buildGround(); this._buildMaterials(); this._buildTreePool();
+    this._buildGround(); this._buildMaterials(); this._buildTreePool(); this.props = new PropPools(this.group); this._buildParks();
     this.houseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
     const plaster = this.lib.get('plaster').map;   // world-space (triplanar) plaster grain over the vertex colours: walls stop looking like flat paint
     this.houseMat.onBeforeCompile = (sh) => {
@@ -158,7 +142,7 @@ export class CityV2 {
   diffuseColor.rgb *= grain;`);
     };
     await this._streamTiles(this.index.spawn.x, this.index.spawn.z, true);
-    this._cellLod(this.index.spawn.x, this.index.spawn.z, true); this._runJobs(1e9); this._updateTrees(this.index.spawn.x, this.index.spawn.z, true);
+    this._cellLod(this.index.spawn.x, this.index.spawn.z, true); this._runJobs(1e9); this._updateTrees(this.index.spawn.x, this.index.spawn.z, true); this.props.update(this.tiles, this.index.spawn.x, this.index.spawn.z, this.L.lamp, this.L.car);
     this.stats.ms = Math.round(performance.now() - t0);
   }
 
@@ -170,7 +154,7 @@ export class CityV2 {
     const splat = new THREE.TextureLoader().load(this.base + I.file);
     splat.flipY = false; splat.colorSpace = THREE.SRGBColorSpace; splat.generateMipmaps = false; splat.minFilter = THREE.LinearFilter; splat.magFilter = THREE.LinearFilter; splat.wrapS = splat.wrapT = THREE.ClampToEdgeWrapping;
     const mat = new THREE.MeshStandardMaterial({ map: dirt.map, roughness: 1, metalness: 0, color: 0xffffff });
-    mat.userData.noShare = true;
+    mat.userData.noShare = true; this.groundMat = mat;
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uGrass = { value: grass.map }; sh.uniforms.uSplat = { value: splat }; sh.uniforms.uSO = { value: new THREE.Vector4(I.x0, I.z0, I.w, I.h) };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -188,9 +172,12 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   float mott = 0.84 + 0.32 * (vn(wp * 0.011) * 0.6 + vn(wp * 0.07) * 0.4);
   diffuseColor.rgb *= tint * clamp(luma / ref, 0.45, 2.2) * mott;`);
     };
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(14000, 7000), mat);
-    g.rotation.x = -Math.PI / 2; g.position.set((this.bounds.minX + this.bounds.maxX) / 2, -0.04, (this.bounds.minZ + this.bounds.maxZ) / 2); g.receiveShadow = true; g.name = 'ground';
-    this.group.add(g);
+    // A single 14 km plane has huge triangles: their float32 depth interpolation error is centimetres, so the ground leaked over roads
+    // (4 cm apart) at low camera angles. Use a 100 m grid patch that follows the camera instead (shader works in world coordinates).
+    mat.polygonOffset = true; mat.polygonOffsetFactor = 1; mat.polygonOffsetUnits = 1;
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200, 32, 32), mat);
+    g.rotation.x = -Math.PI / 2; g.position.set(0, -0.04, 0); g.receiveShadow = true; g.name = 'ground'; g.frustumCulled = false;
+    this.groundMesh = g; this.group.add(g);
   }
 
   _buildMaterials() {
@@ -244,6 +231,17 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     for (let i = 0; i < tj.t.length; i++) {   // tree trunks (only species with a solid radius) so nobody walks through a trunk
       const q = tj.t[i], sp = this.species[q[2]], m = SPECIES_META[sp]; if (!m || m.noSolid || !m.solidR) continue;
       const r = m.solidR * q[3]; solids.push([q[0], 1.5, q[1], r, 1.5, r, 0]);
+    }
+    t.props = roadProps(ix, iz, { roads: this.roads, tooClose: (x, z, self, m) => this._tooClose(x, z, self, m, hash) });
+    const pc = t.props.cars;
+    for (let i = 0; i < pc.length; i += 4) {   // parked cars are solid (physics + zombie/GOKU blockers), lamp poles are thin and only get a physics box
+      const dm = CAR_DIMS[CAR_SETS[pc[i + 3]][0]], sd = [pc[i], 0.75, pc[i + 1], dm[0], 0.75, dm[1], pc[i + 2]]; solids.push(sd);
+      const rad = dm[1] + 1; for (let a = Math.floor((pc[i] - rad) / 12); a <= Math.floor((pc[i] + rad) / 12); a++) for (let c = Math.floor((pc[i + 1] - rad) / 12); c <= Math.floor((pc[i + 1] + rad) / 12); c++) { const hk = a + ',' + c; let l = hash.get(hk); if (!l) hash.set(hk, (l = [])); l.push(sd); }
+    }
+    const pl = t.props.lamps; for (let i = 0; i < pl.length; i += 3) solids.push([pl[i], 1.5, pl[i + 1], 0.14, 1.5, 0.14, 0]);
+    for (const pk of this.parkProps || []) {
+      for (let i = 0; i < pk.lamps.length; i++) { const l = pk.lamps[i]; if (Math.floor(l[0] / TILE) === ix && Math.floor(l[1] / TILE) === iz) { pl.push(l[0], l[1], l[2]); solids.push([l[0], 1.5, l[1], 0.14, 1.5, 0.14, 0]); } }
+      for (const sd of pk.solids) if (Math.floor(sd[0] / TILE) === ix && Math.floor(sd[2] / TILE) === iz) solids.push(sd);
     }
     this.stats.buildings += tj.b.length; this.stats.solids += solids.length;
     this.chunks.set(k, { solids, entries: null, cx: (ix + 0.5) * TILE, cz: (iz + 0.5) * TILE, hash });
@@ -355,6 +353,33 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     this.stats.treesHi = th; this.stats.treesLo = tl;
   }
 
+  /* ------------------------------------------------------------ parks, ponds, canal */
+  _buildParks() {
+    const I = this.index; this.parkProps = [];
+    this.waterMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.88 });
+    this.parkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
+    const addMesh = (g, mat, name, shadow = false) => { if (!g) return; const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = shadow; m.name = name; this.group.add(m); };
+    for (const pk of I.parks || []) {
+      if (pk.kind === 'water') { addMesh(waterPolygon(pk.pts, 0.0), this.waterMat, 'water_' + pk.id); continue; }
+      const plan = parkPlan(pk); this.parkProps.push(plan);
+      if (plan.out.P.length) addMesh(plan.out.geometry(), this.parkMat, 'park_' + pk.id, true);
+      addMesh(waterDisc(plan.water, 0.67), this.waterMat, 'fountain_water_' + pk.id);
+    }
+    if (I.canal && I.canal.pts.length > 1) addMesh(waterRibbon(I.canal.pts, I.canal.w * 0.62, -0.012), this.waterMat, 'canal_water');
+  }
+
+  /** true when (x,z) is on another road, near the canal, or inside a building footprint (used to keep lamps and parked cars off them) */
+  _tooClose(x, z, self, margin, hash) {
+    for (const r of this.roads) {
+      if (r === self) continue; const b = r.bb; if (x < b[0] - margin || x > b[2] + margin || z < b[1] - margin || z > b[3] + margin) continue;
+      if (nearestOnPolyline(r.sp, x, z).d - r.w / 2 < margin) return true;
+    }
+    if (this.canalClearance(x, z) < 3) return true;
+    const l = hash.get(Math.floor(x / 12) + ',' + Math.floor(z / 12));
+    if (l) for (const [sx, , sz, hw, , hd, ry] of l) { const dx = x - sx, dz = z - sz, c = Math.cos(ry), s = Math.sin(ry), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < hw + 1.2 && Math.abs(lz) < hd + 1.2) return true; }
+    return false;
+  }
+
   /* ------------------------------------------------------------ queries used by other systems */
   roadClearance(x, z) {
     let best = 1e9, which = null, np = null;
@@ -388,16 +413,25 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   }
 
   /* ------------------------------------------------------------ per frame */
+  /** Flat ground/road surfaces mirror the sky at grazing angles (asphalt looked like the tan horizon). Give them their own, weaker
+   *  environment response: material.envMap + envMapIntensity follow scene.environmentIntensity (weather/night) * 0.35. */
+  _tuneEnv() {
+    const sc = this.scene; if (!sc.environment) return; const k = (sc.environmentIntensity ?? 1) * 0.35;
+    const list = [this.groundMat, ...Object.values(this.roadMat || {})];
+    for (const m of list) { if (!m) continue; if (m.envMap !== sc.environment) { m.envMap = sc.environment; m.needsUpdate = true; } m.envMapIntensity = k; }
+  }
+
   update(dt, focus) {
     if (!focus) return;
+    if (this.groundMesh) { this.groundMesh.position.x = Math.round(focus.x / 100) * 100; this.groundMesh.position.z = Math.round(focus.z / 100) * 100; }
     this._t -= dt; this._tt -= dt;
     if (this._t <= 0) {
-      this._t = 0.3; this._streamTiles(focus.x, focus.z).catch((e) => console.warn('[CityV2] stream', e));
+      this._t = 0.3; this._streamTiles(focus.x, focus.z).catch((e) => console.warn('[CityV2] stream', e)); this._tuneEnv();
       if (Math.hypot(focus.x - this._tf.x, focus.z - this._tf.z) > 3 || this.jobs.length === 0) { this._cellLod(focus.x, focus.z); }
       // roads of far tiles are hidden (less overdraw / draw calls)
       for (const t of this.tiles.values()) if (t.road) { const d = Math.hypot((t.ix + 0.5) * TILE - focus.x, (t.iz + 0.5) * TILE - focus.z) - TILE * 0.7; const v = d < this.L.road; if (v !== t.roadVisible) { t.roadVisible = v; t.road.visible = v; } }
     }
-    if (this._tt <= 0 && Math.hypot(focus.x - this._tf.x, focus.z - this._tf.z) > 4) { this._tt = 0.35; this._tf.x = focus.x; this._tf.z = focus.z; this._updateTrees(focus.x, focus.z); }
+    if (this._tt <= 0 && Math.hypot(focus.x - this._tf.x, focus.z - this._tf.z) > 4) { this._tt = 0.35; this._tf.x = focus.x; this._tf.z = focus.z; this._updateTrees(focus.x, focus.z); const pr = this.props.update(this.tiles, focus.x, focus.z, this.L.lamp, this.L.car); this.stats.lamps = pr.lamps; this.stats.parked = pr.cars; }
     this._runJobs(4);
     if (!this.physics.ready) return;
     for (const [, ch] of this.chunks) {   // Rapier colliders only near the player (same rule as City.js)
@@ -410,6 +444,6 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 
   debugStats() {
     let l = [0, 0, 0]; for (const t of this.tiles.values()) for (const c of t.cells.values()) if (c.lod >= 0) l[c.lod]++;
-    return { tier: this.tier?.name, tiles: this.tiles.size, cellsLod: l, jobs: this.jobs.length, treesHi: this.stats.treesHi, treesLo: this.stats.treesLo, buildings: this.stats.buildings, solids: this.stats.solids, buildMs: this.stats.ms };
+    return { tier: this.tier?.name, tiles: this.tiles.size, cellsLod: l, jobs: this.jobs.length, treesHi: this.stats.treesHi, treesLo: this.stats.treesLo, lamps: this.stats.lamps, parked: this.stats.parked, buildings: this.stats.buildings, solids: this.stats.solids, buildMs: this.stats.ms };
   }
 }

@@ -124,6 +124,10 @@ def main():
         index['roads'].append({'id': k, 'name': n, 'type': TYPE_MAP.get(c, 'street'), 'w': round(w, 1), 'pts': [[round(a, 1), round(b, 1)] for a, b in P]})
     index['minor'] = [{'id': k, 'w': 6.0, 'pts': [[round(a, 1), round(b, 1)] for a, b in tfp(pts)]} for k, n, c, pts in D['roads'] if c == 'channel']
     can = D['canal']; cp = [tf(x, z) for x, z, w in can]; index['canal'] = {'w': round(float(np.mean([w for x, z, w in can])), 1), 'pts': [[round(a, 1), round(b, 1)] for a, b in cp[::6]]}
+    index['parks'] = []
+    for pid, pk in D['parks'].items():
+        if pk['kind'] in ('park', 'water'):
+            q = tfp(pk['pts'][::(2 if len(pk['pts']) > 24 else 1)]); index['parks'].append({'id': pid, 'name': pk['name'], 'kind': pk['kind'], 'pts': [[round(a, 1), round(b, 1)] for a, b in q]})
     sp = ground_splat.make(D, os.path.join(out, 'ground.png'))
     index['splat'] = {'file': 'ground.png', 'x0': round(sp['xmin'] - S[0], 1), 'z0': round(-sp['zmax'] - S[1], 1), 'w': sp['w'], 'h': sp['h']}
     json.dump(index, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))

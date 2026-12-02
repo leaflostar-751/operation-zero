@@ -245,7 +245,7 @@ export function makeSpeciesGeos(lod = 0) {
     out[name] = t.build();
   }
   // ---------------- bougainvillea mounds
-  for (const [name, bloom, seed] of [['bougain_m', { h: 0.9, s: 0.7, l: 0.34, p: 0.6 }, 121], ['bougain_w', { h: 0.1, s: 0.2, l: 0.86, p: 0.7 }, 131]]) {
+  for (const [name, bloom, seed] of [['bougain_m', { h: 0.93, s: 0.78, l: 0.4, p: 0.92 }, 121], ['bougain_w', { h: 0.1, s: 0.2, l: 0.86, p: 0.7 }, 131]]) {
     const t = collect(), r = rnd(seed), o = { h: 0.27, s: 0.5, l0: 0.14, l1: 0.3, bloom, big: 0.3, small: 0.3 };
     for (let k = 0; k < 6; k++) { const a = k * 1.05 + r(), d = 0.3 + r() * 0.7; foliage(t, LO, Math.cos(a) * d, 0.8 + r() * 0.7, Math.sin(a) * d, 0.8 + r() * 0.3, 0.65 + r() * 0.25, 0.8 + r() * 0.3, o, k * 5 + 1); }
     out[name] = t.build();
