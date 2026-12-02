@@ -1,6 +1,14 @@
-# Goku 16 — improvements 1 to 16 (cumulative)
+# Goku 17 — improvements 1 to 17 (cumulative)
 
-This file replaces "Goku 15". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Goku 16". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 17 — OZ-029: GOKU StageF35 received, checked, and a safe upgrade tool for your laptop
+- Date: 2026-12-03
+- Status: PARTIAL
+- Changed: tools/goku-upgrade/goku_upgrade.py
+- Evidence: zip opened in a fresh folder (7,111 files, 75.8 MB, no unsafe paths); all Python code compiles (exit 0); the shipped MANIFEST_SHA256.json is OUT OF DATE (only 23 of 416 entries match, 73 listed files missing) so it proves nothing about integrity; new since F24b: F25-F35 modules (online provider chain f27, accounts board f28, blockers f28, offload kit f35, game post-process f35, perception on synthetic shapes f32); upgrade tool run on a copy of the previous GOKU: dry-run shows ADD 133 / UPDATE 45 / KEPT_YOURS 2 / SKIPPED 1,281 (debris, junk names like "C:\\reports"); apply wrote 178 files, each re-read with matching SHA-256; learning data (memory/, knowledge/, data/, state/, training/, root ledgers) 1,232 files before and 0 changed after; a memory file grown after the zip was made and a new file in knowledge/ both survived; second apply changed nothing and made no backup; replaced code is saved in a backup zip next to the folder, nothing deleted
+- Commit/tag: -
+- Not verified: not installed on your laptop (no link to it from here); GOKU's own test suite was not run (Windows-only parts); F35 game post-process only handles HTML5 canvas games, so it does nothing for the 3D OPERATION ZERO; F32 perception works on generated flat-colour shapes, not on game screenshots; F27 sends prompt text only (never images), so GOKU still cannot look at a game picture by itself
 
 ## Improvement 16 — OZ-021: network audit (network.py) available as a GOKU map check
 - Date: 2026-11-30

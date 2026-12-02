@@ -1,6 +1,14 @@
-# Improve game 19 — improvements 1 to 23 (cumulative)
+# Improve game 19 — improvements 1 to 24 (cumulative)
 
 This file replaces "Improve game 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 24 — OZ-030: sign-in gate (game does not start until a free-host server says yes) + sign-in server
+- Date: 2026-12-03
+- Status: PARTIAL
+- Changed: src/online/OnlineGate.js,src/main.js,cloud/auth-server.mjs,public/online.config.json,tests/online_gate.mjs,ONLINE_ATTACH.md,.gitignore
+- Evidence: tests/online_gate.mjs 30/30 PASS on the sandbox (SIMULATED, local server): sign-up/sign-in, duplicate and wrong password refused, tampered and forged token refused, CORS only for the game address, password stored as scrypt hash, 429 after too many tries, sign-up can be closed; in the browser the game object, the 3D canvas and every /assets request are absent until sign-in, wrong password keeps it shut, valid session survives reload, forged saved token returns to the gate, server down = game does not start and says why; looked at the gate screenshot; default config is required:false so the normal game is unchanged
+- Commit/tag: -
+- Not verified: nothing was run on a real host (GitHub Pages, Render); free hosts sleep after idle so the first sign-in can take about a minute; the gate is in the page, so someone editing the JavaScript can skip it (world files are not yet served only to signed-in users); server-side rendering of the game is NOT possible on free servers (Colab FAQ forbids web serving/remote desktops on free runtimes; CPU-only test was about 1 fps)
 
 ## Improvement 23 — OZ-028: near trees get real leaf cards (ragged leafy crowns), bougainvillea with patchy blooms, weathered house walls
 - Date: 2026-12-02

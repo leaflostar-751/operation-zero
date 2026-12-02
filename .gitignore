@@ -6,3 +6,5 @@ reports/
 map_plan/v2/world_v2.pkl
 map_plan/v2/world_v2_*.pkl
 map_plan/v2/__pycache__/
+cloud/auth-data.json
+cloud/auth-data.json.tmp

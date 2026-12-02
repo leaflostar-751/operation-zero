@@ -9,6 +9,7 @@ import { GameLoop } from './core/GameLoop.js';
 import { World } from './world/World.js';
 import { CharacterController, CameraController, InteractionSystem, CombatSystem, ZombieSystem } from './characters/index.js';
 import { setCharacterDetail } from './characters/CharacterBuilder.js';
+import { passGate } from './online/OnlineGate.js';
 import { loadVehicleManifest } from './vehicles/VehicleImporter.js';
 import { VehicleSystem } from './vehicles/VehicleSystem.js';
 import { DebugOverlay } from './ui/DebugOverlay.js';
@@ -381,6 +382,6 @@ class OperationZeroApp {
 }
 
 // start now if the page already finished parsing (modules with top-level await run after DOMContentLoaded)
-const startApp = () => { window.__opzero = new OperationZeroApp(); if (new URLSearchParams(location.search).has('oz_debug')) installOzDebug(window.__opzero); }; // handy for debugging in the console
+const startApp = async () => { const gate = await passGate(); window.__ozOnline = gate; window.__opzero = new OperationZeroApp(); if (new URLSearchParams(location.search).has('oz_debug')) installOzDebug(window.__opzero); }; // handy for debugging in the console
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', startApp);
 else startApp();
