@@ -1,6 +1,14 @@
-# Improve game 19 — improvements 1 to 22 (cumulative)
+# Improve game 19 — improvements 1 to 23 (cumulative)
 
 This file replaces "Improve game 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 23 — OZ-028: near trees get real leaf cards (ragged leafy crowns), bougainvillea with patchy blooms, weathered house walls
+- Date: 2026-12-02
+- Status: PARTIAL
+- Changed: src/world/TreeKit.js,src/world/TreeSpecies.js,src/world/CityV2.js
+- Evidence: real game ?map=v2, same cameras before/after (house_close, road_avn, spawn): smooth green balls became clusters of cut-out leaves with sky showing through (leaf sprig texture painted at start, 128 px, no download), bougainvillea is now green with pink flower sprigs instead of one pink faceted blob; the sun shadow map cuts the cards out too (custom depth material); wall shader adds rain streaks, damp stains and base splash (subtle in the picture); avenue view 286,933 tris / 193 draw calls (budget 300k / 150), 0 page errors
+- Commit/tag: -
+- Not verified: only near trees (LOW 18 m, MEDIUM 30 m, HIGH 48 m) have cards, so a visible change in look happens at that distance; palms and the ashoka crown (lathe shape) have no cards; wall weathering is too faint to count as a real wall detail fix (still flat plaster, no window depth); real GPU cost of alpha-cut leaves (overdraw) unknown; default game trees are unchanged on purpose
 
 ## Improvement 22 — OZ-027: people cost far less to draw (hero 70k -> 23k triangles, far zombies 1 draw call, shadow pass 200k -> 110k)
 - Date: 2026-12-02

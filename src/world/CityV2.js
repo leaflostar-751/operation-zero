@@ -18,6 +18,25 @@ import { PropPools, roadProps, parkPlan, waterDisc, waterPolygon, waterRibbon, C
 const TILE = 250, CELLS = 4, CELL = TILE / CELLS;
 const FLOOR_H = 3.3;
 // view-distance table per quality tier (metres): house LOD0/LOD1/LOD2 reach (from the cell edge), tree near/far reach, road mesh reach, tile load/drop radius
+
+/** Greyscale sprig of leaves (alpha = leaf shape, red = shading with a darker midrib): the tint comes from the vertex colours. */
+function makeLeafTexture(aniso = 4) {
+  const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.clearRect(0, 0, N, N);
+  let sd = 13; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const leaf = (x, y, ang, len, wid, shade) => {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.fillStyle = `rgb(${shade | 0},${shade | 0},${shade | 0})`;
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wid, -len * 0.5, 0, -len); g.quadraticCurveTo(-wid, -len * 0.5, 0, 0); g.fill();
+    const m = (shade * 0.6) | 0; g.strokeStyle = `rgb(${m},${m},${m})`; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len * 0.9); g.stroke();
+    g.restore();
+  };
+  for (let ring = 0; ring < 2; ring++) for (let i = 0; i < (ring ? 12 : 9); i++) {
+    const a = (i / (ring ? 12 : 9)) * 6.283 + rnd() * 0.5 + ring, r = ring ? N * 0.17 : N * 0.05;
+    leaf(N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r, a + Math.PI / 2 + (rnd() - 0.5) * 0.4, N * (ring ? 0.3 : 0.36) * (0.8 + rnd() * 0.3), N * 0.085, 140 + rnd() * 100);
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
+
 const REACH = {
   LOW:    { l0: 22, l1: 85,  l2: 210, treeHi: 18, treeLo: 85,  road: 230, load: 330, drop: 520, lamp: 90,  car: 45 },
   MEDIUM: { l0: 32, l1: 140, l2: 330, treeHi: 30, treeLo: 125, road: 330, load: 430, drop: 640, lamp: 120, car: 60 },
@@ -134,11 +153,19 @@ export class CityV2 {
     this.houseMat.onBeforeCompile = (sh) => {
       sh.uniforms.uPlaster = { value: plaster };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPlaster; varying vec3 vWp; varying vec3 vWn;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D uPlaster; varying vec3 vWp; varying vec3 vWn;
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
   vec3 bw = pow(abs(normalize(vWn)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
   vec3 pl = texture2D(uPlaster, vWp.zy / 2.0).rgb * bw.x + texture2D(uPlaster, vWp.xz / 2.0).rgb * bw.y + texture2D(uPlaster, vWp.xy / 2.0).rgb * bw.z;
   float grain = clamp(1.0 + (dot(pl, vec3(0.2126, 0.7152, 0.0722)) / 0.696 - 1.0) * 3.0, 0.8, 1.14);
+  // weathering on walls only: rain streaks, big damp stains, dirt splashed up the base (roofs stay clean)
+  float wall = 1.0 - bw.y;
+  float st = vn(vec2((vWp.x + vWp.z) * 2.3, vWp.y * 0.18)), st2 = vn(vec2((vWp.x - vWp.z) * 0.45, vWp.y * 0.5));
+  float splash = 1.0 - 0.38 * smoothstep(1.2, 0.0, vWp.y);
+  grain *= mix(1.0, (0.84 + 0.22 * st) * (0.88 + 0.16 * st2) * splash, wall);
   diffuseColor.rgb *= grain;`);
     };
     await this._streamTiles(this.index.spawn.x, this.index.spawn.z, true);
@@ -322,10 +349,40 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 
   /* ------------------------------------------------------------ trees */
   _buildTreePool() {
-    const hi = makeSpeciesGeos(0), lo = makeSpeciesGeos(1);
+    const hi = makeSpeciesGeos(0, { cards: true }), lo = makeSpeciesGeos(1);
     this.treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+    // Leaves: near trees carry real leaf cards (small quads with a sprig texture, cut out in the shader) over a dark core, so the crown is made of
+    // leaves with sky showing between them instead of a smooth ball. Far trees keep the plain clumps. Bark and blossom stay solid.
+    const leafTex = makeLeafTexture(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
+    const leafCommon = `varying vec2 vLf; uniform sampler2D uLeaf;`;
+    this.treeMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uLeaf = { value: leafTex };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTw; varying vec2 vLf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLf = uv; vTw = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vTw; ${leafCommon}
+float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float leafN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  if (vLf.x > 1.5) {
+    vec4 lt = texture2D(uLeaf, vec2(vLf.x - 2.0, vLf.y));
+    if (lt.a < 0.45) discard;
+    diffuseColor.rgb *= 0.55 + 0.9 * lt.r;
+  } else {
+    float dV = length(vViewPosition);
+    if (vColor.g > vColor.r * 1.04 && dV < 60.0) diffuseColor.rgb *= 0.78 + 0.34 * leafN(vTw * 6.0);   // core between the cards: mottled, darker
+  }`);
+    };
+    // the sun's shadow map must cut the cards out too (otherwise every card casts a solid square)
+    this.treeDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    this.treeDepth.onBeforeCompile = (sh) => {
+      sh.uniforms.uLeaf = { value: leafTex };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLf = uv;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${leafCommon}`).replace('void main() {', 'void main() {\n  if (vLf.x > 1.5 && texture2D(uLeaf, vec2(vLf.x - 2.0, vLf.y)).a < 0.45) discard;');
+    };
     this.pool = this.species.map((sp) => {
-      const mk = (geo, cap, shadow) => { const m = new THREE.InstancedMesh(geo, this.treeMat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.name = 'trees_' + sp; this.group.add(m); return m; };
+      const mk = (geo, cap, shadow) => { const m = new THREE.InstancedMesh(geo, this.treeMat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; if (shadow && geo.attributes.uv) m.customDepthMaterial = this.treeDepth; m.name = 'trees_' + sp; this.group.add(m); return m; };
       const small = sp === 'hedge' || sp.startsWith('bougain');
       return { sp, hi: mk(hi[sp], 900, !small), lo: mk(lo[sp] || hi[sp], 2200, false) };
     });

@@ -16,7 +16,9 @@ export function collect() {
     parts,
     push(geo, m4, colorFn, smooth = false) {
       let g;
-      if (smooth) { // welded vertices -> smooth normals
+      if (geo.userData && geo.userData.leaf) { // leaf cards: uv (u >= 2 marks a card) and the hand-made normals are kept
+        g = geo.clone(); g.applyMatrix4(m4);
+      } else if (smooth) { // welded vertices -> smooth normals
         const w = geo.clone(); w.deleteAttribute('uv'); w.deleteAttribute('normal');
         g = mergeVertices(w, 1e-3); g.computeVertexNormals(); g = g.toNonIndexed();
         g.applyMatrix4(m4);
@@ -33,23 +35,25 @@ export function collect() {
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      g.deleteAttribute('uv');
+      if (!(geo.userData && geo.userData.leaf)) g.deleteAttribute('uv');
       parts.push(g);
     },
     build() {
-      const P = [], N = [], C = [];
+      const P = [], N = [], C = [], UV = []; let anyUv = false;
       for (const g of parts) {
-        const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
+        const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, uv = g.attributes.uv; if (uv) anyUv = true;
         for (let i = 0; i < p.count; i++) {
           P.push(p.getX(i), p.getY(i), p.getZ(i));
           N.push(n.getX(i), n.getY(i), n.getZ(i));
           C.push(c.getX(i), c.getY(i), c.getZ(i));
+          UV.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
         }
       }
       const out = new THREE.BufferGeometry();
       out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
       out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
       out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      if (anyUv) out.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
       return out;
     }
   };
@@ -106,4 +110,31 @@ export function tube(pts, radii, radial = 8) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setIndex(I);
   return g;
+}
+
+/**
+ * Leaf cards over an ellipsoid: n small quads lying roughly tangent to the surface (tilted a little at random), carrying
+ * uv.x in [2,3] so the tree shader knows to cut them out with the sprig texture. Normals are the card normals (soft, varied light).
+ */
+export function leafCards(seed, cx, cy, cz, rx, ry, rz, n, size) {
+  const P = [], N = [], UV = [], X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+  const d = new THREE.Vector3(), nm = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const u = hash3(seed, i, 1, 11) * 2 - 1, th = hash3(seed, i, 2, 11) * 6.2832, sq = Math.sqrt(1 - u * u), k = 0.93 + hash3(seed, i, 3, 11) * 0.2;
+    d.set(sq * Math.cos(th), u, sq * Math.sin(th));
+    c.set(cx + d.x * rx * k, cy + d.y * ry * k, cz + d.z * rz * k);
+    nm.set(d.x / rx + (hash3(seed, i, 5, 11) - 0.5) * 0.9 / rx, d.y / ry + (hash3(seed, i, 6, 11) - 0.3) * 0.9 / ry, d.z / rz + (hash3(seed, i, 7, 11) - 0.5) * 0.9 / rz).normalize();
+    t1.crossVectors(nm, Math.abs(nm.y) > 0.9 ? X : Y).normalize(); t2.crossVectors(nm, t1);
+    const roll = hash3(seed, i, 4, 11) * 6.2832, cr = Math.cos(roll), sr = Math.sin(roll), sz = size * (0.8 + hash3(seed, i, 8, 11) * 0.5);
+    const ax = t1.clone().multiplyScalar(cr).addScaledVector(t2, sr).multiplyScalar(sz), ay = t2.clone().multiplyScalar(cr).addScaledVector(t1, -sr).multiplyScalar(sz);
+    const q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]];
+    for (const tri of [[0, 1, 2], [0, 2, 3]]) for (const j of tri) {
+      const [qx, qy, qu, qv] = q[j];
+      P.push(c.x + ax.x * qx + ay.x * qy, c.y + ax.y * qx + ay.y * qy, c.z + ax.z * qx + ay.z * qy);
+      N.push(nm.x, nm.y, nm.z); UV.push(2 + qu, qv);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  g.userData.leaf = true; return g;
 }
