@@ -189,7 +189,7 @@ export class AssetLoader {
   applyCharacterPBRMaterials(rootObject) {
     rootObject.traverse((child) => {
       if (!child.isMesh) return;
-      child.castShadow = true;
+      child.castShadow = child.userData.shadowOk !== false; // procedural people mark tiny parts (eyes, lips) as not worth a shadow draw call
       child.receiveShadow = true;
       // Skinned bounds are computed from the bind pose; never cull the hero by them
       if (child.isSkinnedMesh) child.frustumCulled = false;

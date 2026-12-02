@@ -1,6 +1,22 @@
-# Improve game 19 — improvements 1 to 20 (cumulative)
+# Improve game 19 — improvements 1 to 22 (cumulative)
 
 This file replaces "Improve game 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 22 — OZ-027: people cost far less to draw (hero 70k -> 23k triangles, far zombies 1 draw call, shadow pass 200k -> 110k)
+- Date: 2026-12-02
+- Status: PARTIAL
+- Changed: src/characters/CharacterBuilder.js,src/characters/ZombieSystem.js,src/core/AssetLoader.js,src/main.js
+- Evidence: real game ?map=v2, SwiftShader (counts are valid, fps is not): shadow-pass audit (script sums every castShadow mesh inside the sun frustum, matched renderer.info exactly: 200,198 tris / 75 calls) showed 120k of the 200k were the hero + GOKU, houses only 54k; fixes: detail follows the quality tier (sphere/cylinder/rounded-box segments, finger boxes 588 -> 108 tris), tiny parts (eyes, lips, stubble) no longer cast shadows, zombies beyond 9 m (LOW) / 14 m (MEDIUM) / 22 m (HIGH) skip the shadow pass and swap to one vertex-coloured skinned mesh (about 5.2k tris, 1 draw call instead of 17-27); avenue view 439k tris / 211 calls -> 265k / 193; same view with 14 zombies in front of the camera 745 calls / 675k tris -> 366 calls / 447k; hero 70,482 -> 22,789 tris; default-game regression: smoke PASS 0 errors, A0 PASS (vehicles 11), GOKU partner PASS (kills 4, stuck 0), explorer 0 findings; looked at a close-up of the hero and a horde picture
+- Commit/tag: -
+- Not verified: real GPU fps; HIGH/ULTRA tier looks unchanged on purpose but was not rendered; far-LOD pop at the switch distance only looked at in one still picture; hero is still 17 draw calls (one per material) and GOKU 16; 366 calls with 14 zombies is still above the 150 target; the user's own character files (hero.glb) are not integrated yet
+
+## Improvement 21 — OZ-026: street life (lamp posts, parked cars, park paths/benches/fountains, pond + canal water) and the highway-looks-like-mud bug
+- Date: 2026-12-02
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,src/world/CityProps.js,src/world/OutBuilder.js,src/world/TreeSpecies.js,map_plan/v2/export_game.py,map_plan/v2/road_mesh.py,public/assets/world/v2
+- Evidence: real game ?map=v2: the highway asphalt looked tan because the one giant ground plane overdrew the roads (found by hiding the ground mesh); replaced by a camera-following 3200 m patch on a 100 m grid plus polygon offset, then looked at road_h1/road_avn/road_b1 from the same cameras before/after; lamp posts and instanced parked cars (solid) on arterials, park paths, benches, lamps, fountain, pond and canal water; roof tanks/mumty/solar and compound walls on mid-distance houses
+- Commit/tag: 4f53539
+- Not verified: parked cars and lamps exist on arterials only (the 4,419 minor lanes have none); canal has no collision/banks; real GPU look and fps
 
 ## Improvement 20 — OZ-025: CarKit vehicles are drivable in the real game (hatch, sedan, SUV, pickup, van, 70cc bike)
 - Date: 2026-12-01

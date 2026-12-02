@@ -8,6 +8,7 @@ import { Input } from './core/Input.js';
 import { GameLoop } from './core/GameLoop.js';
 import { World } from './world/World.js';
 import { CharacterController, CameraController, InteractionSystem, CombatSystem, ZombieSystem } from './characters/index.js';
+import { setCharacterDetail } from './characters/CharacterBuilder.js';
 import { loadVehicleManifest } from './vehicles/VehicleImporter.js';
 import { VehicleSystem } from './vehicles/VehicleSystem.js';
 import { DebugOverlay } from './ui/DebugOverlay.js';
@@ -35,6 +36,7 @@ class OperationZeroApp {
 
     this.activeTierName = detectDefaultQualityTier();
     this.activeTier = QUALITY_TIERS[this.activeTierName];
+    setCharacterDetail(this.activeTierName);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
@@ -183,6 +185,7 @@ class OperationZeroApp {
     if (!tier) return;
     this.activeTierName = tierName;
     this.activeTier = tier;
+    setCharacterDetail(tierName); // applies to people built from now on
 
     this.camera.far = Math.max(3200, tier.drawDistance);
     this.camera.updateProjectionMatrix();
