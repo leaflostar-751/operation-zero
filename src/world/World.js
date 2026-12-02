@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Scenery } from './Scenery.js';
 import { City } from './City.js';
+import { CityV2 } from './CityV2.js';
 import { assetUrl } from '../utils/assetUrl.js';
 
 const SUN_OFFSET = new THREE.Vector3(22, 32, 24); // sun position relative to the shadow focus point
@@ -64,8 +65,9 @@ export class World {
 
     this.hemiLight = new THREE.HemisphereLight(0xb8d0f0, 0x4a4f44, 0.42);
     this.scene.add(this.hemiLight);
-    this.scenery = new Scenery(this.scene, this.tierConfig);
-    this.scenery.build();
+    // ?map=v2 streams the generated Redwater map (map_plan/v2); default game keeps the original arena
+    this.v2 = new URLSearchParams(location.search).get('map') === 'v2';
+    if (!this.v2) { this.scenery = new Scenery(this.scene, this.tierConfig); this.scenery.build(); }
 
     // 3. PBR ground
     const maxAniso = this.renderer.getMaxAnisotropy();
@@ -92,6 +94,14 @@ export class World {
     groundMesh.visible = !!window.__OZ_SPAWN_PBR_PATCH;
     this.scene.add(groundMesh);
 
+    if (this.v2) {
+      this.physics.createFixedGroundBox(5600, 0.5, 2600);
+      this.city = new CityV2(this.scene, this.physics, this.tierConfig, this.renderer.instance);
+      await this.city.build();
+      this.scene.fog = new THREE.FogExp2(0xb9c6d2, 0.0016);
+      this.updateSun(new THREE.Vector3(0, 0, 0));
+      return;
+    }
     this.physics.createFixedGroundBox(1900, 0.5, 760);
 
     // Stage 0 PBR calibration grid, moved to the west side
@@ -307,6 +317,7 @@ export class World {
 
   /** Shooting range with pop-up style dummies (south of the spawn, z = +16). */
   registerCombat(combat) {
+    if (this.v2) return; // the shooting range belongs to the test arena
     const scene = this.scene;
     const physics = this.physics;
     const THREE_ = THREE;

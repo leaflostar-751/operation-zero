@@ -1,6 +1,54 @@
-# Improve game 17 — improvements 1 to 17 (cumulative)
+# Improve game 19 — improvements 1 to 23 (cumulative)
 
-This file replaces "Improve game 16". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 23 — OZ-028: near trees get real leaf cards (ragged leafy crowns), bougainvillea with patchy blooms, weathered house walls
+- Date: 2026-12-02
+- Status: PARTIAL
+- Changed: src/world/TreeKit.js,src/world/TreeSpecies.js,src/world/CityV2.js
+- Evidence: real game ?map=v2, same cameras before/after (house_close, road_avn, spawn): smooth green balls became clusters of cut-out leaves with sky showing through (leaf sprig texture painted at start, 128 px, no download), bougainvillea is now green with pink flower sprigs instead of one pink faceted blob; the sun shadow map cuts the cards out too (custom depth material); wall shader adds rain streaks, damp stains and base splash (subtle in the picture); avenue view 286,933 tris / 193 draw calls (budget 300k / 150), 0 page errors
+- Commit/tag: -
+- Not verified: only near trees (LOW 18 m, MEDIUM 30 m, HIGH 48 m) have cards, so a visible change in look happens at that distance; palms and the ashoka crown (lathe shape) have no cards; wall weathering is too faint to count as a real wall detail fix (still flat plaster, no window depth); real GPU cost of alpha-cut leaves (overdraw) unknown; default game trees are unchanged on purpose
+
+## Improvement 22 — OZ-027: people cost far less to draw (hero 70k -> 23k triangles, far zombies 1 draw call, shadow pass 200k -> 110k)
+- Date: 2026-12-02
+- Status: PARTIAL
+- Changed: src/characters/CharacterBuilder.js,src/characters/ZombieSystem.js,src/core/AssetLoader.js,src/main.js
+- Evidence: real game ?map=v2, SwiftShader (counts are valid, fps is not): shadow-pass audit (script sums every castShadow mesh inside the sun frustum, matched renderer.info exactly: 200,198 tris / 75 calls) showed 120k of the 200k were the hero + GOKU, houses only 54k; fixes: detail follows the quality tier (sphere/cylinder/rounded-box segments, finger boxes 588 -> 108 tris), tiny parts (eyes, lips, stubble) no longer cast shadows, zombies beyond 9 m (LOW) / 14 m (MEDIUM) / 22 m (HIGH) skip the shadow pass and swap to one vertex-coloured skinned mesh (about 5.2k tris, 1 draw call instead of 17-27); avenue view 439k tris / 211 calls -> 265k / 193; same view with 14 zombies in front of the camera 745 calls / 675k tris -> 366 calls / 447k; hero 70,482 -> 22,789 tris; default-game regression: smoke PASS 0 errors, A0 PASS (vehicles 11), GOKU partner PASS (kills 4, stuck 0), explorer 0 findings; looked at a close-up of the hero and a horde picture
+- Commit/tag: -
+- Not verified: real GPU fps; HIGH/ULTRA tier looks unchanged on purpose but was not rendered; far-LOD pop at the switch distance only looked at in one still picture; hero is still 17 draw calls (one per material) and GOKU 16; 366 calls with 14 zombies is still above the 150 target; the user's own character files (hero.glb) are not integrated yet
+
+## Improvement 21 — OZ-026: street life (lamp posts, parked cars, park paths/benches/fountains, pond + canal water) and the highway-looks-like-mud bug
+- Date: 2026-12-02
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,src/world/CityProps.js,src/world/OutBuilder.js,src/world/TreeSpecies.js,map_plan/v2/export_game.py,map_plan/v2/road_mesh.py,public/assets/world/v2
+- Evidence: real game ?map=v2: the highway asphalt looked tan because the one giant ground plane overdrew the roads (found by hiding the ground mesh); replaced by a camera-following 3200 m patch on a 100 m grid plus polygon offset, then looked at road_h1/road_avn/road_b1 from the same cameras before/after; lamp posts and instanced parked cars (solid) on arterials, park paths, benches, lamps, fountain, pond and canal water; roof tanks/mumty/solar and compound walls on mid-distance houses
+- Commit/tag: 4f53539
+- Not verified: parked cars and lamps exist on arterials only (the 4,419 minor lanes have none); canal has no collision/banks; real GPU look and fps
+
+## Improvement 20 — OZ-025: CarKit vehicles are drivable in the real game (hatch, sedan, SUV, pickup, van, 70cc bike)
+- Date: 2026-12-01
+- Status: PARTIAL
+- Changed: src/vehicles/CarKit.js,src/vehicles/CarRig.js,src/vehicles/VehicleModels.js,src/vehicles/VehicleSystem.js,src/main.js
+- Evidence: real game, SwiftShader: each type spawns with 4 (bike 2) separate spinning wheels, front wheels steer (Ackermann: inner 0.365 / outer 0.306 rad at steer 0.33), steering wheel turns, glass is transparent so seats/dashboard are visible from outside, brake/head lamps are separate emissive materials; hero entered, drove (sedan 9 m/s, bike 11.8 m/s) and exited with 0 page errors; found + fixed a white headliner that poked through the roof; default-game regression after adding 6 vehicles to the parking pad: smoke PASS, A0 PASS (vehicles 11), GOKU partner PASS, explorer 0 findings
+- Commit/tag: -
+- Not verified: real GPU look/fps (software GL); bike steering feel and crash exit; hero seat pose inside cars only checked from outside (driver is right-hand-drive seat); interiors are simple (seats, dash, console, headliner, steering wheel) - no door cards detail, mirrors, pedals mesh; truck, tractor and rickshaw are not drivable yet; GOKU explore showed stuck=2 (was 0) after the extra vehicles - still PASS, watch it
+
+## Improvement 19 — OZ-024: generated Redwater map streams into the game behind ?map=v2 (default game unchanged), roads 10x lighter
+- Date: 2026-12-01
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,src/world/World.js,src/ui/Minimap.js,src/world/HouseKit.js,src/world/TreeSpecies.js,map_plan/v2/export_game.py,map_plan/v2/ground_splat.py,map_plan/v2/road_mesh.py,tools/oz-materials/gen_materials.py,public/assets/world/v2,public/assets/materials
+- Evidence: ?map=v2 boots in about 9 s in the real game and streams 24 tiles (avenue, houses with 3 LODs, per-species instanced trees, painted ground splat, per-tile colliders); road tiles simplified (cross-sections on straight lines dropped, < 3 cm error): road data 15.0 MB -> 1.9 MB, whole map data 5.9 MB, avenue view 434k tris / 214 draw calls (was 467-672k tris); same-camera pictures road_avn/roadtop_avn/road_h1 compared before/after
+- Commit/tag: -
+- Not verified: Android budget not met yet (still above 300k tris / 150 calls in town views, software GL has no real fps); walls are flat plaster (no windows depth), canal/water, field furrows, plot walls and landmarks are not in v2; bougainvillea and palm shapes still weak; v2 hero/zombies/cars use the old fallbacks; owner has not approved switching the default map
+
+## Improvement 18 — OZ-023 road kit + materials library (not yet in the game)
+- Date: 2026-12-01
+- Status: PARTIAL
+- Changed: map_plan/v2/road_mesh.py,tools/oz-materials/gen_materials.py,src/world/Materials.js,tools/oz-catalogue/glb.js,qa/BASELINE_2026-11-30.md
+- Evidence: Road mesh (crowned asphalt/pale concrete, kerbs opened at side-street mouths, grass median, paving footpath, gravel verge, marking ribbons, manholes, repair decals) built for the Crestview test box (23.9k tris, 2.8 MB glb) and rendered top-down + ground level with the PBR materials; baseline QA of the real game recorded in qa/BASELINE_2026-11-30.md
+- Commit/tag: -
+- Not verified: Roads are not yet loaded by the game; no GPU timing; junction patches/dropped kerbs are plain strips; paving colour too saturated
 
 ## Improvement 17 — OZ-022: original house kit (11 types), 17 regional tree species, 9 traffic vehicles + catalogue sheet viewer (assets only, not placed in the map yet)
 - Date: 2026-11-30

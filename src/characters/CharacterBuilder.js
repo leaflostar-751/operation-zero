@@ -262,9 +262,25 @@ function makeMaterials(outfit, tone, zombie) {
 }
 
 // ------------------------------------------------------------------ geometry helpers
-const sphereG = new THREE.SphereGeometry(1, 24, 18);   // big forms (head, torso, thighs): full detail
-const sphereM = new THREE.SphereGeometry(1, 16, 12);   // medium forms (arms, calves, shoulders)
-const sphereS = new THREE.SphereGeometry(1, 10, 8);    // tiny forms (fingers, eyes, nose bits): a few pixels on screen
+/** Mesh detail follows the quality tier (phones render a 70k-triangle hero twice per frame: body + shadow). 1 = full. */
+let DETAIL = 1;
+let SHADOW_R = 24;
+/** characters further than this from the hero skip the shadow pass (see api.setShadow) */
+export const characterShadowRange = () => SHADOW_R;
+const S = (n, min = 6) => Math.max(min, Math.round(n * DETAIL));
+let sphereG, sphereM, sphereS;
+function buildSpheres() {
+  sphereG = new THREE.SphereGeometry(1, S(24, 12), S(18, 8));   // big forms (head, torso, thighs)
+  sphereM = new THREE.SphereGeometry(1, S(16, 8), S(12, 6));    // medium forms (arms, calves, shoulders)
+  sphereS = new THREE.SphereGeometry(1, S(10, 6), S(8, 4));     // tiny forms (fingers, eyes, nose bits): a few pixels on screen
+}
+buildSpheres();
+/** Call once before the first person is built. LOW/MEDIUM phones get lighter people; HIGH/ULTRA keep full detail. */
+export function setCharacterDetail(tierName) {
+  DETAIL = tierName === 'LOW' ? 0.6 : tierName === 'MEDIUM' ? 0.8 : 1;
+  SHADOW_R = tierName === 'LOW' ? 9 : tierName === 'MEDIUM' ? 14 : 22;
+  buildSpheres();
+}
 /** Detail follows the on-screen size of the part: same silhouette, far fewer triangles (a 3 cm finger does not need 816 triangles). */
 const sphereFor = (rx, ry, rz) => {
   const r = Math.max(rx, ry, rz);
@@ -278,13 +294,15 @@ function ell(parent, mat, rx, ry, rz, x = 0, y = 0, z = 0) {
   return mesh;
 }
 function tube(parent, mat, rTop, rBot, len, x = 0, y = 0, z = 0, seg = 18) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, seg, 1), mat);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, S(seg, 8), 1), mat);
   mesh.position.set(x, y - len / 2, z);
   parent.add(mesh);
   return mesh;
 }
+/** a 1.7 cm finger does not need the 588 triangles of a 3-segment rounded box: segments follow the part's size */
+const rboxSegs = (m) => (DETAIL < 1 ? (m < 0.1 ? 1 : 2) : m < 0.05 ? 1 : m < 0.1 ? 2 : 3);
 function rbox(parent, mat, w, h, d, x = 0, y = 0, z = 0, r = 0.008) {
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), mat);
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, rboxSegs(Math.max(w, h, d)), Math.min(r, w / 2.1, h / 2.1, d / 2.1)), mat);
   mesh.position.set(x, y, z);
   parent.add(mesh);
   return mesh;
@@ -371,7 +389,7 @@ function buildAnatomy(B, M, female, zombie, parts) {
   parts.jaw = jaw;
 
   // nose, ears, brows
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.045, 12), M.skin);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.045, S(12, 6)), M.skin);
   nose.rotation.x = Math.PI / 2 + 0.35;
   nose.position.set(0, 0.075, 0.107);
   head.add(nose);
@@ -492,7 +510,7 @@ function addOperator(B, M, parts) {
     buildHand(B[s + 'Hand'], M, s === 'Left' ? 1 : -1, M.glove);
   }
   // helmet + goggles + chin strap
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), M.helmet);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(1, S(28, 12), S(16, 8), 0, Math.PI * 2, 0, Math.PI * 0.56), M.helmet);
   helm.scale.set(0.118, 0.125, 0.13);
   helm.position.set(0, 0.115, -0.012);
   B.Head.add(helm);
@@ -532,7 +550,7 @@ function addExecutive(B, M, parts) {
   }
   // watch (left wrist)
   tube(B.LeftForeArm, M.gold, 0.037, 0.037, 0.02, 0, -0.235, 0, 18);
-  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20), M.black);
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, S(20, 8)), M.black);
   dial.position.set(0, -0.245, 0.034);
   dial.rotation.x = Math.PI / 2;
   B.LeftForeArm.add(dial);
@@ -550,7 +568,7 @@ function addSurvivor(B, M, parts) {
   torsoCloth(B, M.shirt, { bulk: 1.08 });
   sleeves(B, M.shirt, { rTop: 0.058, rMid: 0.05, rLow: 0.045 });
   tube(B.Hips, M.shirt, 0.15, 0.16, 0.12, 0, 0.03, 0, 22).scale.z = 0.78;
-  const hood = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.04, 12, 24), M.shirt);
+  const hood = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.04, S(12, 6), S(24, 10)), M.shirt);
   hood.rotation.x = Math.PI / 2 + 0.3;
   hood.position.set(0, 0.0, -0.02);
   B.Neck.add(hood);
@@ -593,7 +611,7 @@ function addRacer(B, M, parts) {
 
 // ------------------------------------------------------------------ hair / face extras
 function hairShort(head, mat, front = 0.05, messy = false) {
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), mat);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, S(26, 12), S(16, 8), 0, Math.PI * 2, 0, Math.PI * 0.5), mat);
   cap.scale.set(0.099, 0.108, 0.108);
   cap.position.set(0, 0.105, -0.012);
   cap.rotation.x = -0.1;
@@ -603,7 +621,7 @@ function hairShort(head, mat, front = 0.05, messy = false) {
   void front;
 }
 function hairSlick(head, mat) {
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), mat);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, S(26, 12), S(16, 8), 0, Math.PI * 2, 0, Math.PI * 0.5), mat);
   cap.scale.set(0.097, 0.115, 0.112);
   cap.position.set(0, 0.108, -0.01);
   cap.rotation.x = -0.25;
@@ -611,7 +629,7 @@ function hairSlick(head, mat) {
   ell(head, mat, 0.095, 0.075, 0.07, 0, 0.11, -0.07);
 }
 function hairPonytail(head, mat) {
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, S(26, 12), S(16, 8), 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
   cap.scale.set(0.1, 0.112, 0.112);
   cap.position.set(0, 0.105, -0.012);
   head.add(cap);
@@ -624,7 +642,7 @@ function hairPonytail(head, mat) {
   tube(tail, mat, 0.026, 0.008, 0.28, 0, 0, 0, 12);
 }
 function beanie(head, mat) {
-  const b = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(1, S(28, 12), S(16, 8), 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
   b.scale.set(0.108, 0.115, 0.116);
   b.position.set(0, 0.112, -0.012);
   head.add(b);
@@ -716,7 +734,9 @@ function optimiseHumanoid(group, bones, jaw) {
     for (const g of geos) g.dispose();
     if (!merged) continue;
     const mesh = new THREE.SkinnedMesh(merged, mat);
-    mesh.castShadow = true;
+    // eyes, lips, visor, stubble: a few hundred triangles that never change the shape of a shadow (one draw call each in the shadow pass)
+    mesh.userData.shadowOk = merged.attributes.position.count / 3 >= 1000;
+    mesh.castShadow = mesh.userData.shadowOk;
     mesh.receiveShadow = true;
     // limbs leave the rest-pose bounds when the person moves: use a fixed generous sphere (a crawling zombie is < 2 m long)
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.7);
@@ -730,6 +750,65 @@ function optimiseHumanoid(group, bones, jaw) {
     if (o !== jaw && o.isGroup && o !== group && !o.children.length) o.parent.remove(o);
   };
   prune(group);
+}
+
+// ------------------------------------------------------------------ far LOD
+let FAR_MAT = null;
+/** mean colour of a material (texture average x tint), linear: textured cloth becomes one flat vertex colour at a distance */
+function avgColor(mat) {
+  const c = new THREE.Color(1, 1, 1);
+  if (mat.color) c.copy(mat.color);
+  const img = mat.map && mat.map.image;
+  if (img && typeof document !== 'undefined' && (img.getContext || img.tagName === 'CANVAS' || img.tagName === 'IMG')) {
+    try {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 4;
+      const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, 4, 4);
+      const d = cx.getImageData(0, 0, 4, 4).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < 64; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      c.multiply(new THREE.Color().setRGB(r / 16 / 255, g / 16 / 255, b / 16 / 255, THREE.SRGBColorSpace));
+    } catch (e) { /* tainted or unreadable canvas: keep the tint only */ }
+  }
+  return c;
+}
+/**
+ * One draw call instead of ~17: every skinned part is vertex-clustered on a 4 cm grid (per bone and per material, so nothing
+ * tears when limbs move), coloured with its material's mean colour, and merged into a single SkinnedMesh on the SAME skeleton.
+ * Built lazily the first time a person is seen from far away; zombies are static in look so the colours stay valid.
+ */
+function buildFarMesh(skinned, cell = 0.04) {
+  const clusters = new Map(), list = [], index = [], seen = new Set();
+  skinned.forEach((sm, mi) => {
+    const g = sm.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, col = avgColor(sm.material);
+    const ids = new Int32Array(P.count);
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), b = SI.getX(i);
+      const key = mi + '|' + b + '|' + Math.round(x / cell) + '|' + Math.round(y / cell) + '|' + Math.round(z / cell);
+      let k = clusters.get(key);
+      if (!k) { k = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, n: 0, b, col }; clusters.set(key, k); k.id = list.length; list.push(k); }
+      k.x += x; k.y += y; k.z += z; k.nx += N.getX(i); k.ny += N.getY(i); k.nz += N.getZ(i); k.n++; ids[i] = k.id;
+    }
+    for (let t = 0; t + 2 < P.count; t += 3) {
+      const a = ids[t], b = ids[t + 1], c = ids[t + 2]; if (a === b || b === c || a === c) continue;
+      const lo = Math.min(a, b, c), hi = Math.max(a, b, c), sk = lo + '_' + (a + b + c - lo - hi) + '_' + hi; // same triangle from another part: drop it
+      if (seen.has(sk)) continue; seen.add(sk); index.push(a, b, c);
+    }
+  });
+  const n = list.length, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), colr = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  list.forEach((k, i) => {
+    pos[i * 3] = k.x / k.n; pos[i * 3 + 1] = k.y / k.n; pos[i * 3 + 2] = k.z / k.n;
+    const l = Math.hypot(k.nx, k.ny, k.nz) || 1; nor[i * 3] = k.nx / l; nor[i * 3 + 1] = k.ny / l; nor[i * 3 + 2] = k.nz / l;
+    colr[i * 3] = k.col.r; colr[i * 3 + 1] = k.col.g; colr[i * 3 + 2] = k.col.b; si[i * 4] = k.b; sw[i * 4] = 1;
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colr, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); geo.setIndex(index);
+  if (!FAR_MAT) FAR_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+  const mesh = new THREE.SkinnedMesh(geo, FAR_MAT);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.7);
+  mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.far = true;
+  mesh.bind(skinned[0].skeleton, skinned[0].bindMatrix);
+  return mesh;
 }
 
 // ------------------------------------------------------------------ public
@@ -804,6 +883,25 @@ export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, s
     }
   });
   optimiseHumanoid(group, B, parts.jaw);
+  /** distance gate for the shadow pass: a person far from the camera casts a smear a few texels wide, so skip all its draw calls */
+  api.setShadow = (on) => {
+    if (api._shadow === on) return;
+    api._shadow = on;
+    group.traverse((o) => { if (o.isSkinnedMesh) o.castShadow = on && o.userData.shadowOk; });
+  };
+  /** near = full detail + shadow; far = one vertex-coloured mesh, no shadow (only for people whose look never changes) */
+  api.setNear = (near) => {
+    api.setShadow(near);
+    if (api._near === near) return;
+    api._near = near;
+    if (!near && !api._lod) {
+      const sk = []; group.traverse((o) => { if (o.isSkinnedMesh && !o.userData.far) sk.push(o); });
+      if (!sk.length) return;
+      api._lod = buildFarMesh(sk); api._hi = sk; api._jaw = []; group.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) api._jaw.push(o); });
+      group.add(api._lod);
+    }
+    if (api._lod) { for (const o of api._hi) o.visible = near; for (const o of api._jaw) o.visible = near; api._lod.visible = !near; }
+  };
   if (zombie) api.setInfection(1);
   return api;
 }

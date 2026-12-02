@@ -48,6 +48,19 @@ async function collectItems() {
   } else if (SET === 'houses') {
     const mod = await import('../../src/world/HouseKit.js');
     for (const it of mod.catalogue(LOD)) if (!only || only.includes(it.id)) items.push({ name: it.name + '  [' + it.id + ']', sub: it.sub, group: it.group, size: it.size });
+  } else if (SET === 'materials') {
+    const { loadMaterialLibrary } = await import('../../src/world/Materials.js');
+    const lib = await loadMaterialLibrary(Q.get('tex') || '/__tex/');
+    for (const name of lib.names) {
+      if (only && !only.includes(name)) continue;
+      const info = lib.manifest[name], g = new THREE.Group();
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 5), lib.get(name, info.tint ? { tint: 0xd9c19a } : {}));
+      const mt = lib.get(name, info.tint ? { tint: 0xd9c19a } : {}); const rep = 5 / info.tile; for (const t of [mt.map, mt.normalMap, mt.aoMap]) t.repeat.set(rep, rep);
+      slab.position.y = 0.15; slab.castShadow = true; slab.receiveShadow = true;
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 32), lib.get(name, info.tint ? { tint: 0xd9c19a } : {})); ball.position.set(0, 1.4, 0); ball.castShadow = true;
+      g.add(slab, ball);
+      items.push({ name: name, sub: info.note + '  tile ' + info.tile + ' m', group: g, size: 5 });
+    }
   } else if (SET === 'cars') {
     const mod = await import('../../src/vehicles/CarKit.js');
     for (const it of mod.catalogue(LOD)) if (!only || only.includes(it.id)) items.push({ name: it.name + '  [' + it.id + ']', sub: it.sub, group: it.group, size: it.size });

@@ -1,6 +1,6 @@
 import { MAP_BOUNDS } from '../world/CityData.js';
 import * as THREE from 'three';
-import { buildHumanoid } from './CharacterBuilder.js';
+import { buildHumanoid, characterShadowRange } from './CharacterBuilder.js';
 
 const TAU = Math.PI * 2;
 const _e = new THREE.Euler();
@@ -53,6 +53,7 @@ class Zombie {
     this.jawOpen = 0.3;
 
     this.human = fromCivilian || buildHumanoid({ outfit, seed, zombie: true });
+    this._lodOk = !fromCivilian; // a converting civilian still changes colour, so it keeps the full model
     this.bones = this.human.bones;
     this.root = new THREE.Group();
     this.root.add(this.human.group);
@@ -226,6 +227,8 @@ class Zombie {
     const t = this.t;
     this.root.position.copy(this.pos);
     this.root.rotation.set(0, this.yaw, 0);
+    // shadow pass only for people near the hero (each person = ~10 draw calls in the shadow pass)
+    { const h = this.sys.hero.position, R = characterShadowRange(), d = Math.hypot(h.x - this.pos.x, h.z - this.pos.z); const near = this.state !== 'dead' && d < (this.human._shadow ? R + 2 : R); if (this._lodOk) this.human.setNear(near); else this.human.setShadow(near); }
 
     if (this.state === 'dead') return this.poseDead(dt);
 

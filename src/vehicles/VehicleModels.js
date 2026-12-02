@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RIG_INFO, buildRigVehicle } from './CarRig.js';
 import { hasImportedVehicle, adaptImported } from './VehicleImporter.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -20,6 +21,7 @@ export const VEHICLE_INFO = {
   vortex: { name: 'Vortex R', kind: 'car', blurb: 'Wedge hypercar' },
   'sprint-r': { name: 'Sprint-R', kind: 'bike', blurb: 'Full-fairing superbike' }
 };
+Object.assign(VEHICLE_INFO, RIG_INFO);   // CarKit vehicles (hatch, sedan, suv, pickup, van, bike70) are drivable too
 export const VEHICLE_TYPES = Object.keys(VEHICLE_INFO);
 
 export const PAINT = {
@@ -1203,7 +1205,9 @@ export function buildVehicle(type, opts = {}) {
   if (!VEHICLE_INFO[type]) throw new Error(`Unknown vehicle type: ${type}`);
   let color = opts.color ?? DEFAULT_COLOR[type];
   if (typeof color === 'string') color = PAINT[color] ?? color;
-  const out = hasImportedVehicle(type)
+  const out = RIG_INFO[type]
+    ? buildRigVehicle(type, opts.color !== undefined ? color : undefined)
+    : hasImportedVehicle(type)
     ? adaptImported(type, opts.color !== undefined ? color : undefined)
     : type === 'sprint-r' ? buildBike(color) : buildCar(type, color);
   out.type = type;

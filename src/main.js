@@ -8,6 +8,7 @@ import { Input } from './core/Input.js';
 import { GameLoop } from './core/GameLoop.js';
 import { World } from './world/World.js';
 import { CharacterController, CameraController, InteractionSystem, CombatSystem, ZombieSystem } from './characters/index.js';
+import { setCharacterDetail } from './characters/CharacterBuilder.js';
 import { loadVehicleManifest } from './vehicles/VehicleImporter.js';
 import { VehicleSystem } from './vehicles/VehicleSystem.js';
 import { DebugOverlay } from './ui/DebugOverlay.js';
@@ -35,6 +36,7 @@ class OperationZeroApp {
 
     this.activeTierName = detectDefaultQualityTier();
     this.activeTier = QUALITY_TIERS[this.activeTierName];
+    setCharacterDetail(this.activeTierName);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
@@ -125,6 +127,13 @@ class OperationZeroApp {
     this.vehicles.spawn('ranger', 18, 16, HALF_PI);
     this.vehicles.spawn('vortex', 18, 22, HALF_PI);
     this.vehicles.spawn('sprint-r', 24, 7, HALF_PI);
+    // second row: everyday traffic vehicles built from the CarKit (right-hand drive, wheels spin/steer, glass + interior)
+    this.vehicles.spawn('hatch', 31, 4, HALF_PI);
+    this.vehicles.spawn('sedan', 31, 10, HALF_PI);
+    this.vehicles.spawn('suv', 31, 16, HALF_PI);
+    this.vehicles.spawn('pickup', 31, 22, HALF_PI);
+    this.vehicles.spawn('van', 31, 28, HALF_PI);
+    this.vehicles.spawn('bike70', 36, 7, HALF_PI);
 
     this.interactionSystem.hero = this.hero;
     this.interactionSystem.onPickUp = () => this.hero.playPickup();
@@ -176,6 +185,7 @@ class OperationZeroApp {
     if (!tier) return;
     this.activeTierName = tierName;
     this.activeTier = tier;
+    setCharacterDetail(tierName); // applies to people built from now on
 
     this.camera.far = Math.max(3200, tier.drawDistance);
     this.camera.updateProjectionMatrix();
