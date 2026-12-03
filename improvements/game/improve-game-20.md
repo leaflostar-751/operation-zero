@@ -1,6 +1,15 @@
-# Improve game 19 — improvements 1 to 24 (cumulative)
+# Improve game 20 — improvements 1 to 25 (cumulative)
 
-This file replaces "Improve game 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 19". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 25 — OZ-031: draw-call budget (rifle 27 -> 4 meshes, zombie 26 -> 8 meshes on LOW/MEDIUM)
+- Date: 2026-12-03
+- Status: PARTIAL
+- Changed: src/characters/WeaponModel.js,src/characters/CharacterBuilder.js
+- Evidence: same camera on the avenue, headless harness (SIMULATED, software GL): draw calls 193 -> 146 (target <= 150), triangles 286,933 -> 268,625, without shadow pass 136 -> 113. Rifle 30 meshes / 13,678 tris -> 7 / 4,526 (4 draws + muzzle flash). One near zombie 26 -> 8 visible meshes, same 18,994 triangles; A/B screenshot checked (gloves, hands, eyes unchanged after a draw-order fix). smoke, goku_partner (12 hits, 4 kills, stuck 0), a0_debug (11 vehicles), zombie_pressure (real Rapier), no_religious_runtime all PASS on this branch.
+- Commit/tag: 9e07f9a
+- Horde (14 zombies in front of the hero, 6-24 m): 366 -> 217 draw calls, 468,879 -> 458,323 triangles. Still above the 150-call / 300k-triangle mobile budget: the shadow pass alone is about 175k triangles there.
+- Not verified: real GPU frame rate; HIGH tier zombies are untouched on purpose; shades/eyes lose their gloss on LOW/MEDIUM zombies (baked into a plain material).
 
 ## Improvement 24 — OZ-030: sign-in gate (game does not start until a free-host server says yes) + sign-in server
 - Date: 2026-12-03
