@@ -687,7 +687,47 @@ function applyZombie(B, M, parts, outfit, seed) {
  * Same look and same animation as before (bones move exactly as they did), but ~60 meshes per person become ~10 (one draw call per material,
  * in the main pass AND in the shadow pass). The animated jaw stays a separate plain mesh.
  */
-function optimiseHumanoid(group, bones, jaw) {
+// Draw-call budget for crowds. On the LOW / MEDIUM tiers a zombie's parts that have no texture (hair, gloves, tank top, blood,
+// eyes, lips, boots' soles ...) are baked into ONE vertex-coloured mesh instead of one draw call per material (26 -> ~8 per person).
+let PLAIN_MAT = null;
+const plainMat = () => (PLAIN_MAT ||= new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.05 }));
+const isPlain = (m) => !!m && m.isMeshStandardMaterial && !m.map && !m.normalMap && !m.alphaMap && !m.transparent && m.opacity >= 1 && m.side === THREE.FrontSide && (!m.emissive || m.emissive.getHex() === 0);
+const withColor = (geo, c) => {
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+};
+/** the jaw moves (bone-less children of a pivot), so its pieces cannot join the skinned meshes: merge them per material in jaw space instead */
+function bakeJawParts(jaw) {
+  if (!jaw) return;
+  jaw.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(jaw.matrixWorld).invert(), m4 = new THREE.Matrix4();
+  const PLAIN = {}, buckets = new Map(), meshes = [];
+  jaw.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  for (const mesh of meshes) {
+    let geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+    geo.applyMatrix4(m4.multiplyMatrices(inv, mesh.matrixWorld));
+    const plain = isPlain(mesh.material);
+    if (plain) withColor(geo, mesh.material.color);
+    const key = plain ? PLAIN : mesh.material;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(geo);
+    mesh.parent.remove(mesh);
+  }
+  for (const [key, geos] of buckets) {
+    const merged = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    if (!merged) continue;
+    const m = new THREE.Mesh(merged, key === PLAIN ? plainMat() : key);
+    if (key === PLAIN) m.renderOrder = 1; // details (gloves, blood, lips) sit on top of the textured skin: draw them after it
+    m.castShadow = false; m.receiveShadow = true;
+    jaw.add(m);
+  }
+}
+
+function optimiseHumanoid(group, bones, jaw, bake = false) {
   group.updateMatrixWorld(true);
   const boneList = Object.values(bones);
   const owner = (o) => {
@@ -699,6 +739,7 @@ function optimiseHumanoid(group, bones, jaw) {
     }
     return null;
   };
+  const PLAIN_KEY = {};
   const byMat = new Map(); // material -> geometries (already carrying skinIndex/skinWeight)
   const meshes = [];
   group.traverse((o) => {
@@ -724,8 +765,10 @@ function optimiseHumanoid(group, bones, jaw) {
     for (let i = 0; i < n; i++) { si[i * 4] = bi; sw[i * 4] = 1; }
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
-    if (!byMat.has(mesh.material)) byMat.set(mesh.material, []);
-    byMat.get(mesh.material).push(geo);
+    let key = mesh.material;
+    if (bake && isPlain(key)) { withColor(geo, key.color); key = PLAIN_KEY; }
+    if (!byMat.has(key)) byMat.set(key, []);
+    byMat.get(key).push(geo);
     mesh.parent.remove(mesh);
   }
   const skeleton = new THREE.Skeleton(boneList); // inverses from the current (rest) pose
@@ -733,7 +776,9 @@ function optimiseHumanoid(group, bones, jaw) {
     const merged = mergeGeometries(geos, false);
     for (const g of geos) g.dispose();
     if (!merged) continue;
-    const mesh = new THREE.SkinnedMesh(merged, mat);
+    const mesh = new THREE.SkinnedMesh(merged, mat === PLAIN_KEY ? plainMat() : mat);
+    // coincident surfaces (glove over hand, stripe over jacket) used to be decided by material creation order; the baked details must always win
+    if (mat === PLAIN_KEY) mesh.renderOrder = 1;
     // eyes, lips, visor, stubble: a few hundred triangles that never change the shape of a shadow (one draw call each in the shadow pass)
     mesh.userData.shadowOk = merged.attributes.position.count / 3 >= 1000;
     mesh.castShadow = mesh.userData.shadowOk;
@@ -744,6 +789,7 @@ function optimiseHumanoid(group, bones, jaw) {
     group.add(mesh);
     mesh.bind(skeleton, group.matrixWorld);
   }
+  if (bake) bakeJawParts(jaw);
   // drop now-empty helper groups (hand fingers, eyes, ponytail pivots), never the jaw
   const prune = (o) => {
     for (const c of o.children.slice()) prune(c);
@@ -778,13 +824,14 @@ function avgColor(mat) {
 function buildFarMesh(skinned, cell = 0.04) {
   const clusters = new Map(), list = [], index = [], seen = new Set();
   skinned.forEach((sm, mi) => {
-    const g = sm.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, col = avgColor(sm.material);
+    const g = sm.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, col = avgColor(sm.material), VC = sm.material.vertexColors ? g.attributes.color : null;
     const ids = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i), b = SI.getX(i);
-      const key = mi + '|' + b + '|' + Math.round(x / cell) + '|' + Math.round(y / cell) + '|' + Math.round(z / cell);
+      const vc = VC ? new THREE.Color(VC.getX(i), VC.getY(i), VC.getZ(i)) : col; // baked parts carry their colour per vertex
+      const key = mi + '|' + b + '|' + Math.round(x / cell) + '|' + Math.round(y / cell) + '|' + Math.round(z / cell) + (VC ? '|' + vc.getHex() : '');
       let k = clusters.get(key);
-      if (!k) { k = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, n: 0, b, col }; clusters.set(key, k); k.id = list.length; list.push(k); }
+      if (!k) { k = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, n: 0, b, col: vc }; clusters.set(key, k); k.id = list.length; list.push(k); }
       k.x += x; k.y += y; k.z += z; k.nx += N.getX(i); k.ny += N.getY(i); k.nz += N.getZ(i); k.n++; ids[i] = k.id;
     }
     for (let t = 0; t + 2 < P.count; t += 3) {
@@ -882,7 +929,8 @@ export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, s
       o.receiveShadow = true;
     }
   });
-  optimiseHumanoid(group, B, parts.jaw);
+  if (zombie) api.setInfection(1); // eye / lip colours are read once when parts are baked, so the turned look must be set first
+  optimiseHumanoid(group, B, parts.jaw, zombie && DETAIL < 1);
   /** distance gate for the shadow pass: a person far from the camera casts a smear a few texels wide, so skip all its draw calls */
   api.setShadow = (on) => {
     if (api._shadow === on) return;
