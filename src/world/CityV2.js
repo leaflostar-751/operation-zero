@@ -202,9 +202,10 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   // 15 cm grain, with warm dry patches and cool lush ones. The fine layers fade out with distance so they never shimmer.
   float fd = 1.0 - smoothstep(18.0, 70.0, distance(vWp, cameraPosition));
   float pa = vn(wp * 0.33) * 0.55 + vn(wp * 1.25 + 7.3) * 0.30 + (vn(wp * 6.1 + 3.1) * 0.6 + vn(wp * 13.0) * 0.4) * 0.15 * fd;
-  vec3 lush = vec3(0.78, 0.97, 0.80), dry = vec3(1.16, 1.04, 0.74);
+  vec3 lush = vec3(0.80, 0.96, 0.80), dry = vec3(1.10, 1.02, 0.82);
   vec3 vary = mix(lush, dry, smoothstep(0.34, 0.70, pa));
-  diffuseColor.rgb *= mix(vec3(0.93 + 0.14 * pa), vary * (0.82 + 0.34 * pa), gr);`);
+  diffuseColor.rgb *= mix(vec3(0.93 + 0.14 * pa), vary * (0.82 + 0.34 * pa), gr);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 0.62) * vec3(1.04, 1.0, 0.88), gr);   // dusty lawn, not neon`);
     };
     // A single 14 km plane has huge triangles: their float32 depth interpolation error is centimetres, so the ground leaked over roads
     // (4 cm apart) at low camera angles. Use a 100 m grid patch that follows the camera instead (shader works in world coordinates).
@@ -217,7 +218,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   _buildMaterials() {
     const L = (n, o = {}) => this.lib.get(n, o);
     this.roadMat = {
-      asphalt_new: L('asphalt_new'), asphalt_worn: L('asphalt_worn'), concrete_pale: L('concrete_pale'), gravel: L('gravel'), paving: L('paving', { tint: 0xc9b4a2 }), dirt: L('dirt'), grass: L('grass'),
+      asphalt_new: L('asphalt_new'), asphalt_worn: L('asphalt_worn'), concrete_pale: L('concrete_pale', { tint: 0xc6c4be }), gravel: L('gravel'), paving: L('paving', { tint: 0xc9b4a2 }), dirt: L('dirt'), grass: L('grass'),
       paint_white: new THREE.MeshStandardMaterial({ color: 0xcdcdc6, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       paint_yellow: new THREE.MeshStandardMaterial({ color: 0xc79a1c, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       paint_metal: new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.5, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }),

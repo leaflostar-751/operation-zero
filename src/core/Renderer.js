@@ -3,14 +3,16 @@ import * as THREE from 'three';
 /**
  * OZ-032: the LOW tier (phones and 4 GB laptops, i.e. the main target) renders straight to the canvas with no post-processing, so it
  * never got the colour grade and looked washed out (GOKU audit: contrast 34-44 at 7 of 8 markers). Three.js lets the tone-mapping
- * step itself be replaced, so the grade (ACES + contrast + saturation + split tone) runs inside the normal material shaders: zero extra
+ * step itself be replaced, so the grade (ACES + a gentle S-curve in gamma space + saturation + split tone; unlike a linear contrast it never crushes shadows to pure black) runs inside the normal material shaders: zero extra
  * passes, zero extra draw calls. Tiers with post-processing keep plain ACES because the Cinema pass already grades them.
  */
 const GRADED_TONEMAP = `vec3 CustomToneMapping( vec3 color ) {
 	vec3 c = ACESFilmicToneMapping( color );
 	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-	c = mix( vec3( l ), c, 1.12 );
-	c = ( c - 0.17 ) * 1.18 + 0.17;
+	c = mix( vec3( l ), c, 1.10 );
+	vec3 g = pow( max( c, vec3( 0.0001 ) ), vec3( 0.4545 ) );
+	g = mix( g, g * g * ( 3.0 - 2.0 * g ), 0.55 );
+	c = pow( g, vec3( 2.2 ) );
 	c *= mix( vec3( 0.96, 0.99, 1.04 ), vec3( 1.03, 1.0, 0.96 ), smoothstep( 0.05, 0.7, l ) );
 	return clamp( c, 0.0, 1.0 );
 }`;

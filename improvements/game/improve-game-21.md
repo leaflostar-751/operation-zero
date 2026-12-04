@@ -1,6 +1,23 @@
-# Improve game 20 — improvements 1 to 25 (cumulative)
+# Improve game 21 — improvements 1 to 27 (cumulative)
 
-This file replaces "Improve game 19". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 20". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 27 — OZ-032: GOKU graphics training (audit tool, ledger, lessons skill, CI report)
+- Date: 2026-12-04
+- Status: PARTIAL
+- Changed: tools/goku-graphics/graphics_audit.mjs, tools/goku-graphics/install_lessons.py, goku/knowledge/threejs-graphics-qa/*, goku/graphics_ledger.json, goku/graphics/latest/*, .github/workflows/goku-graphics.yml
+- Evidence: audit ran 7 times in the sandbox (SIMULATED, software GL, LOW tier) at 8 fixed camera markers and appended 7 runs to the ledger; it ends with a ranked "Next focus" list. install_lessons.py was dry-run and applied to a COPY of GOKU's knowledge/skills/index.json: 104 -> 105 keys, a second apply changes nothing (no duplicate), a .bak of the index is written first.
+- Commit/tag: see PR #12
+- Not verified: the CI workflow has not run on GitHub yet; GOKU F35 on the owner's laptop has not had the lessons installed; the audit cannot judge whether a face looks human (it saves a contact sheet for a person to judge).
+
+## Improvement 26 — OZ-032: graphics pass on the LOW tier (grade without a post pass, lawn, plaza, roads, gear)
+- Date: 2026-12-04
+- Status: PARTIAL
+- Changed: src/core/Renderer.js, src/world/CityV2.js, src/world/CityProps.js, src/characters/CharacterBuilder.js
+- Evidence: same 8 markers, baseline vs after (contrast, higher is less washed out): hero_full 44.2 -> 45.0, zombie_close 41.6 -> 61.1, cars_lot 40.6 -> 45.2, avenue_house_R 42.0 -> 45.4, park_wide 41.9 -> 43.8, avenue_house_L 34.3 -> 36.7, avenue_far 36.3 -> 36.6; markers at PASS 1 of 8 -> 5 of 8, none FAIL; edge density up at all 8 (e.g. 0.1208 -> 0.1351). Avenue budget 135 -> 137 draw calls, 222,515 -> 223,163 triangles (limit 150 / 300k, unchanged meshes: run-to-run noise). Hero proportions measured in bind pose: hips 0.516, head bone 0.892 of height, 7.8 heads (real adults about 0.52 / 0.88). smoke, goku_partner, a0_debug, zombie_pressure, no_religious_runtime all PASS.
+- What changed: (1) LOW tier now gets the colour grade inside the normal tone-mapping step (ACES + gentle S-curve in gamma space + saturation + split tone): zero extra passes. (2) Lawn: 3 m / 80 cm / 15 cm variation, dusty olive, distance-faded. (3) Park paths/plaza: paving joints and per-slab tone, calmer albedo. (4) Pale-concrete roads 22 % darker (albedo 0.62 was blowing out). (5) Operator: plate carrier no longer a black block (lighter plates, coyote pouches with flaps), goggles pushed up on the helmet so the eyes show; zombie clothes less crushed (x0.55 -> x0.72).
+- Commit/tag: see PR #12
+- Not verified: real GPU look and frame rate; MEDIUM/HIGH tiers (they keep plain ACES + the Cinema pass, unchanged); the three bright-daylight markers (avenue_far, avenue_house_L, park_wide) are still under the contrast flag of 45; humans are still stylised procedural models (hero.glb and the animation files are missing), which is the ceiling for how real they can look.
 
 ## Improvement 25 — OZ-031: draw-call budget (rifle 27 -> 4 meshes, zombie 26 -> 8 meshes on LOW/MEDIUM)
 - Date: 2026-12-03

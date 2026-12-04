@@ -180,6 +180,1070 @@
      ]
     }
    ]
+  },
+  {
+   "id": 2,
+   "date": "2026-12-04T12:30:12.843Z",
+   "label": "OZ-032 step 1: graded tone mapping + ground variation + paving",
+   "commit": "4543f6f",
+   "tier": "LOW",
+   "markers": {
+    "hero_full": {
+     "entropyBits": 3.94,
+     "dominantShare": 0.213,
+     "edgeDensity": 0.139,
+     "contrast": 46.2,
+     "meanLuma": 153.6,
+     "saturation": 0.407
+    },
+    "hero_face": {
+     "entropyBits": 4.51,
+     "dominantShare": 0.209,
+     "edgeDensity": 0.1832,
+     "contrast": 54.1,
+     "meanLuma": 148.9,
+     "saturation": 0.333
+    },
+    "zombie_close": {
+     "entropyBits": 4.1,
+     "dominantShare": 0.235,
+     "edgeDensity": 0.1237,
+     "contrast": 54,
+     "meanLuma": 112.7,
+     "saturation": 0.624
+    },
+    "cars_lot": {
+     "entropyBits": 4.22,
+     "dominantShare": 0.227,
+     "edgeDensity": 0.1612,
+     "contrast": 47.4,
+     "meanLuma": 125.9,
+     "saturation": 0.602
+    },
+    "park_wide": {
+     "entropyBits": 4.03,
+     "dominantShare": 0.277,
+     "edgeDensity": 0.129,
+     "contrast": 43.8,
+     "meanLuma": 150.2,
+     "saturation": 0.423
+    },
+    "avenue_far": {
+     "entropyBits": 4.45,
+     "dominantShare": 0.222,
+     "edgeDensity": 0.1812,
+     "contrast": 41.6,
+     "meanLuma": 150.4,
+     "saturation": 0.363
+    },
+    "avenue_house_L": {
+     "entropyBits": 4.27,
+     "dominantShare": 0.205,
+     "edgeDensity": 0.1897,
+     "contrast": 40.8,
+     "meanLuma": 157.3,
+     "saturation": 0.219
+    },
+    "avenue_house_R": {
+     "entropyBits": 4.49,
+     "dominantShare": 0.24,
+     "edgeDensity": 0.2397,
+     "contrast": 50.5,
+     "meanLuma": 154.8,
+     "saturation": 0.246
+    }
+   },
+   "budget": {
+    "drawCalls": 136,
+    "triangles": 231285,
+    "drawCallsOk": true,
+    "trianglesOk": true
+   },
+   "humans": {
+    "hero": {
+     "heightM": 1.86,
+     "hipsShare": 0.516,
+     "headBoneShare": 0.892,
+     "headsTall": 7.8,
+     "usingFallbackRig": true
+    },
+    "heroMesh": {
+     "tris": 23589,
+     "meshes": 21
+    },
+    "zombieMesh": {
+     "tris": 5120,
+     "meshes": 1
+    }
+   },
+   "humanProportionsOk": true,
+   "missingAssets": [
+    "characters/animations/crouch-walk.fbx",
+    "characters/animations/crouch-walk.glb",
+    "characters/animations/crouch.fbx",
+    "characters/animations/crouch.glb",
+    "characters/animations/crouch_walk.fbx",
+    "characters/animations/crouch_walk.glb",
+    "characters/animations/fall.fbx",
+    "characters/animations/fall.glb",
+    "characters/animations/idle.fbx",
+    "characters/animations/idle.glb",
+    "characters/animations/jump.fbx",
+    "characters/animations/jump.glb",
+    "characters/animations/land.fbx",
+    "characters/animations/land.glb",
+    "characters/animations/run.fbx",
+    "characters/animations/run.glb",
+    "characters/animations/sprint.fbx",
+    "characters/animations/sprint.glb",
+    "characters/animations/turn.fbx",
+    "characters/animations/turn.glb",
+    "characters/animations/walk.fbx",
+    "characters/animations/walk.glb",
+    "characters/hero.fbx",
+    "characters/hero.glb",
+    "hdri/sky.hdr",
+    "textures/ground_albedo.jpg",
+    "textures/ground_normal.jpg",
+    "textures/ground_roughness.jpg"
+   ],
+   "errors": [],
+   "verdicts": [
+    {
+     "marker": "hero_full",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "hero_face",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "zombie_close",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "cars_lot",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "park_wide",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_far",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_L",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_R",
+     "verdict": "PASS",
+     "why": []
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "date": "2026-12-04T12:32:58.380Z",
+   "label": "OZ-032 step 2: operator gear/goggles, dusty lawn, zombie marker fixed",
+   "commit": "4543f6f",
+   "tier": "LOW",
+   "markers": {
+    "hero_full": {
+     "entropyBits": 3.92,
+     "dominantShare": 0.214,
+     "edgeDensity": 0.1352,
+     "contrast": 44.2,
+     "meanLuma": 155.3,
+     "saturation": 0.336
+    },
+    "hero_face": {
+     "entropyBits": 4.7,
+     "dominantShare": 0.203,
+     "edgeDensity": 0.2033,
+     "contrast": 54.3,
+     "meanLuma": 145.6,
+     "saturation": 0.314
+    },
+    "zombie_close": {
+     "entropyBits": 3.74,
+     "dominantShare": 0.249,
+     "edgeDensity": 0.1244,
+     "contrast": 50.3,
+     "meanLuma": 120.6,
+     "saturation": 0.477
+    },
+    "cars_lot": {
+     "entropyBits": 4.33,
+     "dominantShare": 0.227,
+     "edgeDensity": 0.1601,
+     "contrast": 46.3,
+     "meanLuma": 127.9,
+     "saturation": 0.488
+    },
+    "park_wide": {
+     "entropyBits": 3.96,
+     "dominantShare": 0.278,
+     "edgeDensity": 0.1299,
+     "contrast": 42.4,
+     "meanLuma": 151.4,
+     "saturation": 0.35
+    },
+    "avenue_far": {
+     "entropyBits": 4.42,
+     "dominantShare": 0.224,
+     "edgeDensity": 0.1805,
+     "contrast": 41.5,
+     "meanLuma": 150.6,
+     "saturation": 0.365
+    },
+    "avenue_house_L": {
+     "entropyBits": 4.26,
+     "dominantShare": 0.202,
+     "edgeDensity": 0.1897,
+     "contrast": 40.7,
+     "meanLuma": 157.4,
+     "saturation": 0.219
+    },
+    "avenue_house_R": {
+     "entropyBits": 4.5,
+     "dominantShare": 0.241,
+     "edgeDensity": 0.2399,
+     "contrast": 50.5,
+     "meanLuma": 154.5,
+     "saturation": 0.246
+    }
+   },
+   "budget": {
+    "drawCalls": 138,
+    "triangles": 231933,
+    "drawCallsOk": true,
+    "trianglesOk": true
+   },
+   "humans": {
+    "hero": {
+     "heightM": 1.86,
+     "hipsShare": 0.516,
+     "headBoneShare": 0.892,
+     "headsTall": 7.8,
+     "usingFallbackRig": true
+    },
+    "heroMesh": {
+     "tris": 23913,
+     "meshes": 22
+    },
+    "zombieMesh": {
+     "tris": 5120,
+     "meshes": 1
+    }
+   },
+   "humanProportionsOk": true,
+   "missingAssets": [
+    "characters/animations/crouch-walk.fbx",
+    "characters/animations/crouch-walk.glb",
+    "characters/animations/crouch.fbx",
+    "characters/animations/crouch.glb",
+    "characters/animations/crouch_walk.fbx",
+    "characters/animations/crouch_walk.glb",
+    "characters/animations/fall.fbx",
+    "characters/animations/fall.glb",
+    "characters/animations/idle.fbx",
+    "characters/animations/idle.glb",
+    "characters/animations/jump.fbx",
+    "characters/animations/jump.glb",
+    "characters/animations/land.fbx",
+    "characters/animations/land.glb",
+    "characters/animations/run.fbx",
+    "characters/animations/run.glb",
+    "characters/animations/sprint.fbx",
+    "characters/animations/sprint.glb",
+    "characters/animations/turn.fbx",
+    "characters/animations/turn.glb",
+    "characters/animations/walk.fbx",
+    "characters/animations/walk.glb",
+    "characters/hero.fbx",
+    "characters/hero.glb",
+    "hdri/sky.hdr",
+    "textures/ground_albedo.jpg",
+    "textures/ground_normal.jpg",
+    "textures/ground_roughness.jpg"
+   ],
+   "errors": [],
+   "verdicts": [
+    {
+     "marker": "hero_full",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "hero_face",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "zombie_close",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "cars_lot",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "park_wide",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_far",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_L",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_R",
+     "verdict": "PASS",
+     "why": []
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "date": "2026-12-04T12:35:26.789Z",
+   "label": "OZ-032 step 3: gamma-space S-curve grade, lighter gear, readable zombie clothes",
+   "commit": "4543f6f",
+   "tier": "LOW",
+   "markers": {
+    "hero_full": {
+     "entropyBits": 3.78,
+     "dominantShare": 0.214,
+     "edgeDensity": 0.1323,
+     "contrast": 42,
+     "meanLuma": 154.7,
+     "saturation": 0.29
+    },
+    "hero_face": {
+     "entropyBits": 4.31,
+     "dominantShare": 0.216,
+     "edgeDensity": 0.1621,
+     "contrast": 46.9,
+     "meanLuma": 152.4,
+     "saturation": 0.27
+    },
+    "zombie_close": {
+     "entropyBits": 3.59,
+     "dominantShare": 0.249,
+     "edgeDensity": 0.1232,
+     "contrast": 48.9,
+     "meanLuma": 121.1,
+     "saturation": 0.445
+    },
+    "cars_lot": {
+     "entropyBits": 4.05,
+     "dominantShare": 0.227,
+     "edgeDensity": 0.153,
+     "contrast": 43.6,
+     "meanLuma": 128.8,
+     "saturation": 0.441
+    },
+    "park_wide": {
+     "entropyBits": 3.85,
+     "dominantShare": 0.274,
+     "edgeDensity": 0.117,
+     "contrast": 40.3,
+     "meanLuma": 151.6,
+     "saturation": 0.316
+    },
+    "avenue_far": {
+     "entropyBits": 4.27,
+     "dominantShare": 0.222,
+     "edgeDensity": 0.1738,
+     "contrast": 38.8,
+     "meanLuma": 150.4,
+     "saturation": 0.326
+    },
+    "avenue_house_L": {
+     "entropyBits": 4.24,
+     "dominantShare": 0.206,
+     "edgeDensity": 0.1822,
+     "contrast": 38.4,
+     "meanLuma": 156.6,
+     "saturation": 0.211
+    },
+    "avenue_house_R": {
+     "entropyBits": 4.54,
+     "dominantShare": 0.174,
+     "edgeDensity": 0.226,
+     "contrast": 46.4,
+     "meanLuma": 154.7,
+     "saturation": 0.223
+    }
+   },
+   "budget": {
+    "drawCalls": 138,
+    "triangles": 231933,
+    "drawCallsOk": true,
+    "trianglesOk": true
+   },
+   "humans": {
+    "hero": {
+     "heightM": 1.86,
+     "hipsShare": 0.516,
+     "headBoneShare": 0.892,
+     "headsTall": 7.8,
+     "usingFallbackRig": true
+    },
+    "heroMesh": {
+     "tris": 23913,
+     "meshes": 22
+    },
+    "zombieMesh": {
+     "tris": 5120,
+     "meshes": 1
+    }
+   },
+   "humanProportionsOk": true,
+   "missingAssets": [
+    "characters/animations/crouch-walk.fbx",
+    "characters/animations/crouch-walk.glb",
+    "characters/animations/crouch.fbx",
+    "characters/animations/crouch.glb",
+    "characters/animations/crouch_walk.fbx",
+    "characters/animations/crouch_walk.glb",
+    "characters/animations/fall.fbx",
+    "characters/animations/fall.glb",
+    "characters/animations/idle.fbx",
+    "characters/animations/idle.glb",
+    "characters/animations/jump.fbx",
+    "characters/animations/jump.glb",
+    "characters/animations/land.fbx",
+    "characters/animations/land.glb",
+    "characters/animations/run.fbx",
+    "characters/animations/run.glb",
+    "characters/animations/sprint.fbx",
+    "characters/animations/sprint.glb",
+    "characters/animations/turn.fbx",
+    "characters/animations/turn.glb",
+    "characters/animations/walk.fbx",
+    "characters/animations/walk.glb",
+    "characters/hero.fbx",
+    "characters/hero.glb",
+    "hdri/sky.hdr",
+    "textures/ground_albedo.jpg",
+    "textures/ground_normal.jpg",
+    "textures/ground_roughness.jpg"
+   ],
+   "errors": [],
+   "verdicts": [
+    {
+     "marker": "hero_full",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "hero_face",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "zombie_close",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "cars_lot",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "park_wide",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_far",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_L",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_R",
+     "verdict": "PASS",
+     "why": []
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "date": "2026-12-04T12:37:41.189Z",
+   "label": "OZ-032 step 4: stronger S-curve (0.55), concrete roads 22% darker",
+   "commit": "4543f6f",
+   "tier": "LOW",
+   "markers": {
+    "hero_full": {
+     "entropyBits": 3.75,
+     "dominantShare": 0.214,
+     "edgeDensity": 0.1372,
+     "contrast": 45,
+     "meanLuma": 155.8,
+     "saturation": 0.308
+    },
+    "hero_face": {
+     "entropyBits": 4.33,
+     "dominantShare": 0.216,
+     "edgeDensity": 0.1675,
+     "contrast": 50.1,
+     "meanLuma": 153.3,
+     "saturation": 0.283
+    },
+    "zombie_close": {
+     "entropyBits": 3.98,
+     "dominantShare": 0.211,
+     "edgeDensity": 0.1392,
+     "contrast": 59.9,
+     "meanLuma": 105.4,
+     "saturation": 0.515
+    },
+    "cars_lot": {
+     "entropyBits": 4.01,
+     "dominantShare": 0.237,
+     "edgeDensity": 0.1578,
+     "contrast": 45.4,
+     "meanLuma": 127.9,
+     "saturation": 0.467
+    },
+    "park_wide": {
+     "entropyBits": 3.81,
+     "dominantShare": 0.275,
+     "edgeDensity": 0.1239,
+     "contrast": 42.8,
+     "meanLuma": 152.2,
+     "saturation": 0.333
+    },
+    "avenue_far": {
+     "entropyBits": 4.32,
+     "dominantShare": 0.223,
+     "edgeDensity": 0.1795,
+     "contrast": 36.7,
+     "meanLuma": 142.6,
+     "saturation": 0.344
+    },
+    "avenue_house_L": {
+     "entropyBits": 4.08,
+     "dominantShare": 0.252,
+     "edgeDensity": 0.1987,
+     "contrast": 36.9,
+     "meanLuma": 145.7,
+     "saturation": 0.221
+    },
+    "avenue_house_R": {
+     "entropyBits": 4.44,
+     "dominantShare": 0.252,
+     "edgeDensity": 0.2277,
+     "contrast": 45.6,
+     "meanLuma": 143.1,
+     "saturation": 0.237
+    }
+   },
+   "budget": {
+    "drawCalls": 138,
+    "triangles": 231933,
+    "drawCallsOk": true,
+    "trianglesOk": true
+   },
+   "humans": {
+    "hero": {
+     "heightM": 1.86,
+     "hipsShare": 0.516,
+     "headBoneShare": 0.892,
+     "headsTall": 7.8,
+     "usingFallbackRig": true
+    },
+    "heroMesh": {
+     "tris": 23913,
+     "meshes": 22
+    },
+    "zombieMesh": {
+     "tris": 5120,
+     "meshes": 1
+    }
+   },
+   "humanProportionsOk": true,
+   "missingAssets": [
+    "characters/animations/crouch-walk.fbx",
+    "characters/animations/crouch-walk.glb",
+    "characters/animations/crouch.fbx",
+    "characters/animations/crouch.glb",
+    "characters/animations/crouch_walk.fbx",
+    "characters/animations/crouch_walk.glb",
+    "characters/animations/fall.fbx",
+    "characters/animations/fall.glb",
+    "characters/animations/idle.fbx",
+    "characters/animations/idle.glb",
+    "characters/animations/jump.fbx",
+    "characters/animations/jump.glb",
+    "characters/animations/land.fbx",
+    "characters/animations/land.glb",
+    "characters/animations/run.fbx",
+    "characters/animations/run.glb",
+    "characters/animations/sprint.fbx",
+    "characters/animations/sprint.glb",
+    "characters/animations/turn.fbx",
+    "characters/animations/turn.glb",
+    "characters/animations/walk.fbx",
+    "characters/animations/walk.glb",
+    "characters/hero.fbx",
+    "characters/hero.glb",
+    "hdri/sky.hdr",
+    "textures/ground_albedo.jpg",
+    "textures/ground_normal.jpg",
+    "textures/ground_roughness.jpg"
+   ],
+   "errors": [],
+   "verdicts": [
+    {
+     "marker": "hero_full",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "hero_face",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "zombie_close",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "cars_lot",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "park_wide",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_far",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_L",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_R",
+     "verdict": "PASS",
+     "why": []
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "date": "2026-12-04T12:40:22.201Z",
+   "label": "OZ-032 step 5: dusty olive lawn (less neon, less orange)",
+   "commit": "4543f6f",
+   "tier": "LOW",
+   "markers": {
+    "hero_full": {
+     "entropyBits": 3.86,
+     "dominantShare": 0.213,
+     "edgeDensity": 0.1357,
+     "contrast": 45.1,
+     "meanLuma": 156.1,
+     "saturation": 0.264
+    },
+    "hero_face": {
+     "entropyBits": 4.16,
+     "dominantShare": 0.217,
+     "edgeDensity": 0.1559,
+     "contrast": 49.7,
+     "meanLuma": 154.4,
+     "saturation": 0.262
+    },
+    "zombie_close": {
+     "entropyBits": 4.11,
+     "dominantShare": 0.228,
+     "edgeDensity": 0.1657,
+     "contrast": 60.1,
+     "meanLuma": 108.6,
+     "saturation": 0.439
+    },
+    "cars_lot": {
+     "entropyBits": 4.05,
+     "dominantShare": 0.233,
+     "edgeDensity": 0.158,
+     "contrast": 45.2,
+     "meanLuma": 128,
+     "saturation": 0.4
+    },
+    "park_wide": {
+     "entropyBits": 3.93,
+     "dominantShare": 0.279,
+     "edgeDensity": 0.1319,
+     "contrast": 43.5,
+     "meanLuma": 150.9,
+     "saturation": 0.296
+    },
+    "avenue_far": {
+     "entropyBits": 4.32,
+     "dominantShare": 0.224,
+     "edgeDensity": 0.179,
+     "contrast": 36.6,
+     "meanLuma": 142.8,
+     "saturation": 0.344
+    },
+    "avenue_house_L": {
+     "entropyBits": 4.09,
+     "dominantShare": 0.25,
+     "edgeDensity": 0.1984,
+     "contrast": 36.8,
+     "meanLuma": 145.8,
+     "saturation": 0.222
+    },
+    "avenue_house_R": {
+     "entropyBits": 4.46,
+     "dominantShare": 0.251,
+     "edgeDensity": 0.2262,
+     "contrast": 45.5,
+     "meanLuma": 142.7,
+     "saturation": 0.238
+    }
+   },
+   "budget": {
+    "drawCalls": 138,
+    "triangles": 231933,
+    "drawCallsOk": true,
+    "trianglesOk": true
+   },
+   "humans": {
+    "hero": {
+     "heightM": 1.86,
+     "hipsShare": 0.516,
+     "headBoneShare": 0.892,
+     "headsTall": 7.8,
+     "usingFallbackRig": true
+    },
+    "heroMesh": {
+     "tris": 23913,
+     "meshes": 22
+    },
+    "zombieMesh": {
+     "tris": 5120,
+     "meshes": 1
+    }
+   },
+   "humanProportionsOk": true,
+   "missingAssets": [
+    "characters/animations/crouch-walk.fbx",
+    "characters/animations/crouch-walk.glb",
+    "characters/animations/crouch.fbx",
+    "characters/animations/crouch.glb",
+    "characters/animations/crouch_walk.fbx",
+    "characters/animations/crouch_walk.glb",
+    "characters/animations/fall.fbx",
+    "characters/animations/fall.glb",
+    "characters/animations/idle.fbx",
+    "characters/animations/idle.glb",
+    "characters/animations/jump.fbx",
+    "characters/animations/jump.glb",
+    "characters/animations/land.fbx",
+    "characters/animations/land.glb",
+    "characters/animations/run.fbx",
+    "characters/animations/run.glb",
+    "characters/animations/sprint.fbx",
+    "characters/animations/sprint.glb",
+    "characters/animations/turn.fbx",
+    "characters/animations/turn.glb",
+    "characters/animations/walk.fbx",
+    "characters/animations/walk.glb",
+    "characters/hero.fbx",
+    "characters/hero.glb",
+    "hdri/sky.hdr",
+    "textures/ground_albedo.jpg",
+    "textures/ground_normal.jpg",
+    "textures/ground_roughness.jpg"
+   ],
+   "errors": [],
+   "verdicts": [
+    {
+     "marker": "hero_full",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "hero_face",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "zombie_close",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "cars_lot",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "park_wide",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_far",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_L",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_R",
+     "verdict": "PASS",
+     "why": []
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "date": "2026-12-04T12:44:28.034Z",
+   "label": "OZ-032 final: all fixes, regression PASS",
+   "commit": "4543f6f",
+   "tier": "LOW",
+   "markers": {
+    "hero_full": {
+     "entropyBits": 3.85,
+     "dominantShare": 0.213,
+     "edgeDensity": 0.1351,
+     "contrast": 45,
+     "meanLuma": 156.1,
+     "saturation": 0.264
+    },
+    "hero_face": {
+     "entropyBits": 4.16,
+     "dominantShare": 0.217,
+     "edgeDensity": 0.1564,
+     "contrast": 49.7,
+     "meanLuma": 154.4,
+     "saturation": 0.262
+    },
+    "zombie_close": {
+     "entropyBits": 4.17,
+     "dominantShare": 0.216,
+     "edgeDensity": 0.1505,
+     "contrast": 61.1,
+     "meanLuma": 106.8,
+     "saturation": 0.455
+    },
+    "cars_lot": {
+     "entropyBits": 4.05,
+     "dominantShare": 0.232,
+     "edgeDensity": 0.1581,
+     "contrast": 45.2,
+     "meanLuma": 128.1,
+     "saturation": 0.4
+    },
+    "park_wide": {
+     "entropyBits": 3.93,
+     "dominantShare": 0.279,
+     "edgeDensity": 0.1323,
+     "contrast": 43.8,
+     "meanLuma": 150.9,
+     "saturation": 0.297
+    },
+    "avenue_far": {
+     "entropyBits": 4.34,
+     "dominantShare": 0.226,
+     "edgeDensity": 0.1796,
+     "contrast": 36.6,
+     "meanLuma": 142.7,
+     "saturation": 0.34
+    },
+    "avenue_house_L": {
+     "entropyBits": 4.1,
+     "dominantShare": 0.249,
+     "edgeDensity": 0.1982,
+     "contrast": 36.7,
+     "meanLuma": 145.8,
+     "saturation": 0.223
+    },
+    "avenue_house_R": {
+     "entropyBits": 4.48,
+     "dominantShare": 0.25,
+     "edgeDensity": 0.2265,
+     "contrast": 45.4,
+     "meanLuma": 142.5,
+     "saturation": 0.238
+    }
+   },
+   "budget": {
+    "drawCalls": 137,
+    "triangles": 223163,
+    "drawCallsOk": true,
+    "trianglesOk": true
+   },
+   "humans": {
+    "hero": {
+     "heightM": 1.86,
+     "hipsShare": 0.516,
+     "headBoneShare": 0.892,
+     "headsTall": 7.8,
+     "usingFallbackRig": true
+    },
+    "heroMesh": {
+     "tris": 23913,
+     "meshes": 22
+    }
+   },
+   "humanProportionsOk": true,
+   "missingAssets": [
+    "characters/animations/crouch-walk.fbx",
+    "characters/animations/crouch-walk.glb",
+    "characters/animations/crouch.fbx",
+    "characters/animations/crouch.glb",
+    "characters/animations/crouch_walk.fbx",
+    "characters/animations/crouch_walk.glb",
+    "characters/animations/fall.fbx",
+    "characters/animations/fall.glb",
+    "characters/animations/idle.fbx",
+    "characters/animations/idle.glb",
+    "characters/animations/jump.fbx",
+    "characters/animations/jump.glb",
+    "characters/animations/land.fbx",
+    "characters/animations/land.glb",
+    "characters/animations/run.fbx",
+    "characters/animations/run.glb",
+    "characters/animations/sprint.fbx",
+    "characters/animations/sprint.glb",
+    "characters/animations/turn.fbx",
+    "characters/animations/turn.glb",
+    "characters/animations/walk.fbx",
+    "characters/animations/walk.glb",
+    "characters/hero.fbx",
+    "characters/hero.glb",
+    "hdri/sky.hdr",
+    "textures/ground_albedo.jpg",
+    "textures/ground_normal.jpg",
+    "textures/ground_roughness.jpg"
+   ],
+   "errors": [],
+   "verdicts": [
+    {
+     "marker": "hero_full",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "hero_face",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "zombie_close",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "cars_lot",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "park_wide",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_far",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_L",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_R",
+     "verdict": "PASS",
+     "why": []
+    }
+   ],
+   "focus": [
+    "WARN avenue_far: contrast <45 (washed out)",
+    "WARN avenue_house_L: contrast <45 (washed out)",
+    "WARN park_wide: contrast <45 (washed out)",
+    "humans are procedural (hero.glb / zombie.glb / animations missing): this is the ceiling for how real people can look"
+   ]
   }
  ]
 }

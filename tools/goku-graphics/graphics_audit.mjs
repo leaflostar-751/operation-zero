@@ -104,6 +104,8 @@ await shoot('hero_face');
 
 await page.evaluate(([x, z, fx, fz]) => {
   const w = window.__opzero; w.zombies.zombies.forEach((q) => { q.remove = true; });
+  if (w.goku && w.goku.group) w.goku.group.visible = false;   // the partner walks into the shot otherwise
+  w.hero.rootGroup.visible = false;
   w.zombies.spawnZombie(x + fx * 7, z + fz * 7, { seed: 7 });
 }, [sx, sz, fx, fz]);
 await page.waitForTimeout(1500);
@@ -113,7 +115,7 @@ await page.evaluate(([x, z, fx, fz]) => {
 }, [sx, sz, fx, fz]);
 await shoot('zombie_close');
 
-await page.evaluate(() => window.__aud.cam(10, 2.0, 14, 24, 0.9, 14));
+await page.evaluate(() => { const w = window.__opzero; if (w.goku && w.goku.group) w.goku.group.visible = true; w.hero.rootGroup.visible = true; window.__aud.cam(10, 2.0, 14, 24, 0.9, 14); });
 await shoot('cars_lot');
 await page.evaluate(([x, z, fx, fz]) => window.__aud.cam(x - fx * 5, 2.2, z - fz * 5, x + fx * 12, 1.3, z + fz * 12), [sx, sz, fx, fz]);
 await shoot('park_wide');
@@ -123,6 +125,7 @@ await page.evaluate(({ road }) => window.__opzero.hero.teleportTo(road.x, 0.1, r
 await page.waitForTimeout(9000);
 await page.evaluate(({ road }) => window.__aud.cam(road.x, 1.7, road.z, road.x + road.dx * 40, 1.5, road.z + road.dz * 40), geo);
 await shoot('avenue_far', 3500);
+const tier = await page.evaluate(() => window.__opzero.activeTierName);
 const perf = await page.evaluate(async () => {
   const R = window.__opzero.renderer.instance, f = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r({ calls: R.info.render.calls, tris: R.info.render.triangles }))));
   return await f();
@@ -174,14 +177,25 @@ const humanOk = humans.hero ? humans.hero.hipsShare >= 0.47 && humans.hero.hipsS
 let ledger = { version: 1, about: 'GOKU graphics memory: one entry per audit run, never rewritten.', runs: [] };
 try { ledger = JSON.parse(fs.readFileSync(LEDGER, 'utf8')); } catch { /* first run */ }
 const prev = ledger.runs[ledger.runs.length - 1];
-const run = { id: ledger.runs.length + 1, date: new Date().toISOString(), label: LABEL, commit: COMMIT, markers, budget, humans, humanProportionsOk: humanOk, missingAssets: [...missing].sort(), errors: errors.slice(0, 5), verdicts };
+const run = { id: ledger.runs.length + 1, date: new Date().toISOString(), label: LABEL, commit: COMMIT, tier, markers, budget, humans, humanProportionsOk: humanOk, missingAssets: [...missing].sort(), errors: errors.slice(0, 5), verdicts };
 ledger.runs.push(run);
 fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
 fs.writeFileSync(LEDGER, JSON.stringify(ledger, null, 1));
 
 const arrow = (a, b, higherBetter = true) => (b === a ? '=' : (b > a) === higherBetter ? 'better' : 'WORSE');
+// ---- what to work on next (worst first) - this is what keeps the improvement loop going
+const focus = [];
+for (const v of verdicts.filter((x) => x.verdict === 'FAIL')) focus.push(`FAIL ${v.marker}: ${v.why.join('; ')}`);
+if (!budget.drawCallsOk || !budget.trianglesOk) focus.push(`budget over at the avenue: ${budget.drawCalls} calls / ${budget.triangles} tris`);
+if (humanOk === false) focus.push(`hero proportions off: hips ${humans.hero.hipsShare}, head bone ${humans.hero.headBoneShare}`);
+for (const v of verdicts.filter((x) => x.verdict === 'WARN').sort((a, b) => markers[a.marker].contrast - markers[b.marker].contrast)) focus.push(`WARN ${v.marker}: ${v.why.join('; ')}`);
+if (run.missingAssets.some((a) => a.startsWith('characters/'))) focus.push('humans are procedural (hero.glb / zombie.glb / animations missing): this is the ceiling for how real people can look');
+run.focus = focus;
+ledger.runs[ledger.runs.length - 1] = run;
+fs.writeFileSync(LEDGER, JSON.stringify(ledger, null, 1));
+
 const L = [];
-L.push(`# GOKU graphics audit - run ${run.id}: ${LABEL}`, '', `commit ${COMMIT}, ${run.date}`, '');
+L.push(`# GOKU graphics audit - run ${run.id}: ${LABEL}`, '', `commit ${COMMIT}, tier ${tier}, ${run.date}`, '');
 L.push('| marker | verdict | entropy | dominant | edges | contrast | vs previous run |', '|---|---|---|---|---|---|---|');
 for (const v of verdicts) {
   const m = markers[v.marker], pm = prev && prev.markers && prev.markers[v.marker];
@@ -191,6 +205,7 @@ for (const v of verdicts) {
 L.push('', `Budget at the avenue marker (mobile): ${budget.drawCalls} draw calls (limit 150) ${budget.drawCallsOk ? 'OK' : 'OVER'}, ${budget.triangles} triangles (limit 300000) ${budget.trianglesOk ? 'OK' : 'OVER'}` + (prev && prev.budget ? `; previous run ${prev.budget.drawCalls} calls / ${prev.budget.triangles} tris (${arrow(prev.budget.drawCalls, budget.drawCalls, false)})` : ''));
 if (humans.hero) L.push('', `Hero proportions: hips at ${humans.hero.hipsShare} of height (real adults ~0.52), head bone at ${humans.hero.headBoneShare} (~0.88) -> ${humanOk ? 'OK' : 'OFF'}; fallback rig: ${humans.hero.usingFallbackRig}`);
 if (humans.heroMesh) L.push(`Hero mesh: ${humans.heroMesh.meshes} visible meshes, ${humans.heroMesh.tris} triangles; zombie (near): ${humans.zombieMesh ? humans.zombieMesh.meshes + ' meshes, ' + humans.zombieMesh.tris + ' triangles' : 'n/a'}`);
+L.push('', 'Next focus (worst first):', ...(focus.length ? focus.map((f, i) => `${i + 1}. ${f}`) : ['nothing measured is failing; judge the contact sheet by eye']));
 L.push('', `Missing optional real assets (${run.missingAssets.length}): ${run.missingAssets.slice(0, 12).join(', ')}${run.missingAssets.length > 12 ? ' ...' : ''}`,
   '', 'Not measured: whether faces/bodies look like real people. Open contact_sheet.jpg and judge; the numbers above only catch flat, empty or over-budget scenes.');
 fs.writeFileSync(path.join(OUT, 'graphics_report.md'), L.join('\n'));
