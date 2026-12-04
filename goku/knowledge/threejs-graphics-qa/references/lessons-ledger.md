@@ -8,7 +8,8 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
 - Cause: the grade (contrast, saturation, tint) lives in the post-processing pass; LOW turns post-processing off.
 - Fix: replace Three.js `CustomToneMapping` with ACES + a gentle S-curve + saturation + split tone, so the grade runs
   inside the normal material shaders (zero extra passes / draw calls). Tiers with post keep plain ACES (no double grade).
-- Effect: zombie_close 41.6 -> 61.1, cars_lot 40.6 -> 45.2, avenue_house_R 42.0 -> 45.4; passing markers 1 -> 5 of 8.
+- Effect: cars_lot 40.6 -> 45.2, avenue_house_R 42.0 -> 45.4, hero_full 44.2 -> 45.0 (zombie_close 41.6 -> 48.7..61.1, see L6); passing markers 1 -> 5 of 8.
+- Confirmed on GitHub's own runner with the real production build (vite build + real Rapier): same 5 PASS / 3 WARN, 138 draw calls.
 - Next time: when a tier lacks a feature, look for the cheap place inside the existing shader to put it.
 
 ## L2 - A contrast number can go up for the wrong reason
@@ -39,6 +40,7 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
   (a raycast from that pixel hits only the median grass).
 - The partner (GOKU) walks into the zombie close-up: hide it for that marker.
 - Draw calls/triangles vary by 1-2 calls and ~1-9k tris run to run: treat < 3 % as noise.
+- zombie_close moves with the zombie (same code gave contrast 61.1 locally and 48.7 on CI): trust it only for large changes; average several runs before claiming a gain there.
 
 ## L7 - Honest ceiling
 - Proportions are right (hips 0.516, head bone 0.892, 7.8 heads) but the humans are built from primitives. Better faces,
