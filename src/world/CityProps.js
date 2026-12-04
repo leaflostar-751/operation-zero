@@ -46,7 +46,7 @@ export function parkPlan(park, seed = 1) {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = (x1 - x0) / 2, b = (z1 - z0) / 2;
   if (Math.min(a, b) < 18) return { out, lamps, solids, water };
-  const path = lin(rgb(0xb8a88e)), edge = lin(rgb(0x8d8576));
+  const path = lin(rgb(0x9d917a)), edge = lin(rgb(0x6f695d));
   const S = 0.78, ring = []; const N = 64;
   for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; ring.push([cx + Math.cos(t) * a * S, cz + Math.sin(t) * b * S]); }
   ribbon(out, ring, 3.4, 0.05, edge, true); ribbon(out, ring, 2.6, 0.065, path, true);
