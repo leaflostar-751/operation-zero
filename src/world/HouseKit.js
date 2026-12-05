@@ -286,7 +286,7 @@ T.crest_classic = (b, o) => {
   mass(b, { x0, x1, z0, z1, y0: 0, H: gh + uh, col, ops: { front: [...front, ...upper], back: [...row(w, 4, 1.4, 1.5, 1.0), ...row(w, 4, 1.4, 1.5, gh + 0.8)], left: [...row(d, 3, 1.4, 1.6, 1.0), ...row(d, 3, 1.4, 1.6, gh + 0.8)], right: [...row(d, 3, 1.4, 1.6, 1.0), ...row(d, 3, 1.4, 1.6, gh + 0.8)] }, bands: [gh], bandCol: 0xf1ebdc, plinth: { h: 0.6, col: 0xb8a98a }, parapet: { h: 0.0001 }, pal });
   const Ff = frames(x0, x1, z0, z1).front;
   // portico: 4 round columns, balcony with balusters above, pediment
-  const pd = 3.0, cx = [w / 2 - 2.2, w / 2 - 0.75, w / 2 + 0.75, w / 2 + 2.2];
+  const pd = 1.85, cx = [w / 2 - 2.2, w / 2 - 0.75, w / 2 + 0.75, w / 2 + 2.2];
   b.box(x0 + w / 2 - 2.8, 0, z1, x0 + w / 2 + 2.8, 0.25, z1 + pd + 0.2, 0xc7c1b3);
   for (const u of cx) { b.cyl(x0 + u, 0.25, z1 + pd - 0.3, 0.3, 0.3, 0.3, 0xf4efe2, 10); b.cyl(x0 + u, 0.55, z1 + pd - 0.3, 0.22, 0.2, gh - 0.9, 0xf4efe2, 12); b.cyl(x0 + u, gh - 0.35, z1 + pd - 0.3, 0.28, 0.28, 0.2, 0xf4efe2, 10); }
   b.box(x0 + w / 2 - 2.9, gh - 0.15, z1 - 0.05, x0 + w / 2 + 2.9, gh + 0.08, z1 + pd + 0.3, 0xf1ebdc);

@@ -18,6 +18,21 @@ export const WEATHER_PRESETS = {
   dust:   { label: 'Dust storm', cloud: 0.3, fog: 6.0, light: 0.62, rain: 0, wind: 0.95, wet: 0, flash: 0, dust: 1 }
 };
 const ORDER = Object.keys(WEATHER_PRESETS);
+
+/** Gujranwala-like air temperature (deg C): night low / afternoon high per season (typical monthly extremes) */
+export const CLIMATE = {
+  winter: { label: 'Winter', lo: 5, hi: 19 },
+  spring: { label: 'Spring', lo: 16, hi: 30 },
+  summer: { label: 'Summer', lo: 28, hi: 43 },
+  monsoon: { label: 'Monsoon', lo: 26, hi: 35 },
+  autumn: { label: 'Autumn', lo: 15, hi: 31 }
+};
+/** Air temperature for a game hour, season and blended weather state. Coolest 05:30, warmest 15:00; cloud holds the afternoon down, rain and storm cool the air, a dust storm blows hot. */
+export function temperatureAt(hour, season, st) {
+  const c = CLIMATE[season] || CLIMATE.spring, u = (((hour - 5.5) % 24) + 24) % 24;
+  const f = u < 9.5 ? 0.5 - 0.5 * Math.cos(Math.PI * u / 9.5) : 0.5 + 0.5 * Math.cos(Math.PI * (u - 9.5) / 14.5);
+  return c.lo + (c.hi - c.lo) * f * (1 - 0.35 * st.cloud) - 4.5 * st.rain - 1.5 * st.flash + 2.5 * st.dust - Math.min(1, st.fog / 8);
+}
 const NUMERIC = ['cloud', 'fog', 'light', 'rain', 'wind', 'wet', 'flash', 'dust'];
 
 const RAIN_COUNT = { LOW: 900, MEDIUM: 2200, HIGH: 4500, ULTRA: 8000 };
@@ -32,6 +47,7 @@ const DUSK_H = C(0xe0894a), DUSK_Z = C(0x28365a);
 const DAY_H = C(0xb9cde0), DAY_Z = C(0x3f7fc4);
 const OVER_DAY = C(0x8a949e), OVER_NIGHT = C(0x10141b);
 const DUST_C = C(0xb98a55);
+const HEAT_H = C(0xe9dcc0), HEAT_Z = C(0x9fb4c8), COLD_H = C(0xa9b8c9);   // bleached hot sky / cold clear-air horizon
 
 const SKY_VERT = /* glsl */`
 varying vec3 vDir;
@@ -124,6 +140,10 @@ export class WeatherSystem {
     this.sunElevation = 1;
     this.daylight = 1;
     this.sense = { sight: 1, hear: 1 };
+    this.season = 'spring';
+    this.temperature = 22;   // deg C, from the clock, the season and the weather (temperatureAt)
+    this.heat = 0;           // 0..1 above 30 C (bleached sky, warm light, dry dusty ground)
+    this.cold = 0;           // 0..1 below 14 C (blue shadows, thicker still-air fog on cold mornings)
 
     this._tmpA = new THREE.Color();
     this._tmpB = new THREE.Color();
@@ -215,6 +235,7 @@ export class WeatherSystem {
     this.target = name;
     if (instant) { this.current = name; this.state = { ...WEATHER_PRESETS[name] }; this.apply(0, true); }
   }
+  setSeason(name) { if (CLIMATE[name]) { this.season = name; this.apply(0, true); } }
   nextWeather() { this.setWeather(ORDER[(ORDER.indexOf(this.target) + 1) % ORDER.length]); }
   setHour(h) { this.hour = ((h % 24) + 24) % 24; this.apply(0, true); }
   addHours(h) { this.setHour(this.hour + h); }
@@ -246,6 +267,8 @@ export class WeatherSystem {
   apply(dt, snap, focus) {
     const st = this.state;
     const h = this.hour;
+    this.temperature = temperatureAt(h, this.season, st);
+    this.heat = smooth(30, 42, this.temperature); this.cold = smooth(14, 4, this.temperature);
     // sun path: east at 6:00, zenith at 12:00, west at 18:00
     const ang = ((h - 6) / 12) * Math.PI;
     const sx = -Math.cos(ang) * 0.85, sy = Math.sin(ang), sz = 0.5;
@@ -264,6 +287,8 @@ export class WeatherSystem {
     const over = this._tmpA.copy(OVER_NIGHT).lerp(OVER_DAY, day).multiplyScalar(0.55 + st.light * 0.6);
     this._horizon.lerp(over, st.cloud * 0.8);
     this._zenith.lerp(over, st.cloud * 0.85);
+    if (this.heat > 0.01) { this._horizon.lerp(HEAT_H, this.heat * 0.4 * day * (1 - st.cloud)); this._zenith.lerp(HEAT_Z, this.heat * 0.25 * day * (1 - st.cloud)); }
+    if (this.cold > 0.01) this._horizon.lerp(COLD_H, this.cold * 0.3 * (0.3 + 0.7 * day));
     if (st.dust > 0.01) { this._horizon.lerp(DUST_C.clone().multiplyScalar(0.3 + 0.7 * day), st.dust * 0.8); this._zenith.lerp(DUST_C.clone().multiplyScalar(0.25 + 0.5 * day), st.dust * 0.7); }
 
     // lightning
@@ -318,12 +343,15 @@ export class WeatherSystem {
     const fog = this.scene.fog;
     if (fog) {
       fog.color.copy(this._horizon);
-      fog.density = BASE_FOG * st.fog * (1 + 0.35 * night);
+      fog.density = BASE_FOG * st.fog * (1 + 0.35 * night) * (1 + 0.6 * this.cold * (1 - st.wind) * (0.4 + 0.6 * night)) * (1 + 0.25 * this.heat * day);   // cold still air holds fog; hot air carries haze
     }
 
     // wet ground
     const gm = this.world.groundMaterial;
     if (gm) { gm.color.setScalar(1 - 0.38 * st.wet); gm.envMapIntensity = 1 + 1.4 * st.wet; }
+
+    // the v2 city: wet surfaces + tree sway
+    this.world.city?.setClimate?.({ wet: st.wet, wind: st.wind });
 
     // rain
     const rainOn = st.rain > 0.02;
@@ -352,6 +380,8 @@ export class WeatherSystem {
       gr.uContrast.value = 1.12 + 0.08 * day - 0.1 * st.cloud;
       gr.uShadowTint.value.setRGB(0.9 + 0.08 * day, 0.98, 1.08 - 0.04 * day + 0.05 * night);
       gr.uHighTint.value.setRGB(1.04 + 0.05 * twi, 1.0, 0.95 + 0.04 * (1 - twi) + 0.05 * st.cloud);
+      gr.uSat.value -= 0.12 * this.cold;
+      gr.uShadowTint.value.z += 0.06 * this.cold; gr.uHighTint.value.x += 0.04 * this.heat; gr.uHighTint.value.z -= 0.05 * this.heat;
       if (st.dust > 0.01) gr.uHighTint.value.lerp(this._tmpB.setRGB(1.15, 0.95, 0.7), st.dust * 0.7);
     }
 
@@ -365,7 +395,7 @@ export class WeatherSystem {
     // HUD clock
     if (this.hudEl) {
       const hh = Math.floor(this.hour), mm = Math.floor((this.hour - hh) * 60);
-      const txt = `Day ${this.day}  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${this.label}`;
+      const txt = `Day ${this.day}  ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}  ·  ${this.label}  ·  ${Math.round(this.temperature)}°C`;
       if (txt !== this._lastTxt) { this.hudEl.textContent = txt; this._lastTxt = txt; }
     }
   }

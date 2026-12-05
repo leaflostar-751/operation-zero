@@ -1,9 +1,9 @@
 {
- "date": "2026-12-04T23:54:22.126Z",
- "label": "after world_fix, soft species rule aligned",
+ "date": "2026-12-05T15:12:00.160Z",
+ "label": "after entrance + plot wall fixes",
  "counts": {
   "buildings": 17358,
-  "trees": 43191,
+  "trees": 42696,
   "arterialRoads": 29,
   "speciesUsed": 17,
   "typesUsed": 9
@@ -11,8 +11,8 @@
  "verdicts": [
   {
    "id": "buildingOverlap",
-   "status": "WARN",
-   "text": "1 overlapping pairs (0 deeper than 1 m)"
+   "status": "PASS",
+   "text": "0 overlapping pairs (0 deeper than 1 m)"
   },
   {
    "id": "buildingOnRoad",
@@ -50,6 +50,26 @@
    "text": "0 trees standing in the canal water"
   },
   {
+   "id": "treeOnPlotWall",
+   "status": "PASS",
+   "text": "0 trees stand on a compound wall line"
+  },
+  {
+   "id": "treeInEntrance",
+   "status": "PASS",
+   "text": "0 trees stand in a house entrance / gate approach"
+  },
+  {
+   "id": "plotWallOnRoad",
+   "status": "PASS",
+   "text": "0 compound walls reach into an arterial carriageway"
+  },
+  {
+   "id": "houseInsidePlotWall",
+   "status": "PASS",
+   "text": "0 house footprints cut through a neighbour's compound wall"
+  },
+  {
    "id": "treesOnSameSpot",
    "status": "PASS",
    "text": "0 tree pairs closer than 50 cm"
@@ -71,34 +91,27 @@
   }
  ],
  "key": {
-  "overlapPairs": 1,
+  "overlapPairs": 0,
   "onRoad": 0,
   "kerb": 0,
   "treeOnRoad": 0,
   "treeInBuilding": 0,
   "sameSpot": 0,
+  "treeOnPlotWall": 0,
+  "treeInEntrance": 0,
+  "plotWallOnRoad": 0,
+  "houseInPlotWall": 0,
   "roadAlign10": 69.4,
   "blockAlign10": 94.4,
   "barePct": 34
  },
  "findings": {
   "buildingOverlap": {
-   "byTypePair": {
-    "old_haveli+old_haveli": 1
-   },
-   "pairs": 1,
-   "buildingsInvolved": 2,
+   "byTypePair": {},
+   "pairs": 0,
+   "buildingsInvolved": 0,
    "deeper_than_1m": 0,
-   "worst": [
-    {
-     "a": 5852,
-     "b": 5914,
-     "x": -972.8,
-     "z": 882,
-     "types": "old_haveli+old_haveli",
-     "depth": 0.3
-    }
-   ]
+   "worst": []
   },
   "buildingOnRoad": {
    "count": 0,
@@ -142,6 +155,26 @@
   "treesOnSameSpot": {
    "count": 0,
    "worst": []
+  },
+  "treeOnPlotWall": {
+   "count": 0,
+   "worst": [],
+   "note": "tree trunk within 60 cm of a compound wall line (houses: 2167 walled)"
+  },
+  "treeInEntrance": {
+   "count": 0,
+   "worst": [],
+   "note": "tree or bush in the door path / garage forecourt / gate approach of a walled house"
+  },
+  "plotWallOnRoad": {
+   "count": 0,
+   "worst": [],
+   "note": "a corner of the 1.9 m wall reaches into an arterial carriageway"
+  },
+  "houseInsidePlotWall": {
+   "count": 0,
+   "worst": [],
+   "note": "another house footprint cuts through this house's wall rectangle"
   },
   "alignment": {
    "alongRoads": {
@@ -296,7 +329,7 @@
   },
   "counts": {
    "buildings": 17358,
-   "trees": 43191,
+   "trees": 42696,
    "arterialRoads": 29,
    "speciesUsed": 17,
    "typesUsed": 9

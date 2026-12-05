@@ -74,15 +74,19 @@ export function installOzDebug(app) {
       /** vertical ray down from each tree base against all visible non-tree meshes. gap = base - surface below */
       floatingTrees(tol = 0.3) {
         const t = trees(), cands = supportMeshes(), rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0); rc.firstHitOnly = true;
-        const bad = [];
+        const bad = [], allowed = [];
         for (const tr of t) {
           rc.set(new THREE.Vector3(tr.x, tr.y + 60, tr.z), down);
           const h = rc.intersectObjects(cands, false).find((x) => x.point.y <= tr.y + 6);
           const gap = h ? r2(tr.y - h.point.y) : null;
           if (gap === null) bad.push({ ...tr, gap, why: 'no surface below' });
-          else if (Math.abs(gap) > tol) bad.push({ ...tr, gap, why: gap > 0 ? 'FLOATING' : 'SUNK/inside' });
+          else if (Math.abs(gap) > tol) {
+            // a hedge or bougainvillea growing over a 1.9-2.1 m compound wall is natural, not a fault: reported as `allowed`
+            if (/bougain|hedge/.test(tr.type) && gap < -1.5 && gap > -2.3) allowed.push({ ...tr, gap, why: 'climber on wall' });
+            else bad.push({ ...tr, gap, why: gap > 0 ? 'FLOATING' : 'SUNK/inside' });
+          }
         }
-        return { checked: t.length, tolerance: tol, findings: bad };
+        return { checked: t.length, tolerance: tol, findings: bad, allowed };
       },
       /** trees whose trunk is inside a blocking collider footprint */
       treesInsideColliders() {

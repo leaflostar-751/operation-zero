@@ -29,3 +29,37 @@ export const segDist = (px, pz, a, b) => {
 };
 export const inPoly = (x, z, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
 
+
+// ---- compound (plot) wall: CityV2.compoundWall() puts a 1.9 m wall around crest_modern / crest_classic / bungalow houses.
+// In the house's own frame it runs x = -w/2-0.9 .. w/2+0.9 and z = -d/2-0.4 .. d/2+2.4 (the front, with the gate, is +z).
+// A tree whose trunk stands on that line is "in the wall" (found by GOKU on 2 trees: the ray test showed them 1.9-2.07 m below the wall top).
+export const WALLED_TYPES = new Set(['crest_modern', 'crest_classic', 'bungalow']);
+export const compoundRect = (b) => {   // oriented rectangle of the wall line, same yaw convention as corners()
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw), cz = 1.0;   // local centre (0, +1.0): (2.4 - 0.4) / 2
+  return { x: b.x + s * cz, z: b.z + c * cz, yaw: b.yaw, w: b.w + 1.8, d: b.d + 2.8 };
+};
+export function distPointOutline(px, pz, r) {   // distance from a point to the OUTLINE of an oriented rectangle (inside or outside)
+  const rx = px - r.x, rz = pz - r.z, c = Math.cos(r.yaw), s = Math.sin(r.yaw);
+  const lx = rx * c - rz * s, lz = rx * s + rz * c, hw = r.w / 2, hd = r.d / 2;
+  const dx = Math.abs(lx) - hw, dz = Math.abs(lz) - hd;
+  if (dx > 0 || dz > 0) return Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
+  return -Math.max(dx, dz);   // inside: distance to the nearest wall
+}
+
+// ---- entrance keep-outs: GOKU found 3 trees standing under a classic kothi's portico balcony (ray: slab top 3.58 m above the tree foot).
+// The door path, the garage forecourt and the gate must stay clear of trees. Local frame as in HouseKit (front = +z).
+export function entranceZones(b) {
+  if (!WALLED_TYPES.has(b.type)) return [];
+  const hd = b.d / 2, hw = b.w / 2, z = [];
+  const gu = { crest_classic: -hw + 1.2, crest_modern: -hw + 2.4, bungalow: -hw + 1.5 }[b.type];
+  if (!b.noWall) z.push({ x0: gu - 2.4, x1: gu + 2.4, z0: hd + 1.8, z1: hd + 5.2 });              // street -> gate
+  if (b.type === 'crest_classic') z.push({ x0: -3.1, x1: 3.1, z0: hd - 0.2, z1: hd + 2.7 });      // portico + balcony above
+  if (b.type === 'crest_modern') z.push({ x0: -hw - 0.5, x1: hw + 0.5, z0: hd - 2.0, z1: hd + 2.4 });   // garage forecourt, porch, cantilevered upper floor
+  if (b.type === 'bungalow') z.push({ x0: -2.1, x1: 2.1, z0: hd - 0.2, z1: hd + 2.0 });           // porch
+  return z;
+}
+export function inEntrance(b, px, pz) {
+  const zs = entranceZones(b); if (!zs.length) return false;
+  const rx = px - b.x, rz = pz - b.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw), lx = rx * c - rz * s, lz = rx * s + rz * c;
+  return zs.some((q) => lx >= q.x0 && lx <= q.x1 && lz >= q.z0 && lz <= q.z1);
+}

@@ -24,14 +24,14 @@ const B = [], T = [];
 for (const f of fs.readdirSync(DATA)) {
   if (!/^t_.*\.json$/.test(f)) continue;
   const t = JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'));
-  for (const b of t.b) B.push({ x: b[0], z: b[1], yaw: b[2], w: b[3], d: b[4], floors: b[5], type: TYPES[b[6]], seed: b[7] });
+  for (const b of t.b) B.push({ x: b[0], z: b[1], yaw: b[2], w: b[3], d: b[4], floors: b[5], type: TYPES[b[6]], seed: b[7], noWall: !!b[8] });
   for (const q of t.t) T.push({ x: q[0], z: q[1], sp: SPECIES[q[2]], s: q[3] });
 }
 const SOFT = new Set(['hedge', 'bougain_w', 'bougain_m']);   // bushes may be planted on top of each other (colour mixes)
 const r1 = (n) => Math.round(n * 10) / 10, r2 = (n) => Math.round(n * 100) / 100, pct = (a, b) => (b ? r1((100 * a) / b) : 0);
 const med = (a) => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
 
-import { corners, axes, satDepth, distPointRect, segDist, inPoly } from './worldgeo.mjs';
+import { corners, axes, satDepth, distPointRect, segDist, inPoly, WALLED_TYPES, compoundRect, distPointOutline, inEntrance } from './worldgeo.mjs';
 
 // ---------- spatial grids
 const G = 40, key = (i, j) => i * 100003 + j;
@@ -113,6 +113,25 @@ const worst = (arr, n = 8) => arr.sort((p, q) => q.depth - p.depth).slice(0, n);
   findings.treeInCanal = { count: inCanal.length, worst: worst(inCanal, 5) };
   findings.treesOnSameSpot = { count: twin.length, worst: twin.slice(0, 5) };
 }
+// ---------- 3b. the plot (compound) wall that walled houses carry: trees on the wall line, wall on a road, other houses inside it
+{
+  const treeOnWall = [], wallOnRoad = [], houseInWall = [], treeInEntrance = []; let walled = 0;
+  B.forEach((b, i) => {
+    if (!WALLED_TYPES.has(b.type) || b.noWall) return; walled++;
+    const cr = compoundRect(b), cs = [...corners(cr)];
+    for (const [cx, cz] of cs) { const q = nearestRoad(cx, cz); if (q && q.edge < -0.3) { wallOnRoad.push({ x: r1(b.x), z: r1(b.z), type: b.type, road: q.road, depth: r2(-q.edge) }); break; } }
+    const gi = Math.floor(b.x / G), gj = Math.floor(b.z / G);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      for (const j of bGrid.get(gi + di, gj + dj)) { if (j === i) continue; const o = B[j]; const d = satDepth(cr, o, 0.15); if (d > 0.3 && !houseInWall.some((h) => h.a === j && h.b === i)) houseInWall.push({ a: i, b: j, x: r1(b.x), z: r1(b.z), type: b.type + ' wall vs ' + o.type, depth: r2(d) }); }
+      for (const ti of tGrid.get(gi + di, gj + dj)) { const t = T[ti]; if (inEntrance(b, t.x, t.z) && !treeInEntrance.some((q) => q.ti === ti)) treeInEntrance.push({ ti, x: r1(t.x), z: r1(t.z), sp: t.sp, type: b.type, depth: 1 });
+        if (SOFT.has(t.sp)) continue; const d = distPointOutline(t.x, t.z, cr); if (Math.abs(d) < 0.6 && !treeOnWall.some((q) => q.ti === ti)) treeOnWall.push({ ti, x: r1(t.x), z: r1(t.z), sp: t.sp, type: b.type, depth: r2(0.6 - Math.abs(d)) }); }
+    }
+  });
+  findings.treeOnPlotWall = { count: treeOnWall.length, worst: worst(treeOnWall, 5), note: 'tree trunk within 60 cm of a compound wall line (houses: ' + walled + ' walled)' };
+  findings.treeInEntrance = { count: treeInEntrance.length, worst: worst(treeInEntrance, 5), note: 'tree or bush in the door path / garage forecourt / gate approach of a walled house' };
+  findings.plotWallOnRoad = { count: wallOnRoad.length, worst: worst(wallOnRoad, 5), note: 'a corner of the 1.9 m wall reaches into an arterial carriageway' };
+  findings.houseInsidePlotWall = { count: houseInWall.length, worst: worst(houseInWall, 5), note: 'another house footprint cuts through this house\'s wall rectangle' };
+}
 // ---------- 4. alignment
 {
   const fold = (a) => { a = Math.abs(a) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a) * 180 / Math.PI; };
@@ -162,11 +181,15 @@ add('buildingInPark', f.buildingInPark.count + f.buildingInWater.count === 0 ? '
 add('treeOnRoad', f.treeOnRoad.count === 0 ? 'PASS' : f.treeOnRoad.count < 50 ? 'WARN' : 'FAIL', `${f.treeOnRoad.count} trees stand in an arterial carriageway`);
 add('treeInsideBuilding', f.treeInsideBuilding.count === 0 ? 'PASS' : f.treeInsideBuilding.count < 50 ? 'WARN' : 'FAIL', `${f.treeInsideBuilding.count} trees inside a building footprint`);
 add('treeInCanal', f.treeInCanal.count === 0 ? 'PASS' : 'WARN', `${f.treeInCanal.count} trees standing in the canal water`);
+add('treeOnPlotWall', f.treeOnPlotWall.count === 0 ? 'PASS' : f.treeOnPlotWall.count < 25 ? 'WARN' : 'FAIL', `${f.treeOnPlotWall.count} trees stand on a compound wall line`);
+add('treeInEntrance', f.treeInEntrance.count === 0 ? 'PASS' : f.treeInEntrance.count < 25 ? 'WARN' : 'FAIL', `${f.treeInEntrance.count} trees stand in a house entrance / gate approach`);
+add('plotWallOnRoad', f.plotWallOnRoad.count === 0 ? 'PASS' : f.plotWallOnRoad.count < 25 ? 'WARN' : 'FAIL', `${f.plotWallOnRoad.count} compound walls reach into an arterial carriageway`);
+add('houseInsidePlotWall', f.houseInsidePlotWall.count === 0 ? 'PASS' : f.houseInsidePlotWall.count < 50 ? 'WARN' : 'FAIL', `${f.houseInsidePlotWall.count} house footprints cut through a neighbour's compound wall`);
 add('treesOnSameSpot', f.treesOnSameSpot.count === 0 ? 'PASS' : f.treesOnSameSpot.count < 100 ? 'WARN' : 'FAIL', `${f.treesOnSameSpot.count} tree pairs closer than 50 cm`);
 add('alignmentRoads', f.alignment.alongRoads.within10deg >= 70 ? 'PASS' : 'WARN', `${f.alignment.alongRoads.within10deg}% of buildings near an arterial are within 10 deg of its direction`);
 add('alignmentBlocks', f.alignment.withNeighbours.within10deg >= 60 ? 'PASS' : 'WARN', `${f.alignment.withNeighbours.within10deg}% are within 10 deg of their nearest neighbour`);
 add('emptiness', f.emptiness.barePercent < 15 ? 'PASS' : 'WARN', `${f.emptiness.barePercent}% of built-up 50 m cells hold nothing (bare ground)`);
-const run = { date: new Date().toISOString(), label: LABEL, counts: f.counts, verdicts: v, key: { overlapPairs: f.buildingOverlap.pairs, onRoad: f.buildingOnRoad.count, kerb: f.buildingTouchingKerb.count, treeOnRoad: f.treeOnRoad.count, treeInBuilding: f.treeInsideBuilding.count, sameSpot: f.treesOnSameSpot.count, roadAlign10: f.alignment.alongRoads.within10deg, blockAlign10: f.alignment.withNeighbours.within10deg, barePct: f.emptiness.barePercent } };
+const run = { date: new Date().toISOString(), label: LABEL, counts: f.counts, verdicts: v, key: { overlapPairs: f.buildingOverlap.pairs, onRoad: f.buildingOnRoad.count, kerb: f.buildingTouchingKerb.count, treeOnRoad: f.treeOnRoad.count, treeInBuilding: f.treeInsideBuilding.count, sameSpot: f.treesOnSameSpot.count, treeOnPlotWall: f.treeOnPlotWall.count, treeInEntrance: f.treeInEntrance.count, plotWallOnRoad: f.plotWallOnRoad.count, houseInPlotWall: f.houseInsidePlotWall.count, roadAlign10: f.alignment.alongRoads.within10deg, blockAlign10: f.alignment.withNeighbours.within10deg, barePct: f.emptiness.barePercent } };
 fs.writeFileSync(path.join(OUT, 'world_audit.json'), JSON.stringify({ ...run, findings }, null, 1));
 const ledgerPath = path.join(OUT, 'world_audit_ledger.json');
 let ledger = { about: 'GOKU world-arrangement memory: one entry per run, never rewritten.', runs: [] };

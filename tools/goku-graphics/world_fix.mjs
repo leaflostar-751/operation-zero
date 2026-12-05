@@ -8,12 +8,14 @@
 //              overlapping another building: an overlap up to 6 m deep is fixed by pushing both apart along the
 //              shortest way out (no house is moved more than 6 m in total); anything worse removes the smaller building
 //              a push that would put a building on a road or in the canal is undone and the smaller one is removed instead
-//   trees      inside a building, on a carriageway (the planted median of a wide avenue is allowed), in the canal water,
+//   plot walls a walled house (crest_modern / crest_classic / bungalow) whose 1.9 m compound wall would cut through a neighbouring house or reach into a road
+//              keeps its house but loses the wall (flag b[8] = 1, read by CityV2: open plot)
+//   trees      on a compound wall line (hedges and bougainvillea may climb a wall: allowed), inside a building, on a carriageway (the planted median of a wide avenue is allowed), in the canal water,
 //              or on the same spot as an earlier tree -> removed
 // Only the v2 map data is touched (the default map is not). Everything removed or moved is listed in goku/analysis/world_fix_log.json.
 import fs from 'node:fs';
 import path from 'node:path';
-import { corners, satDepth, distPointRect, segDist, inPoly } from './worldgeo.mjs';
+import { corners, satDepth, distPointRect, segDist, inPoly, WALLED_TYPES, compoundRect, distPointOutline, inEntrance } from './worldgeo.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const APPLY = process.argv.includes('--apply'), DATA = arg('data', 'public/assets/world/v2'), OUT = arg('out', 'goku/analysis');
@@ -50,7 +52,7 @@ const intrudesRoadOrCanal = (b) => {
   return '';
 };
 const area = (b) => b.w * b.d;
-const stats = { buildingsBefore: B.length, treesBefore: T.length, removedBuildings: {}, movedBuildings: 0, removedTrees: {} };
+const stats = { buildingsBefore: B.length, treesBefore: T.length, removedBuildings: {}, movedBuildings: 0, removedTrees: {}, plotWallsDropped: 0 };
 const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
 
 // ---- 1. buildings that cannot stay
@@ -91,13 +93,26 @@ for (; passes < 10; passes++) {
 for (const p of overlapPairs()) { const A = B[p.i], Bb = B[p.j]; if (A.gone || Bb.gone) continue; const v = area(A) <= area(Bb) ? A : Bb; v.gone = true; v.why = 'overlap left after ' + passes + ' passes'; bump(stats.removedBuildings, 'overlap'); }
 stats.movedBuildings = B.filter((b) => !b.gone && b.moved > 0).length;
 
+// ---- 2b. plot walls that would cut through a neighbour or reach into a road: the wall is dropped (open plot), the house stays
+const wallGridB = mk(); B.forEach((b, i) => { if (b.gone) return; const r = Math.hypot(b.w, b.d) / 2 + 4; for (let gi = Math.floor((b.x - r) / G); gi <= Math.floor((b.x + r) / G); gi++) for (let gj = Math.floor((b.z - r) / G); gj <= Math.floor((b.z + r) / G); gj++) wallGridB.add(gi, gj, i); });
+B.forEach((b, i) => {
+  if (b.gone || !WALLED_TYPES.has(b.type)) return;
+  const cr = compoundRect(b); let why = '';
+  for (const [cx, cz] of corners(cr)) { const q = roadEdge(cx, cz); if (q && q.edge < -0.3) { why = 'wall on road'; break; } }
+  if (!why) { const seen = new Set(); for (const j of wallGridB.get(Math.floor(b.x / G), Math.floor(b.z / G))) { if (j === i || seen.has(j) || B[j].gone) continue; seen.add(j); if (satDepth(cr, B[j], SHRINK) > TOL) { why = 'wall cuts a neighbour'; break; } } }
+  if (why) { b.noWall = true; stats.plotWallsDropped++; bump(stats.plotWallReasons ||= {}, why); }
+});
+
 // ---- 3. trees (against the repaired buildings)
 const bGrid = mk(); B.forEach((b, i) => { if (b.gone) return; const r = Math.hypot(b.w, b.d) / 2; for (let gi = Math.floor((b.x - r) / G); gi <= Math.floor((b.x + r) / G); gi++) for (let gj = Math.floor((b.z - r) / G); gj <= Math.floor((b.z + r) / G); gj++) bGrid.add(gi, gj, i); });
 const tGrid = mk(); T.forEach((t, i) => tGrid.add(Math.floor(t.x / G), Math.floor(t.z / G), i));
+const wallRects = new Map(); B.forEach((b, i) => { if (!b.gone && !b.noWall && WALLED_TYPES.has(b.type)) wallRects.set(i, compoundRect(b)); });
 T.forEach((t, i) => {
   const road = roadEdge(t.x, t.z);
   if (road && road.edge < -0.4 && !(road.hw >= 11 && road.dist < 3)) { t.gone = true; t.why = 'on road'; bump(stats.removedTrees, t.why); return; }
   if (canalDist(t.x, t.z) < I.canal.w * 0.31 - 0.5) { t.gone = true; t.why = 'in canal water'; bump(stats.removedTrees, t.why); return; }
+  for (const bi of wallGridB.get(Math.floor(t.x / G), Math.floor(t.z / G))) if (!B[bi].gone && inEntrance(B[bi], t.x, t.z)) { t.gone = true; t.why = 'in entrance'; bump(stats.removedTrees, t.why); return; }
+  if (!SOFT.has(t.sp)) for (const bi of wallGridB.get(Math.floor(t.x / G), Math.floor(t.z / G))) { const cr = wallRects.get(bi); if (cr && Math.abs(distPointOutline(t.x, t.z, cr)) < 0.6) { t.gone = true; t.why = 'on plot wall'; bump(stats.removedTrees, t.why); return; } }
   if (!SOFT.has(t.sp)) for (const bi of bGrid.get(Math.floor(t.x / G), Math.floor(t.z / G))) if (distPointRect(t.x, t.z, B[bi]) < 0.25) { t.gone = true; t.why = 'inside building'; bump(stats.removedTrees, t.why); return; }
   if (!SOFT.has(t.sp)) for (const j of tGrid.get(Math.floor(t.x / G), Math.floor(t.z / G))) { if (j >= i || T[j].gone || SOFT.has(T[j].sp)) continue; if (Math.hypot(T[j].x - t.x, T[j].z - t.z) < 0.5) { t.gone = true; t.why = 'same spot as an earlier tree'; bump(stats.removedTrees, t.why); return; } }
 });
@@ -111,7 +126,7 @@ if (!APPLY) { console.log('DRY RUN: nothing was written. Add --apply to rewrite 
 const log = { date: new Date().toISOString(), stats, removedBuildings: B.filter((b) => b.gone).map((b) => [r2(b.x), r2(b.z), b.type, b.why]), movedBuildings: B.filter((b) => !b.gone && b.moved > 0).length, removedTrees: T.filter((t) => t.gone).map((t) => [r2(t.x), r2(t.z), t.sp, t.why]) };
 tiles.forEach((tl, ti) => {
   const nb = B.filter((b) => b.ti === ti), nt = T.filter((t) => t.ti === ti);
-  const nbNew = nb.filter((b) => !b.gone).map((b) => { const o = tl.b[b.bi].slice(); o[0] = r2(b.x); o[1] = r2(b.z); return o; });
+  const nbNew = nb.filter((b) => !b.gone).map((b) => { const o = tl.b[b.bi].slice(); o[0] = r2(b.x); o[1] = r2(b.z); if (b.noWall) o[8] = 1; return o; });
   const ntNew = nt.filter((t) => !t.gone).map((t) => tl.t[t.qi]);
   fs.writeFileSync(path.join(DATA, tl.f), JSON.stringify({ b: nbNew, t: ntNew }));
   if (I.tiles[tl.k]) { I.tiles[tl.k][0] = nbNew.length; I.tiles[tl.k][1] = ntNew.length; }
