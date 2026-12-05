@@ -197,7 +197,15 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   float gr = smoothstep(0.0, 0.03, tint.g - tint.r);
   float luma = dot(mix(dA.rgb, gA.rgb, gr), vec3(0.2126, 0.7152, 0.0722)), ref = mix(0.0994, 0.1439, gr);
   float mott = 0.84 + 0.32 * (vn(wp * 0.011) * 0.6 + vn(wp * 0.07) * 0.4);
-  diffuseColor.rgb *= tint * clamp(luma / ref, 0.45, 2.2) * mott;`);
+  diffuseColor.rgb *= tint * clamp(luma / ref, 0.45, 2.2) * mott;
+  // OZ-032: ground was one flat colour at eye level (GOKU audit). Add the scales a real lawn/field has: 3 m clumps, 80 cm tufts and
+  // 15 cm grain, with warm dry patches and cool lush ones. The fine layers fade out with distance so they never shimmer.
+  float fd = 1.0 - smoothstep(18.0, 70.0, distance(vWp, cameraPosition));
+  float pa = vn(wp * 0.33) * 0.55 + vn(wp * 1.25 + 7.3) * 0.30 + (vn(wp * 6.1 + 3.1) * 0.6 + vn(wp * 13.0) * 0.4) * 0.15 * fd;
+  vec3 lush = vec3(0.80, 0.96, 0.80), dry = vec3(1.10, 1.02, 0.82);
+  vec3 vary = mix(lush, dry, smoothstep(0.34, 0.70, pa));
+  diffuseColor.rgb *= mix(vec3(0.93 + 0.14 * pa), vary * (0.82 + 0.34 * pa), gr);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 0.62) * vec3(1.04, 1.0, 0.88), gr);   // dusty lawn, not neon`);
     };
     // A single 14 km plane has huge triangles: their float32 depth interpolation error is centimetres, so the ground leaked over roads
     // (4 cm apart) at low camera angles. Use a 100 m grid patch that follows the camera instead (shader works in world coordinates).
@@ -210,7 +218,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   _buildMaterials() {
     const L = (n, o = {}) => this.lib.get(n, o);
     this.roadMat = {
-      asphalt_new: L('asphalt_new'), asphalt_worn: L('asphalt_worn'), concrete_pale: L('concrete_pale'), gravel: L('gravel'), paving: L('paving', { tint: 0xc9b4a2 }), dirt: L('dirt'), grass: L('grass'),
+      asphalt_new: L('asphalt_new'), asphalt_worn: L('asphalt_worn'), concrete_pale: L('concrete_pale', { tint: 0xc6c4be }), gravel: L('gravel'), paving: L('paving', { tint: 0xc9b4a2 }), dirt: L('dirt'), grass: L('grass'),
       paint_white: new THREE.MeshStandardMaterial({ color: 0xcdcdc6, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       paint_yellow: new THREE.MeshStandardMaterial({ color: 0xc79a1c, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       paint_metal: new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.5, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }),
@@ -415,6 +423,19 @@ float leafN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     const I = this.index; this.parkProps = [];
     this.waterMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.88 });
     this.parkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
+    // OZ-032: park paths/plaza were flat cream (vertex colour only). Paving joints + per-slab tone, only on the thin path layers (y < 12 cm).
+    this.parkMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWp;
+float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  if (vWp.y < 0.12) {
+    vec2 q = vWp.xz / 0.55; vec2 f = abs(fract(q) - 0.5); float j = smoothstep(0.455, 0.5, max(f.x, f.y));
+    float fdp = 1.0 - smoothstep(14.0, 55.0, distance(vWp, cameraPosition));
+    diffuseColor.rgb *= (0.90 + 0.20 * ph(floor(q))) * (1.0 - 0.34 * j * fdp) * (0.94 + 0.12 * ph(floor(vWp.xz * 9.0)) * fdp);
+  }`);
+    };
     const addMesh = (g, mat, name, shadow = false) => { if (!g) return; const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = shadow; m.name = name; this.group.add(m); };
     for (const pk of I.parks || []) {
       if (pk.kind === 'water') { addMesh(waterPolygon(pk.pts, 0.0), this.waterMat, 'water_' + pk.id); continue; }

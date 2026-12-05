@@ -1,0 +1,922 @@
+{
+ "date": "2026-12-04T23:59:44.148Z",
+ "label": "model audit with v2 trees + self-test",
+ "verdicts": [
+  {
+   "id": "symmetry:apex-gt",
+   "status": "PASS",
+   "text": "99.84% of surface voxels have a mirror partner; biggest mismatch near x=0.33 y=0.36 z=0.34 (mesh)"
+  },
+  {
+   "id": "symmetry:stallion",
+   "status": "PASS",
+   "text": "99.85% of surface voxels have a mirror partner; biggest mismatch near x=0.34 y=0.43 z=0.33 (mesh)"
+  },
+  {
+   "id": "symmetry:ranger",
+   "status": "PASS",
+   "text": "98.96% of surface voxels have a mirror partner; biggest mismatch near x=0.4 y=2.05 z=-0.71 (mesh)"
+  },
+  {
+   "id": "symmetry:vortex",
+   "status": "PASS",
+   "text": "99.87% of surface voxels have a mirror partner; biggest mismatch near x=0.4 y=1.06 z=0.18 (mesh)"
+  },
+  {
+   "id": "symmetry:sprint-r",
+   "status": "WARN",
+   "text": "94.71% of surface voxels have a mirror partner; biggest mismatch near x=-0.21 y=0.36 z=-0.65 (mesh)"
+  },
+  {
+   "id": "symmetry:hatch",
+   "status": "PASS",
+   "text": "98.11% of surface voxels have a mirror partner; biggest mismatch near x=0.58 y=0.67 z=-0.62 (mesh)"
+  },
+  {
+   "id": "symmetry:sedan",
+   "status": "PASS",
+   "text": "98.35% of surface voxels have a mirror partner; biggest mismatch near x=0.75 y=0.69 z=0.19 (mesh)"
+  },
+  {
+   "id": "symmetry:suv",
+   "status": "PASS",
+   "text": "99.01% of surface voxels have a mirror partner; biggest mismatch near x=-0.39 y=0.92 z=0.68 (mesh)"
+  },
+  {
+   "id": "symmetry:pickup",
+   "status": "PASS",
+   "text": "98.13% of surface voxels have a mirror partner; biggest mismatch near x=0.87 y=1.1 z=-1.67 (mesh)"
+  },
+  {
+   "id": "symmetry:van",
+   "status": "PASS",
+   "text": "98.45% of surface voxels have a mirror partner; biggest mismatch near x=-0.38 y=1.04 z=1 (mesh)"
+  },
+  {
+   "id": "symmetry:bike70",
+   "status": "PASS",
+   "text": "95.9% of surface voxels have a mirror partner; biggest mismatch near x=0.13 y=0.35 z=-0.37 (mesh)"
+  },
+  {
+   "id": "symmetry:hero",
+   "status": "PASS",
+   "text": "99.96% matched; biggest mismatch near x=0.14 y=1.66 z=0.12 (mesh) (rifle/holster/damage are deliberate asymmetry)"
+  },
+  {
+   "id": "symmetry:zombie",
+   "status": "PASS",
+   "text": "99.98% matched; biggest mismatch near x=0.19 y=1.02 z=0.08 (mesh) (rifle/holster/damage are deliberate asymmetry)"
+  },
+  {
+   "id": "ground:apex-gt",
+   "status": "PASS",
+   "text": "lowest point 0 m above the car's own origin height"
+  },
+  {
+   "id": "ground:stallion",
+   "status": "PASS",
+   "text": "lowest point 0 m above the car's own origin height"
+  },
+  {
+   "id": "ground:ranger",
+   "status": "PASS",
+   "text": "lowest point 0 m above the car's own origin height"
+  },
+  {
+   "id": "ground:vortex",
+   "status": "PASS",
+   "text": "lowest point 0 m above the car's own origin height"
+  },
+  {
+   "id": "ground:sprint-r",
+   "status": "PASS",
+   "text": "lowest point 0 m above the car's own origin height"
+  },
+  {
+   "id": "ground:hatch",
+   "status": "PASS",
+   "text": "lowest point -0.04 m above the car's own origin height"
+  },
+  {
+   "id": "ground:sedan",
+   "status": "PASS",
+   "text": "lowest point -0.05 m above the car's own origin height"
+  },
+  {
+   "id": "ground:suv",
+   "status": "PASS",
+   "text": "lowest point -0.06 m above the car's own origin height"
+  },
+  {
+   "id": "ground:pickup",
+   "status": "PASS",
+   "text": "lowest point -0.06 m above the car's own origin height"
+  },
+  {
+   "id": "ground:van",
+   "status": "PASS",
+   "text": "lowest point -0.05 m above the car's own origin height"
+  },
+  {
+   "id": "ground:bike70",
+   "status": "PASS",
+   "text": "lowest point 0 m above the car's own origin height"
+  },
+  {
+   "id": "treebase:neem",
+   "status": "FAIL",
+   "text": "lowest point of the model is -0.23 m from the ground it is planted on (10.4 m tall)"
+  },
+  {
+   "id": "treebase:shisham",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.14 m from the ground it is planted on (12.7 m tall)"
+  },
+  {
+   "id": "treebase:kikar",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.19 m from the ground it is planted on (7.6 m tall)"
+  },
+  {
+   "id": "treebase:eucalyptus",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.04 m from the ground it is planted on (16.3 m tall)"
+  },
+  {
+   "id": "treebase:ashoka",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.1 m from the ground it is planted on (11.1 m tall)"
+  },
+  {
+   "id": "treebase:datepalm",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.2 m from the ground it is planted on (12.1 m tall)"
+  },
+  {
+   "id": "treebase:fanpalm",
+   "status": "PASS",
+   "text": "lowest point of the model is 0 m from the ground it is planted on (13.2 m tall)"
+  },
+  {
+   "id": "treebase:banyan",
+   "status": "FAIL",
+   "text": "lowest point of the model is -0.38 m from the ground it is planted on (12.4 m tall)"
+  },
+  {
+   "id": "treebase:mango",
+   "status": "FAIL",
+   "text": "lowest point of the model is -0.22 m from the ground it is planted on (11 m tall)"
+  },
+  {
+   "id": "treebase:poplar",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.1 m from the ground it is planted on (19.2 m tall)"
+  },
+  {
+   "id": "treebase:gulmohar",
+   "status": "FAIL",
+   "text": "lowest point of the model is -0.24 m from the ground it is planted on (8.1 m tall)"
+  },
+  {
+   "id": "treebase:amaltas",
+   "status": "FAIL",
+   "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.6 m tall)"
+  },
+  {
+   "id": "treebase:bougain_m",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.16 m from the ground it is planted on (2.4 m tall)"
+  },
+  {
+   "id": "treebase:bougain_w",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.02 m from the ground it is planted on (2.4 m tall)"
+  },
+  {
+   "id": "treebase:hedge",
+   "status": "FAIL",
+   "text": "lowest point of the model is -0.41 m from the ground it is planted on (1.7 m tall)"
+  },
+  {
+   "id": "treebase:bamboo",
+   "status": "PASS",
+   "text": "lowest point of the model is -0.01 m from the ground it is planted on (8 m tall)"
+  },
+  {
+   "id": "treebase:dead",
+   "status": "FAIL",
+   "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.9 m tall)"
+  },
+  {
+   "id": "selftest:symmetry-detects-a-lopsided-box",
+   "status": "PASS",
+   "text": "score 99.84% -> 97.92% after bolting a box on one side; hotspot [1.06,0.87,0.23] vs box [0.97,0.9,0]"
+  },
+  {
+   "id": "trees@0,4",
+   "status": "WARN",
+   "text": "97 trees ray-tested: 1 floating/sunk beyond 15 cm (0 with no surface), worst gap 0.67 m, 0 inside solids"
+  },
+  {
+   "id": "trees@336,34",
+   "status": "FAIL",
+   "text": "153 trees ray-tested: 24 floating/sunk beyond 15 cm (0 with no surface), worst gap 2.07 m, 0 inside solids"
+  },
+  {
+   "id": "trees@-900,300",
+   "status": "PASS",
+   "text": "0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+  },
+  {
+   "id": "trees@600,-300",
+   "status": "PASS",
+   "text": "0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+  },
+  {
+   "id": "trees@-1400,700",
+   "status": "PASS",
+   "text": "0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+  }
+ ],
+ "result": {
+  "vehicles": [
+   {
+    "type": "apex-gt",
+    "bike": false,
+    "symmetryPct": 99.84,
+    "voxels": 10770,
+    "sizeM": [
+     1.94,
+     1.3,
+     4.67
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.33,
+      0.36,
+      0.34
+     ],
+     "voxels": 8
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      13
+     ],
+     [
+      "steeringRotor",
+      4
+     ]
+    ]
+   },
+   {
+    "type": "stallion",
+    "bike": false,
+    "symmetryPct": 99.85,
+    "voxels": 10737,
+    "sizeM": [
+     1.99,
+     1.41,
+     4.99
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.34,
+      0.43,
+      0.33
+     ],
+     "voxels": 7
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      16
+     ]
+    ]
+   },
+   {
+    "type": "ranger",
+    "bike": false,
+    "symmetryPct": 98.96,
+    "voxels": 12997,
+    "sizeM": [
+     2.16,
+     2.14,
+     4.76
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.4,
+      2.05,
+      -0.71
+     ],
+     "voxels": 31
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      111
+     ],
+     [
+      "steeringRotor",
+      24
+     ]
+    ]
+   },
+   {
+    "type": "vortex",
+    "bike": false,
+    "symmetryPct": 99.87,
+    "voxels": 10578,
+    "sizeM": [
+     2.04,
+     1.28,
+     4.95
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.4,
+      1.06,
+      0.18
+     ],
+     "voxels": 7
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      7
+     ],
+     [
+      "steeringRotor",
+      7
+     ]
+    ]
+   },
+   {
+    "type": "sprint-r",
+    "bike": true,
+    "symmetryPct": 94.71,
+    "voxels": 8447,
+    "sizeM": [
+     0.76,
+     1.18,
+     2.04
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      -0.21,
+      0.36,
+      -0.65
+     ],
+     "voxels": 85
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      447
+     ]
+    ]
+   },
+   {
+    "type": "hatch",
+    "bike": false,
+    "symmetryPct": 98.11,
+    "voxels": 12992,
+    "sizeM": [
+     1.67,
+     1.63,
+     3.48
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.58,
+      0.67,
+      -0.62
+     ],
+     "voxels": 41
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      246
+     ]
+    ]
+   },
+   {
+    "type": "sedan",
+    "bike": false,
+    "symmetryPct": 98.35,
+    "voxels": 10275,
+    "sizeM": [
+     2,
+     1.63,
+     4.53
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.75,
+      0.69,
+      0.19
+     ],
+     "voxels": 33
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      170
+     ]
+    ]
+   },
+   {
+    "type": "suv",
+    "bike": false,
+    "symmetryPct": 99.01,
+    "voxels": 10755,
+    "sizeM": [
+     2.11,
+     1.89,
+     4.93
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      -0.39,
+      0.92,
+      0.68
+     ],
+     "voxels": 25
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      106
+     ]
+    ]
+   },
+   {
+    "type": "pickup",
+    "bike": false,
+    "symmetryPct": 98.13,
+    "voxels": 9141,
+    "sizeM": [
+     2.12,
+     1.91,
+     5.33
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.87,
+      1.1,
+      -1.67
+     ],
+     "voxels": 35
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      171
+     ]
+    ]
+   },
+   {
+    "type": "van",
+    "bike": false,
+    "symmetryPct": 98.45,
+    "voxels": 10195,
+    "sizeM": [
+     2.11,
+     2.32,
+     5.33
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      -0.38,
+      1.04,
+      1
+     ],
+     "voxels": 48
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      158
+     ]
+    ]
+   },
+   {
+    "type": "bike70",
+    "bike": true,
+    "symmetryPct": 95.9,
+    "voxels": 4438,
+    "sizeM": [
+     0.71,
+     1.03,
+     1.84
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.13,
+      0.35,
+      -0.37
+     ],
+     "voxels": 60
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      182
+     ]
+    ]
+   }
+  ],
+  "humans": {
+   "hero": {
+    "symmetryPct": 99.96,
+    "voxels": 4995,
+    "sizeM": [
+     0.51,
+     1.9,
+     0.42
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.14,
+      1.66,
+      0.12
+     ],
+     "voxels": 2
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      2
+     ]
+    ]
+   },
+   "zombie": {
+    "symmetryPct": 99.98,
+    "voxels": 4180,
+    "sizeM": [
+     0.46,
+     1.88,
+     0.48
+    ],
+    "unmatchedWorst": {
+     "atXYZ": [
+      0.19,
+      1.02,
+      0.08
+     ],
+     "voxels": 1
+    },
+    "unmatchedByMesh": [
+     [
+      "mesh",
+      1
+     ]
+    ]
+   }
+  },
+  "ground": {
+   "vehicles": [
+    {
+     "type": "apex-gt",
+     "lowestPointAboveGroundM": 0,
+     "groupY": 0
+    },
+    {
+     "type": "stallion",
+     "lowestPointAboveGroundM": 0,
+     "groupY": 0
+    },
+    {
+     "type": "ranger",
+     "lowestPointAboveGroundM": 0,
+     "groupY": 0
+    },
+    {
+     "type": "vortex",
+     "lowestPointAboveGroundM": 0,
+     "groupY": 0
+    },
+    {
+     "type": "sprint-r",
+     "lowestPointAboveGroundM": 0,
+     "groupY": 0
+    },
+    {
+     "type": "hatch",
+     "lowestPointAboveGroundM": -0.04,
+     "groupY": 0
+    },
+    {
+     "type": "sedan",
+     "lowestPointAboveGroundM": -0.05,
+     "groupY": 0
+    },
+    {
+     "type": "suv",
+     "lowestPointAboveGroundM": -0.06,
+     "groupY": 0
+    },
+    {
+     "type": "pickup",
+     "lowestPointAboveGroundM": -0.06,
+     "groupY": 0
+    },
+    {
+     "type": "van",
+     "lowestPointAboveGroundM": -0.05,
+     "groupY": 0
+    },
+    {
+     "type": "bike70",
+     "lowestPointAboveGroundM": 0,
+     "groupY": 0
+    }
+   ],
+   "trees": [
+    {
+     "at": [
+      0,
+      4
+     ],
+     "checked": 97,
+     "floatingOrSunk": 1,
+     "noSurface": 0,
+     "worstGapM": 0.67,
+     "insideColliders": 0
+    },
+    {
+     "at": [
+      336,
+      34
+     ],
+     "checked": 153,
+     "floatingOrSunk": 24,
+     "noSurface": 0,
+     "worstGapM": 2.07,
+     "insideColliders": 0
+    },
+    {
+     "at": [
+      -900,
+      300
+     ],
+     "checked": 0,
+     "floatingOrSunk": 0,
+     "noSurface": 0,
+     "worstGapM": 0,
+     "insideColliders": 0
+    },
+    {
+     "at": [
+      600,
+      -300
+     ],
+     "checked": 0,
+     "floatingOrSunk": 0,
+     "noSurface": 0,
+     "worstGapM": 0,
+     "insideColliders": 0
+    },
+    {
+     "at": [
+      -1400,
+      700
+     ],
+     "checked": 0,
+     "floatingOrSunk": 0,
+     "noSurface": 0,
+     "worstGapM": 0,
+     "insideColliders": 0
+    }
+   ],
+   "heroFeetBoneY": [
+    0.3,
+    0.3
+   ],
+   "treeSpecies": [
+    {
+     "sp": "neem",
+     "lod": "hi",
+     "lowestY": -0.23,
+     "heightM": 10.4
+    },
+    {
+     "sp": "neem",
+     "lod": "lo",
+     "lowestY": -0.23,
+     "heightM": 9.8
+    },
+    {
+     "sp": "shisham",
+     "lod": "hi",
+     "lowestY": -0.14,
+     "heightM": 12.7
+    },
+    {
+     "sp": "shisham",
+     "lod": "lo",
+     "lowestY": -0.14,
+     "heightM": 12.4
+    },
+    {
+     "sp": "kikar",
+     "lod": "hi",
+     "lowestY": -0.19,
+     "heightM": 7.6
+    },
+    {
+     "sp": "kikar",
+     "lod": "lo",
+     "lowestY": -0.17,
+     "heightM": 7.5
+    },
+    {
+     "sp": "eucalyptus",
+     "lod": "hi",
+     "lowestY": -0.04,
+     "heightM": 16.3
+    },
+    {
+     "sp": "eucalyptus",
+     "lod": "lo",
+     "lowestY": -0.04,
+     "heightM": 16.1
+    },
+    {
+     "sp": "ashoka",
+     "lod": "hi",
+     "lowestY": -0.1,
+     "heightM": 11.1
+    },
+    {
+     "sp": "ashoka",
+     "lod": "lo",
+     "lowestY": -0.1,
+     "heightM": 11.1
+    },
+    {
+     "sp": "datepalm",
+     "lod": "hi",
+     "lowestY": -0.2,
+     "heightM": 12.1
+    },
+    {
+     "sp": "datepalm",
+     "lod": "lo",
+     "lowestY": -0.2,
+     "heightM": 12.1
+    },
+    {
+     "sp": "fanpalm",
+     "lod": "hi",
+     "lowestY": 0,
+     "heightM": 13.2
+    },
+    {
+     "sp": "fanpalm",
+     "lod": "lo",
+     "lowestY": 0,
+     "heightM": 13.2
+    },
+    {
+     "sp": "banyan",
+     "lod": "hi",
+     "lowestY": -0.38,
+     "heightM": 12.4
+    },
+    {
+     "sp": "banyan",
+     "lod": "lo",
+     "lowestY": -0.38,
+     "heightM": 11.9
+    },
+    {
+     "sp": "mango",
+     "lod": "hi",
+     "lowestY": -0.22,
+     "heightM": 11
+    },
+    {
+     "sp": "mango",
+     "lod": "lo",
+     "lowestY": -0.22,
+     "heightM": 10.4
+    },
+    {
+     "sp": "poplar",
+     "lod": "hi",
+     "lowestY": -0.1,
+     "heightM": 19.2
+    },
+    {
+     "sp": "poplar",
+     "lod": "lo",
+     "lowestY": -0.1,
+     "heightM": 18.7
+    },
+    {
+     "sp": "gulmohar",
+     "lod": "hi",
+     "lowestY": -0.24,
+     "heightM": 8.1
+    },
+    {
+     "sp": "gulmohar",
+     "lod": "lo",
+     "lowestY": -0.23,
+     "heightM": 7.9
+    },
+    {
+     "sp": "amaltas",
+     "lod": "hi",
+     "lowestY": -0.24,
+     "heightM": 7.6
+    },
+    {
+     "sp": "amaltas",
+     "lod": "lo",
+     "lowestY": -0.23,
+     "heightM": 7.3
+    },
+    {
+     "sp": "bougain_m",
+     "lod": "hi",
+     "lowestY": -0.16,
+     "heightM": 2.4
+    },
+    {
+     "sp": "bougain_m",
+     "lod": "lo",
+     "lowestY": 0.02,
+     "heightM": 2
+    },
+    {
+     "sp": "bougain_w",
+     "lod": "hi",
+     "lowestY": -0.02,
+     "heightM": 2.4
+    },
+    {
+     "sp": "bougain_w",
+     "lod": "lo",
+     "lowestY": 0.17,
+     "heightM": 2.1
+    },
+    {
+     "sp": "hedge",
+     "lod": "hi",
+     "lowestY": -0.41,
+     "heightM": 1.7
+    },
+    {
+     "sp": "hedge",
+     "lod": "lo",
+     "lowestY": 0.02,
+     "heightM": 1
+    },
+    {
+     "sp": "bamboo",
+     "lod": "hi",
+     "lowestY": -0.01,
+     "heightM": 8
+    },
+    {
+     "sp": "bamboo",
+     "lod": "lo",
+     "lowestY": -0.01,
+     "heightM": 8
+    },
+    {
+     "sp": "dead",
+     "lod": "hi",
+     "lowestY": -0.24,
+     "heightM": 7.9
+    },
+    {
+     "sp": "dead",
+     "lod": "lo",
+     "lowestY": -0.23,
+     "heightM": 7.2
+    }
+   ],
+   "groundMeshY": -0.04
+  },
+  "selftest": {
+   "before": 99.84,
+   "after": 97.92,
+   "hotspot": [
+    1.06,
+    0.87,
+    0.23
+   ],
+   "boxAt": [
+    0.97,
+    0.9,
+    0
+   ]
+  }
+ },
+ "errors": []
+}
