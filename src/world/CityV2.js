@@ -63,6 +63,12 @@ const PITCHED = new Set(['bungalow', 'crest_classic', 'farmhouse', 'farm_shed', 
 const HEIGHT_FLOORS = (type, floors) => (type === 'farm_shed' ? 3.3 : type === 'farmhouse' ? 3.2 : floors * FLOOR_H + (type === 'crest_modern' || type === 'crest_classic' || type === 'bungalow' ? 1.2 : 0.4));
 
 
+// wind: the crown moves, the foot stays (bend grows with the square of the height); phase differs per tree; amplitude grows with the weather's wind
+const TREE_SWAY = `
+  { float hh = max(transformed.y, 0.0), bd = clamp(hh / 7.0, 0.0, 1.6); bd *= bd;
+    float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.23, a = uTime * (1.1 + uWind * 1.6) + ph, amp = (0.035 + 0.22 * uWind) * bd;
+    transformed.x += sin(a) * amp + sin(a * 2.3 + ph) * amp * 0.3; transformed.z += cos(a * 0.81 + 1.7) * amp * 0.7; }`;
+const MEDIAN_H = 0.16;   // median grass top: yo + 0.15 in map_plan/v2/road_mesh.py
 const WALLED = { crest_modern: 2.6, crest_classic: 1.2, bungalow: 1.5 };   // plot compound wall + gate (x of the gate centre from the house's left edge)
 /** flat-roof clutter every Pakistani roof has: 1-2 black water tanks, stair head (mumty) on tall blocks */
 function roofFeatures(L, b, type, w, d, H, nf, wall, pitched) {
@@ -114,7 +120,7 @@ function simpleHouse(out, b, lod, type, wallHex, roofHex) {
   };
   winsOn(w, hd, [0, 0, 1], 1); winsOn(w, -hd, [0, 0, -1], 2); winsOn(d, hw, [1, 0, 0], 4); winsOn(d, -hw, [-1, 0, 0], 8);
   roofFeatures(L, b, type, w, d, H, nf, wall, pitched);
-  if (WALLED[type]) compoundWall(L, w, d, WALLED[type], wall);
+  if (WALLED[type] && !b[8]) compoundWall(L, w, d, WALLED[type], wall);   // b[8] = 1: GOKU's world_fix found the wall would cut a neighbour or a road (open plot)
   const dc = lin(rgb(0x4a3322)); L.quad([-0.65, 0, hd + 0.035], [0.65, 0, hd + 0.035], [0.65, 2.2, hd + 0.035], [-0.65, 2.2, hd + 0.035], [0, 0, 1], dc);
 }
 
@@ -135,6 +141,8 @@ export class CityV2 {
     this.tiles = new Map(); this.pending = new Set(); this.chunks = new Map(); this.jobs = []; this.queued = new Set();
     this.roads = []; this.canal = { w: 60, sp: [] }; this.minor = []; this.bounds = null; this.stats = { buildings: 0, solids: 0 };
     this._t = 0; this._tt = 0; this._tf = { x: 1e9, z: 1e9 };
+    // weather / temperature inputs shared with the shaders (set by WeatherSystem through setClimate): wind sways the trees, wetness darkens and glosses every surface
+    this.env = { uTime: { value: 0 }, uWind: { value: 0.25 } }; this._wet = 0; this._wetMats = [];
     this.treeGeos = null;
   }
 
@@ -143,6 +151,7 @@ export class CityV2 {
     this.base = base; this.index = await (await fetch(base + 'index.json')).json();
     const I = this.index; this.types = I.types; this.species = I.species;
     this.roads = I.roads.map((r) => ({ id: r.id, name: r.name, type: r.type, w: r.w, sp: r.pts, bb: this._bb(r.pts, r.w) }));
+    this.divided = this.roads.filter((r) => r.w >= 22);   // dual carriageways: 5 m planted median on the centre line (map_plan/v2/road_mesh.py)
     this.canal = { w: I.canal.w, sp: I.canal.pts }; this.minor = I.minor.map((m) => ({ w: m.w, sp: m.pts }));
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const k of Object.keys(I.tiles)) { const [ix, iz] = k.split('_').map(Number); x0 = Math.min(x0, ix); x1 = Math.max(x1, ix + 1); z0 = Math.min(z0, iz); z1 = Math.max(z1, iz + 1); }
     this.bounds = { minX: x0 * TILE, maxX: x1 * TILE, minZ: z0 * TILE, maxZ: z1 * TILE };
@@ -168,9 +177,26 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   grain *= mix(1.0, (0.84 + 0.22 * st) * (0.88 + 0.16 * st2) * splash, wall);
   diffuseColor.rgb *= grain;`);
     };
+    this._registerWet();
     await this._streamTiles(this.index.spawn.x, this.index.spawn.z, true);
     this._cellLod(this.index.spawn.x, this.index.spawn.z, true); this._runJobs(1e9); this._updateTrees(this.index.spawn.x, this.index.spawn.z, true); this.props.update(this.tiles, this.index.spawn.x, this.index.spawn.z, this.L.lamp, this.L.car);
     this.stats.ms = Math.round(performance.now() - t0);
+  }
+
+  /** every big surface that should get darker and glossier in the rain: remembered with its dry values */
+  _registerWet() {
+    // how much each kind of surface changes when wet (darkening / roughness drop / reflection boost): roads shine, walls darken, grass hardly shines
+    const KIND = { road: { dark: 0.30, rough: 0.50, env: 1.1 }, wall: { dark: 0.16, rough: 0.20, env: 0.30 }, grass: { dark: 0.30, rough: 0.08, env: 0.10 }, paint: { dark: 0.10, rough: 0.35, env: 0.8 } };
+    const list = [[this.houseMat, KIND.wall], [this.groundMat, KIND.grass], [this.parkMat, KIND.grass], ...Object.values(this.roadMat).filter((m) => m && m.isMeshStandardMaterial && !m.polygonOffset).map((m) => [m, KIND.road]),
+      [this.props.lampMat, KIND.paint], [this.props.carMat, KIND.paint]];   // lamp poles and the instanced parked cars get wet too
+    for (const [m, k] of list) if (m && m.color) this._wetMats.push([m, { color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }, k]);
+  }
+  /** called every frame by WeatherSystem: wind drives the tree shader, wetness is applied only when it changed */
+  setClimate({ wet = 0, wind = 0.25 } = {}) {
+    this.env.uWind.value = wind;
+    if (Math.abs(wet - this._wet) < 0.004) return;
+    this._wet = wet;
+    for (const [m, b, k] of this._wetMats) { m.color.copy(b.color).multiplyScalar(1 - k.dark * wet); m.roughness = b.rough * (1 - k.rough * wet); m.envMapIntensity = b.env * (1 + k.env * wet); }
   }
 
   _bb(pts, w) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of pts) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); } return [a - w, b - w, c + w, d + w]; }
@@ -197,7 +223,15 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   float gr = smoothstep(0.0, 0.03, tint.g - tint.r);
   float luma = dot(mix(dA.rgb, gA.rgb, gr), vec3(0.2126, 0.7152, 0.0722)), ref = mix(0.0994, 0.1439, gr);
   float mott = 0.84 + 0.32 * (vn(wp * 0.011) * 0.6 + vn(wp * 0.07) * 0.4);
-  diffuseColor.rgb *= tint * clamp(luma / ref, 0.45, 2.2) * mott;`);
+  diffuseColor.rgb *= tint * clamp(luma / ref, 0.45, 2.2) * mott;
+  // OZ-032: ground was one flat colour at eye level (GOKU audit). Add the scales a real lawn/field has: 3 m clumps, 80 cm tufts and
+  // 15 cm grain, with warm dry patches and cool lush ones. The fine layers fade out with distance so they never shimmer.
+  float fd = 1.0 - smoothstep(18.0, 70.0, distance(vWp, cameraPosition));
+  float pa = vn(wp * 0.33) * 0.55 + vn(wp * 1.25 + 7.3) * 0.30 + (vn(wp * 6.1 + 3.1) * 0.6 + vn(wp * 13.0) * 0.4) * 0.15 * fd;
+  vec3 lush = vec3(0.80, 0.96, 0.80), dry = vec3(1.10, 1.02, 0.82);
+  vec3 vary = mix(lush, dry, smoothstep(0.34, 0.70, pa));
+  diffuseColor.rgb *= mix(vec3(0.93 + 0.14 * pa), vary * (0.82 + 0.34 * pa), gr);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 0.62) * vec3(1.04, 1.0, 0.88), gr);   // dusty lawn, not neon`);
     };
     // A single 14 km plane has huge triangles: their float32 depth interpolation error is centimetres, so the ground leaked over roads
     // (4 cm apart) at low camera angles. Use a 100 m grid patch that follows the camera instead (shader works in world coordinates).
@@ -210,7 +244,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   _buildMaterials() {
     const L = (n, o = {}) => this.lib.get(n, o);
     this.roadMat = {
-      asphalt_new: L('asphalt_new'), asphalt_worn: L('asphalt_worn'), concrete_pale: L('concrete_pale'), gravel: L('gravel'), paving: L('paving', { tint: 0xc9b4a2 }), dirt: L('dirt'), grass: L('grass'),
+      asphalt_new: L('asphalt_new'), asphalt_worn: L('asphalt_worn'), concrete_pale: L('concrete_pale', { tint: 0xc6c4be }), gravel: L('gravel'), paving: L('paving', { tint: 0xc9b4a2 }), dirt: L('dirt'), grass: L('grass'),
       paint_white: new THREE.MeshStandardMaterial({ color: 0xcdcdc6, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       paint_yellow: new THREE.MeshStandardMaterial({ color: 0xc79a1c, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       paint_metal: new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.5, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }),
@@ -244,6 +278,9 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     if (this.tiles.has(k)) return;
     const t = { ix, iz, k, b: tj.b, t: tj.t, cells: new Map(), road: null, trees: new Float32Array(tj.t.length * 5), roadVisible: true };
     tj.t.forEach((q, i) => t.trees.set(q, i * 5));
+    // trees planted in the raised (15 cm) median or on the raised paved footpath of a divided avenue stand on it, not 15 cm inside it (GOKU model_audit: 22 of 150 sampled trees sat 0.16 m low)
+    t.treeY = new Float32Array(tj.t.length);
+    for (let i = 0; i < tj.t.length; i++) { const x = tj.t[i][0], z = tj.t[i][1]; for (const r of this.divided) if (x > r.bb[0] && z > r.bb[1] && x < r.bb[2] && z < r.bb[3]) { const dd = nearestOnPolyline(r.sp, x, z).d, hw = r.w / 2; if (dd < 2.6 || (r.type !== 'highway' && dd > hw - 0.2 && dd < hw + 2.6)) { t.treeY[i] = MEDIAN_H; break; } } }
     // buildings per cell + collision solids
     const solids = [], hash = new Map();
     tj.b.forEach((b, bi) => {
@@ -275,6 +312,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     t.hash = hash;
     if (rb) t.road = this._roadMesh(rb);
     this.tiles.set(k, t);
+    this._tf.x = this._tf.z = 1e9;   // a tile that arrives while the player stands still must get its trees / lamps / parked cars at once (found by GOKU: after a teleport the new tile stayed bare until the player moved 4 m)
   }
 
   _unloadTile(k, t) {
@@ -310,7 +348,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
       const list = [], m = new THREE.Matrix4(), e = new THREE.Euler();
       for (const bi of cell.bs) {
         const b = t.b[bi], type = this.types[b[6]];
-        const g = buildHouse(type, { seed: b[7], lod: 0, w: b[3], d: b[4], floors: b[5], col: this._wall(type, b[7]) });
+        const g = buildHouse(type, { seed: b[7], lod: 0, w: b[3], d: b[4], floors: b[5], col: this._wall(type, b[7]), plot: !b[8] });
         m.compose(new THREE.Vector3(b[0], 0, b[1]), new THREE.Quaternion().setFromEuler(e.set(0, b[2], 0)), new THREE.Vector3(1, 1, 1)); g.applyMatrix4(m);
         if (!g.attributes.color) continue; list.push(g);
       }
@@ -357,7 +395,9 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     const leafCommon = `varying vec2 vLf; uniform sampler2D uLeaf;`;
     this.treeMat.onBeforeCompile = (sh) => {
       sh.uniforms.uLeaf = { value: leafTex };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTw; varying vec2 vLf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLf = uv; vTw = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTw; varying vec2 vLf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLf = uv; vTw = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;' + TREE_SWAY);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWind;');
+      sh.uniforms.uTime = this.env.uTime; sh.uniforms.uWind = this.env.uWind;
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vTw; ${leafCommon}
 float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -400,7 +440,7 @@ float leafN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
         const sp = a[i + 2] | 0, P = this.pool[sp], near = d2 < HI * HI, mesh = near ? P.hi : P.lo, n = near ? nH[sp] : nL[sp];
         if (n >= (near ? 900 : 2200)) continue;
         const sc = a[i + 3]; e.set(0, a[i + 4], 0); q.setFromEuler(e);
-        m.compose(p.set(a[i], 0, a[i + 1]), q, s.set(sc, sc * (0.94 + ((i / 5) % 5) * 0.03), sc)); mesh.setMatrixAt(n, m);
+        m.compose(p.set(a[i], t.treeY[i / 5], a[i + 1]), q, s.set(sc, sc * (0.94 + ((i / 5) % 5) * 0.03), sc)); mesh.setMatrixAt(n, m);
         mesh.setColorAt(n, c.setHSL(0, 0, 0.84 + ((i / 5) % 9) * 0.02));
         if (near) nH[sp]++; else nL[sp]++;
       }
@@ -415,6 +455,19 @@ float leafN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     const I = this.index; this.parkProps = [];
     this.waterMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.88 });
     this.parkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
+    // OZ-032: park paths/plaza were flat cream (vertex colour only). Paving joints + per-slab tone, only on the thin path layers (y < 12 cm).
+    this.parkMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWp;
+float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  if (vWp.y < 0.12) {
+    vec2 q = vWp.xz / 0.55; vec2 f = abs(fract(q) - 0.5); float j = smoothstep(0.455, 0.5, max(f.x, f.y));
+    float fdp = 1.0 - smoothstep(14.0, 55.0, distance(vWp, cameraPosition));
+    diffuseColor.rgb *= (0.90 + 0.20 * ph(floor(q))) * (1.0 - 0.34 * j * fdp) * (0.94 + 0.12 * ph(floor(vWp.xz * 9.0)) * fdp);
+  }`);
+    };
     const addMesh = (g, mat, name, shadow = false) => { if (!g) return; const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = shadow; m.name = name; this.group.add(m); };
     for (const pk of I.parks || []) {
       if (pk.kind === 'water') { addMesh(waterPolygon(pk.pts, 0.0), this.waterMat, 'water_' + pk.id); continue; }
@@ -481,7 +534,7 @@ float leafN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
   update(dt, focus) {
     if (!focus) return;
     if (this.groundMesh) { this.groundMesh.position.x = Math.round(focus.x / 100) * 100; this.groundMesh.position.z = Math.round(focus.z / 100) * 100; }
-    this._t -= dt; this._tt -= dt;
+    this._t -= dt; this._tt -= dt; this.env.uTime.value += dt;
     if (this._t <= 0) {
       this._t = 0.3; this._streamTiles(focus.x, focus.z).catch((e) => console.warn('[CityV2] stream', e)); this._tuneEnv();
       if (Math.hypot(focus.x - this._tf.x, focus.z - this._tf.z) > 3 || this.jobs.length === 0) { this._cellLod(focus.x, focus.z); }
