@@ -24,6 +24,18 @@
     "lod:old_haveli": "PASS",
     "lod:west_row": "WARN"
    }
+  },
+  {
+   "date": "2026-12-06T02:15:39.118Z",
+   "label": "final lap OZ-033",
+   "verdicts": {
+    "lod:crest_modern": "WARN",
+    "lod:grey_structure": "PASS",
+    "lod:crest_classic": "PASS",
+    "lod:bungalow": "PASS",
+    "lod:west_row": "WARN",
+    "lod:old_haveli": "PASS"
+   }
   }
  ]
 }

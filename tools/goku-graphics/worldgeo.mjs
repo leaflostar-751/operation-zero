@@ -63,3 +63,35 @@ export function inEntrance(b, px, pz) {
   const rx = px - b.x, rz = pz - b.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw), lx = rx * c - rz * s, lz = rx * s + rz * c;
   return zs.some((q) => lx >= q.x0 && lx <= q.x1 && lz >= q.z0 && lz <= q.z1);
 }
+
+// ---- what the GAME builds inside a park (CityProps.parkPlan): a ring path, two cross paths, a central plaza, two fountains, benches and lamps.
+// The tile data does not know about them, so a data-only audit lets trees stand in a fountain or in the middle of a path (found by GOKU: a mango
+// standing 0.67 m "below" its own foot because the ray hit the fountain basin). Keep this in step with parkPlan().
+export function parkFeatures(park) {
+  const pts = park.pts; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = (x1 - x0) / 2, b = (z1 - z0) / 2;
+  if (Math.min(a, b) < 18) return null;                           // parkPlan builds nothing for small parks
+  const S = 0.78, big = Math.min(a, b) > 38, N = 64, ring = [];
+  for (let i = 0; i < N; i++) { const t = (i / N) * Math.PI * 2; ring.push([cx + Math.cos(t) * a * S, cz + Math.sin(t) * b * S]); }
+  const crosses = big ? [[[cx - a * S, cz], [cx + a * S, cz]], [[cx, cz - b * S], [cx, cz + b * S]]] : [];
+  const fountains = [];
+  if (big) { const k = b > a ? [0, 1] : [1, 0]; fountains.push([cx + k[0] * a * 0.45, cz + k[1] * b * 0.45, 3.5], [cx - k[0] * a * 0.45, cz - k[1] * b * 0.45, 3.5]); }
+  const per = Math.PI * (3 * (a * S + b * S) - Math.sqrt((3 * a * S + b * S) * (a * S + 3 * b * S))), nb = Math.max(6, Math.round(per / 20)), props = [];
+  for (let i = 0; i < nb; i++) {
+    const t = ((i + 0.5) / nb) * Math.PI * 2, px = cx + Math.cos(t) * a * S, pz = cz + Math.sin(t) * b * S;
+    const nx = Math.cos(t) / a, nz = Math.sin(t) / b, nl = Math.hypot(nx, nz) || 1, ox = nx / nl, oz = nz / nl;
+    props.push(i % 2 === 0 ? [px - ox * 2.3, pz - oz * 2.3, 1.1, 'bench'] : [px - ox * 1.9, pz - oz * 1.9, 0.5, 'lamp']);
+  }
+  return { cx, cz, a, b, big, ring, crosses, fountains, plaza: big ? [cx, cz, 5.2] : null, props };
+}
+/** '' when (x,z) is clear, else what the point stands in. Trunk clearance 0.3 m on paths, 0.6 m at fountains. */
+export function inParkFeature(pf, x, z) {
+  if (!pf || x < pf.cx - pf.a - 8 || x > pf.cx + pf.a + 8 || z < pf.cz - pf.b - 8 || z > pf.cz + pf.b + 8) return '';
+  for (const [fx, fz, r] of pf.fountains) if (Math.hypot(x - fx, z - fz) < r + 0.6) return 'in fountain';
+  if (pf.plaza && Math.hypot(x - pf.plaza[0], z - pf.plaza[1]) < pf.plaza[2] + 0.3) return 'on plaza';
+  for (const [px, pz, r] of pf.props) if (Math.hypot(x - px, z - pz) < r) return 'on bench/lamp';
+  for (let i = 0; i < pf.ring.length; i++) if (segDist(x, z, pf.ring[i], pf.ring[(i + 1) % pf.ring.length]) < 1.7 + 0.3) return 'on park path';
+  for (const [p, q] of pf.crosses) if (segDist(x, z, p, q) < 1.3 + 0.3) return 'on park path';
+  return '';
+}

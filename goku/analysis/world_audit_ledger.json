@@ -1044,6 +1044,232 @@
     "blockAlign10": 94.4,
     "barePct": 34
    }
+  },
+  {
+   "date": "2026-12-06T02:15:29.592Z",
+   "label": "final lap OZ-033",
+   "counts": {
+    "buildings": 17358,
+    "trees": 42696,
+    "arterialRoads": 29,
+    "speciesUsed": 17,
+    "typesUsed": 9
+   },
+   "verdicts": [
+    {
+     "id": "buildingOverlap",
+     "status": "PASS",
+     "text": "0 overlapping pairs (0 deeper than 1 m)"
+    },
+    {
+     "id": "buildingOnRoad",
+     "status": "PASS",
+     "text": "0 buildings reach into an arterial carriageway"
+    },
+    {
+     "id": "buildingTouchingKerb",
+     "status": "PASS",
+     "text": "0 buildings within 1 m of the kerb"
+    },
+    {
+     "id": "buildingInCanal",
+     "status": "PASS",
+     "text": "0 buildings in the canal"
+    },
+    {
+     "id": "buildingInPark",
+     "status": "PASS",
+     "text": "0 in parks, 0 in water"
+    },
+    {
+     "id": "treeOnRoad",
+     "status": "PASS",
+     "text": "0 trees stand in an arterial carriageway"
+    },
+    {
+     "id": "treeInsideBuilding",
+     "status": "PASS",
+     "text": "0 trees inside a building footprint"
+    },
+    {
+     "id": "treeInCanal",
+     "status": "PASS",
+     "text": "0 trees standing in the canal water"
+    },
+    {
+     "id": "treeOnPlotWall",
+     "status": "PASS",
+     "text": "0 trees stand on a compound wall line"
+    },
+    {
+     "id": "treeInEntrance",
+     "status": "PASS",
+     "text": "0 trees stand in a house entrance / gate approach"
+    },
+    {
+     "id": "plotWallOnRoad",
+     "status": "PASS",
+     "text": "0 compound walls reach into an arterial carriageway"
+    },
+    {
+     "id": "houseInsidePlotWall",
+     "status": "PASS",
+     "text": "0 house footprints cut through a neighbour's compound wall"
+    },
+    {
+     "id": "treesOnSameSpot",
+     "status": "PASS",
+     "text": "0 tree pairs closer than 50 cm"
+    },
+    {
+     "id": "alignmentRoads",
+     "status": "WARN",
+     "text": "69.4% of buildings near an arterial are within 10 deg of its direction"
+    },
+    {
+     "id": "alignmentBlocks",
+     "status": "PASS",
+     "text": "94.4% are within 10 deg of their nearest neighbour"
+    },
+    {
+     "id": "emptiness",
+     "status": "WARN",
+     "text": "34% of built-up 50 m cells hold nothing (bare ground)"
+    }
+   ],
+   "key": {
+    "overlapPairs": 0,
+    "onRoad": 0,
+    "kerb": 0,
+    "treeOnRoad": 0,
+    "treeInBuilding": 0,
+    "sameSpot": 0,
+    "treeOnPlotWall": 0,
+    "treeInEntrance": 0,
+    "plotWallOnRoad": 0,
+    "houseInPlotWall": 0,
+    "roadAlign10": 69.4,
+    "blockAlign10": 94.4,
+    "barePct": 34
+   }
+  },
+  {
+   "date": "2026-12-06T02:24:32.447Z",
+   "label": "park features lap OZ-033",
+   "counts": {
+    "buildings": 17358,
+    "trees": 42643,
+    "arterialRoads": 29,
+    "speciesUsed": 17,
+    "typesUsed": 9
+   },
+   "verdicts": [
+    {
+     "id": "buildingOverlap",
+     "status": "PASS",
+     "text": "0 overlapping pairs (0 deeper than 1 m)"
+    },
+    {
+     "id": "buildingOnRoad",
+     "status": "PASS",
+     "text": "0 buildings reach into an arterial carriageway"
+    },
+    {
+     "id": "buildingTouchingKerb",
+     "status": "PASS",
+     "text": "0 buildings within 1 m of the kerb"
+    },
+    {
+     "id": "buildingInCanal",
+     "status": "PASS",
+     "text": "0 buildings in the canal"
+    },
+    {
+     "id": "buildingInPark",
+     "status": "PASS",
+     "text": "0 in parks, 0 in water"
+    },
+    {
+     "id": "treeOnRoad",
+     "status": "PASS",
+     "text": "0 trees stand in an arterial carriageway"
+    },
+    {
+     "id": "treeInsideBuilding",
+     "status": "PASS",
+     "text": "0 trees inside a building footprint"
+    },
+    {
+     "id": "treeInCanal",
+     "status": "PASS",
+     "text": "0 trees standing in the canal water"
+    },
+    {
+     "id": "treeOnPlotWall",
+     "status": "PASS",
+     "text": "0 trees stand on a compound wall line"
+    },
+    {
+     "id": "treeInEntrance",
+     "status": "PASS",
+     "text": "0 trees stand in a house entrance / gate approach"
+    },
+    {
+     "id": "treeInParkFeature",
+     "status": "PASS",
+     "text": "0 trees stand in a fountain / on a park path, plaza, bench or lamp spot {}"
+    },
+    {
+     "id": "treeInPondWater",
+     "status": "PASS",
+     "text": "0 trees stand in pond water"
+    },
+    {
+     "id": "plotWallOnRoad",
+     "status": "PASS",
+     "text": "0 compound walls reach into an arterial carriageway"
+    },
+    {
+     "id": "houseInsidePlotWall",
+     "status": "PASS",
+     "text": "0 house footprints cut through a neighbour's compound wall"
+    },
+    {
+     "id": "treesOnSameSpot",
+     "status": "PASS",
+     "text": "0 tree pairs closer than 50 cm"
+    },
+    {
+     "id": "alignmentRoads",
+     "status": "WARN",
+     "text": "69.4% of buildings near an arterial are within 10 deg of its direction"
+    },
+    {
+     "id": "alignmentBlocks",
+     "status": "PASS",
+     "text": "94.4% are within 10 deg of their nearest neighbour"
+    },
+    {
+     "id": "emptiness",
+     "status": "WARN",
+     "text": "34% of built-up 50 m cells hold nothing (bare ground)"
+    }
+   ],
+   "key": {
+    "overlapPairs": 0,
+    "onRoad": 0,
+    "kerb": 0,
+    "treeOnRoad": 0,
+    "treeInBuilding": 0,
+    "sameSpot": 0,
+    "treeOnPlotWall": 0,
+    "treeInEntrance": 0,
+    "plotWallOnRoad": 0,
+    "houseInPlotWall": 0,
+    "roadAlign10": 69.4,
+    "blockAlign10": 94.4,
+    "barePct": 34
+   }
   }
  ]
 }

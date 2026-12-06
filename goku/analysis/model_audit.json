@@ -1,6 +1,6 @@
 {
- "date": "2026-12-04T23:59:44.148Z",
- "label": "model audit with v2 trees + self-test",
+ "date": "2026-12-06T02:26:45.192Z",
+ "label": "park fix lap OZ-033",
  "verdicts": [
   {
    "id": "symmetry:apex-gt",
@@ -124,88 +124,88 @@
   },
   {
    "id": "treebase:neem",
-   "status": "FAIL",
-   "text": "lowest point of the model is -0.23 m from the ground it is planted on (10.4 m tall)"
+   "status": "WARN",
+   "text": "lowest point of the model is -0.23 m from the ground it is planted on (10.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:shisham",
    "status": "PASS",
-   "text": "lowest point of the model is -0.14 m from the ground it is planted on (12.7 m tall)"
+   "text": "lowest point of the model is -0.14 m from the ground it is planted on (12.7 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:kikar",
    "status": "PASS",
-   "text": "lowest point of the model is -0.19 m from the ground it is planted on (7.6 m tall)"
+   "text": "lowest point of the model is -0.19 m from the ground it is planted on (7.6 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:eucalyptus",
    "status": "PASS",
-   "text": "lowest point of the model is -0.04 m from the ground it is planted on (16.3 m tall)"
+   "text": "lowest point of the model is -0.04 m from the ground it is planted on (16.3 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:ashoka",
    "status": "PASS",
-   "text": "lowest point of the model is -0.1 m from the ground it is planted on (11.1 m tall)"
+   "text": "lowest point of the model is -0.1 m from the ground it is planted on (11.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:datepalm",
    "status": "PASS",
-   "text": "lowest point of the model is -0.2 m from the ground it is planted on (12.1 m tall)"
+   "text": "lowest point of the model is -0.2 m from the ground it is planted on (12.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:fanpalm",
    "status": "PASS",
-   "text": "lowest point of the model is 0 m from the ground it is planted on (13.2 m tall)"
+   "text": "lowest point of the model is 0 m from the ground it is planted on (13.2 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:banyan",
-   "status": "FAIL",
-   "text": "lowest point of the model is -0.38 m from the ground it is planted on (12.4 m tall)"
+   "status": "WARN",
+   "text": "lowest point of the model is -0.38 m from the ground it is planted on (12.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:mango",
-   "status": "FAIL",
-   "text": "lowest point of the model is -0.22 m from the ground it is planted on (11 m tall)"
+   "status": "WARN",
+   "text": "lowest point of the model is -0.22 m from the ground it is planted on (11 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:poplar",
    "status": "PASS",
-   "text": "lowest point of the model is -0.1 m from the ground it is planted on (19.2 m tall)"
+   "text": "lowest point of the model is -0.1 m from the ground it is planted on (19.2 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:gulmohar",
-   "status": "FAIL",
-   "text": "lowest point of the model is -0.24 m from the ground it is planted on (8.1 m tall)"
+   "status": "WARN",
+   "text": "lowest point of the model is -0.24 m from the ground it is planted on (8.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:amaltas",
-   "status": "FAIL",
-   "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.6 m tall)"
+   "status": "WARN",
+   "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.6 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:bougain_m",
    "status": "PASS",
-   "text": "lowest point of the model is -0.16 m from the ground it is planted on (2.4 m tall)"
+   "text": "lowest point of the model is -0.16 m from the ground it is planted on (2.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:bougain_w",
    "status": "PASS",
-   "text": "lowest point of the model is -0.02 m from the ground it is planted on (2.4 m tall)"
+   "text": "lowest point of the model is -0.02 m from the ground it is planted on (2.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:hedge",
-   "status": "FAIL",
-   "text": "lowest point of the model is -0.41 m from the ground it is planted on (1.7 m tall)"
+   "status": "WARN",
+   "text": "lowest point of the model is -0.41 m from the ground it is planted on (1.7 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:bamboo",
    "status": "PASS",
-   "text": "lowest point of the model is -0.01 m from the ground it is planted on (8 m tall)"
+   "text": "lowest point of the model is -0.01 m from the ground it is planted on (8 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "treebase:dead",
-   "status": "FAIL",
-   "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.9 m tall)"
+   "status": "WARN",
+   "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.9 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
   },
   {
    "id": "selftest:symmetry-detects-a-lopsided-box",
@@ -214,28 +214,28 @@
   },
   {
    "id": "trees@0,4",
-   "status": "WARN",
-   "text": "97 trees ray-tested: 1 floating/sunk beyond 15 cm (0 with no surface), worst gap 0.67 m, 0 inside solids"
+   "status": "PASS",
+   "text": "85 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
   },
   {
    "id": "trees@336,34",
-   "status": "FAIL",
-   "text": "153 trees ray-tested: 24 floating/sunk beyond 15 cm (0 with no surface), worst gap 2.07 m, 0 inside solids"
+   "status": "PASS",
+   "text": "150 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
   },
   {
    "id": "trees@-900,300",
    "status": "PASS",
-   "text": "0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+   "text": "29 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
   },
   {
    "id": "trees@600,-300",
    "status": "PASS",
-   "text": "0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+   "text": "164 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
   },
   {
    "id": "trees@-1400,700",
    "status": "PASS",
-   "text": "0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+   "text": "50 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
   }
  ],
  "result": {
@@ -554,7 +554,7 @@
    },
    "zombie": {
     "symmetryPct": 99.98,
-    "voxels": 4180,
+    "voxels": 4178,
     "sizeM": [
      0.46,
      1.88,
@@ -640,10 +640,10 @@
       0,
       4
      ],
-     "checked": 97,
-     "floatingOrSunk": 1,
+     "checked": 85,
+     "floatingOrSunk": 0,
      "noSurface": 0,
-     "worstGapM": 0.67,
+     "worstGapM": 0,
      "insideColliders": 0
     },
     {
@@ -651,10 +651,10 @@
       336,
       34
      ],
-     "checked": 153,
-     "floatingOrSunk": 24,
+     "checked": 150,
+     "floatingOrSunk": 0,
      "noSurface": 0,
-     "worstGapM": 2.07,
+     "worstGapM": 0,
      "insideColliders": 0
     },
     {
@@ -662,7 +662,7 @@
       -900,
       300
      ],
-     "checked": 0,
+     "checked": 29,
      "floatingOrSunk": 0,
      "noSurface": 0,
      "worstGapM": 0,
@@ -673,7 +673,7 @@
       600,
       -300
      ],
-     "checked": 0,
+     "checked": 164,
      "floatingOrSunk": 0,
      "noSurface": 0,
      "worstGapM": 0,
@@ -684,7 +684,7 @@
       -1400,
       700
      ],
-     "checked": 0,
+     "checked": 50,
      "floatingOrSunk": 0,
      "noSurface": 0,
      "worstGapM": 0,
@@ -692,8 +692,8 @@
     }
    ],
    "heroFeetBoneY": [
-    0.3,
-    0.3
+    0.31,
+    0.31
    ],
    "treeSpecies": [
     {

@@ -1,6 +1,31 @@
-# Improve game 21 — improvements 1 to 27 (cumulative)
+# Improve game 22 — improvements 1 to 30 (cumulative)
 
-This file replaces "Improve game 20". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 21". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 30 — OZ-033: gap analysis, prioritised backlog and GOKU skill update
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: goku/analysis/GAP_REPORT.md, goku/improvement_backlog.json, goku/knowledge/threejs-graphics-qa/SKILL.md, goku/knowledge/threejs-graphics-qa/references/audit-suite.md, goku/knowledge/threejs-graphics-qa/references/lessons-ledger.md (L8-L15)
+- Evidence: the whole audit suite ran in one pass on the same commit (world_audit, lod_audit, weather_audit, model_audit, graphics_audit; SIMULATED, software GL, LOW tier). Every gap in the report is tagged MEASURED / SEEN / CODE / NEEDS REFERENCE; the backlog has 20 items, each with the audit that measures it, a fix, an effort size and whether the owner must act. install_lessons.py already copies references/*.md, so the new reference file reaches GOKU F35 with the next install.
+- Commit/tag: see PR #12
+- Not verified: GOKU F35 on the owner's laptop has not been given the new lessons; the backlog order is GOKU's judgement, the owner has not confirmed it.
+
+## Improvement 29 — OZ-033: temperature, wet surfaces, wind and night lamps (weather that GOKU can measure)
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: src/world/WeatherSystem.js, src/world/Wetness.js, src/world/CityV2.js, src/world/CityProps.js, src/vehicles/VehicleSystem.js, src/main.js, tools/goku-graphics/weather_audit.mjs
+- Evidence: weather_audit (36 pictures = 6 weathers x 6 hours, one fixed place) PASS on daylight brightness / contrast / visibility, temperature range (winter coldest 4.9 C, summer warmest 42.2 C), daily cycle (coldest about 05:30, warmest about 15:00), rain cooling (spring 15:00: clear 29.3, rain 22.2, storm 18.7 C), night lamps (glow 0 by day, 3.2 at night, light pools visible), wet walls / roads / ground / vehicles (100% of materials change in rain), tree sway reads wind, 0 page errors. Looked at the night picture: v2 street lamps now glow (they were dead before: WeatherSystem looked for a lamp material that the v2 city does not have).
+- Commit/tag: 4c91a8e, d780211
+- Not verified: people are NOT wet in rain (0 of 41 materials, FAIL), props 2 of 35 (WARN); nights are still very dark (5 of 6 night cells under luma 20) and no window is lit; LOW tier has no weather colour grade; feel of the weather on a real GPU.
+
+## Improvement 28 — OZ-033: arrangement, symmetry and ground-contact audits + data repair of the v2 world
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: tools/goku-graphics/{worldgeo,world_audit,world_fix,model_audit,lod_audit}.mjs, src/debug/OzDebug.js, src/world/CityV2.js, src/world/HouseKit.js, public/assets/world/v2/*, goku/analysis/*
+- Evidence: building overlaps 1847 -> 0; trees inside buildings 600 -> 0; 448 plot walls dropped where they cut a neighbour (open-plot flag); 144 trees removed from doorways / gate approaches; 53 trees removed from fountains, park paths, plaza, benches (new check failed on the old data with 53, passes with 0); trees sunk in the raised median / footpath 22 of 150 sampled -> 0; tile arrival now refreshes trees (they were missing after a teleport until the player walked 4 m); classic portico depth 3.0 -> 1.85 m (it poked through its own wall); in-game tree ray test: 0 floating / 0 sunk at the 5 test places after the fix, the one sunk mango (-0.67 m) was standing in the spawn-park fountain; symmetry: 10 of 11 cars 98-99.9%, hero 99.96%, zombie 99.98%, self-test with a lopsided box detects the error. Default-map regression (smoke, goku_partner, a0_debug, zombie_pressure, no_religious_runtime) 5/5 PASS on the previous commit.
+- Commit/tag: e18742a, ede8ab9, 4c91a8e, d780211
+- Not verified: plot walls are still visual only (no collider); crest_modern and west_row far houses are about 0.9 m taller than near (lod_audit WARN); sprint-r car 94.7% symmetric (WARN); 7 tree species have the root flare 20-41 cm below ground (WARN band); minor lanes are generated in the game and no audit sees them yet; the game still starts on the default map, v2 is not the default until the owner approves.
+
 
 ## Improvement 27 — OZ-032: GOKU graphics training (audit tool, ledger, lessons skill, CI report)
 - Date: 2026-12-04

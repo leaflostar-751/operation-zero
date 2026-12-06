@@ -31,7 +31,7 @@ const SOFT = new Set(['hedge', 'bougain_w', 'bougain_m']);   // bushes may be pl
 const r1 = (n) => Math.round(n * 10) / 10, r2 = (n) => Math.round(n * 100) / 100, pct = (a, b) => (b ? r1((100 * a) / b) : 0);
 const med = (a) => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
 
-import { corners, axes, satDepth, distPointRect, segDist, inPoly, WALLED_TYPES, compoundRect, distPointOutline, inEntrance } from './worldgeo.mjs';
+import { corners, axes, satDepth, distPointRect, segDist, inPoly, WALLED_TYPES, compoundRect, distPointOutline, inEntrance, parkFeatures, inParkFeature } from './worldgeo.mjs';
 
 // ---------- spatial grids
 const G = 40, key = (i, j) => i * 100003 + j;
@@ -132,6 +132,18 @@ const worst = (arr, n = 8) => arr.sort((p, q) => q.depth - p.depth).slice(0, n);
   findings.plotWallOnRoad = { count: wallOnRoad.length, worst: worst(wallOnRoad, 5), note: 'a corner of the 1.9 m wall reaches into an arterial carriageway' };
   findings.houseInsidePlotWall = { count: houseInWall.length, worst: worst(houseInWall, 5), note: 'another house footprint cuts through this house\'s wall rectangle' };
 }
+// ---------- 3c. trees against what the game builds INSIDE parks (fountains, paths, plaza, benches, lamps) and against pond water
+{
+  const pf = I.parks.filter((p) => p.kind === 'park').map((p) => ({ id: p.id, f: parkFeatures(p) })).filter((q) => q.f);
+  const ponds = I.parks.filter((p) => p.kind === 'water'), inFeat = [], inPond = [];
+  T.forEach((t) => {
+    for (const { id, f } of pf) { const why = inParkFeature(f, t.x, t.z); if (why) { inFeat.push({ x: r1(t.x), z: r1(t.z), sp: t.sp, type: id + ': ' + why, depth: 1 }); break; } }
+    for (const p of ponds) if (inPoly(t.x, t.z, p.pts)) { inPond.push({ x: r1(t.x), z: r1(t.z), sp: t.sp, type: p.id, depth: 1 }); break; }
+  });
+  const byWhy = {}; for (const q of inFeat) { const k = q.type.split(': ')[1]; byWhy[k] = (byWhy[k] || 0) + 1; }
+  findings.treeInParkFeature = { count: inFeat.length, worst: inFeat.slice(0, 5), byWhy, note: 'tree in a fountain, on a park path / plaza, or on a bench / lamp spot (parkPlan, not in the tile data)' };
+  findings.treeInPondWater = { count: inPond.length, worst: inPond.slice(0, 5) };
+}
 // ---------- 4. alignment
 {
   const fold = (a) => { a = Math.abs(a) % (Math.PI / 2); return Math.min(a, Math.PI / 2 - a) * 180 / Math.PI; };
@@ -183,6 +195,8 @@ add('treeInsideBuilding', f.treeInsideBuilding.count === 0 ? 'PASS' : f.treeInsi
 add('treeInCanal', f.treeInCanal.count === 0 ? 'PASS' : 'WARN', `${f.treeInCanal.count} trees standing in the canal water`);
 add('treeOnPlotWall', f.treeOnPlotWall.count === 0 ? 'PASS' : f.treeOnPlotWall.count < 25 ? 'WARN' : 'FAIL', `${f.treeOnPlotWall.count} trees stand on a compound wall line`);
 add('treeInEntrance', f.treeInEntrance.count === 0 ? 'PASS' : f.treeInEntrance.count < 25 ? 'WARN' : 'FAIL', `${f.treeInEntrance.count} trees stand in a house entrance / gate approach`);
+add('treeInParkFeature', f.treeInParkFeature.count === 0 ? 'PASS' : f.treeInParkFeature.count < 25 ? 'WARN' : 'FAIL', `${f.treeInParkFeature.count} trees stand in a fountain / on a park path, plaza, bench or lamp spot ` + JSON.stringify(f.treeInParkFeature.byWhy));
+add('treeInPondWater', f.treeInPondWater.count === 0 ? 'PASS' : 'FAIL', `${f.treeInPondWater.count} trees stand in pond water`);
 add('plotWallOnRoad', f.plotWallOnRoad.count === 0 ? 'PASS' : f.plotWallOnRoad.count < 25 ? 'WARN' : 'FAIL', `${f.plotWallOnRoad.count} compound walls reach into an arterial carriageway`);
 add('houseInsidePlotWall', f.houseInsidePlotWall.count === 0 ? 'PASS' : f.houseInsidePlotWall.count < 50 ? 'WARN' : 'FAIL', `${f.houseInsidePlotWall.count} house footprints cut through a neighbour's compound wall`);
 add('treesOnSameSpot', f.treesOnSameSpot.count === 0 ? 'PASS' : f.treesOnSameSpot.count < 100 ? 'WARN' : 'FAIL', `${f.treesOnSameSpot.count} tree pairs closer than 50 cm`);

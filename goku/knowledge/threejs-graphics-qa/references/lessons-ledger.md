@@ -52,3 +52,49 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
   Candidates, one at a time: ambient/IBL strength on LOW, tree-canopy undersides, a second shadow tone, wall albedo.
 - Horde scene is still over budget (217 draw calls, ~458k triangles; shadow pass ~175k).
 - Walls are flat plaster; minor lanes have no parked cars or lamps; palms/ashoka use card leaves.
+
+## L8 - An audit must model everything the game BUILDS, not just the footprint
+- Seen: world_audit said "0 trees in buildings" while two trees stood inside a 1.9 m compound wall and three under a portico balcony.
+  Found only because the in-game ray test reported them 1.9-2.07 m and 3.58 m "below" their own foot.
+- Fix: `compoundRect` + `entranceZones` in worldgeo.mjs; trees on a wall line / in a door path / garage forecourt / gate approach are now findings.
+  Result: 448 walls dropped (open plot, flag b[8]) where they cut a neighbour, 144 entrance trees removed.
+- Rule: when a ray test disagrees with the data audit, the data audit is incomplete. Fix the audit first.
+
+## L9 - Two builders for one object drift apart
+- Seen: near houses come from HouseKit (L0), far ones from CityV2.simpleHouse (L1). The plot wall existed twice (heights 2.0 vs 1.9, one gate 0.2 m
+  apart, different colours), and the "open plot" flag only reached one of them. A classic portico poked 0.9 m through its own front wall.
+- Fix: flag passed to both builders; portico depth 3.0 -> 1.85. `lod_audit.mjs` now compares L0 / L1 / L2 bounding boxes per house type.
+- Rule: any rule applied to a house must be applied in every LOD builder; run lod_audit after touching either.
+
+## L10 - Streaming that waits for the player to move hides new data
+- Seen: after a teleport (or respawn) the new tile loaded but its trees, lamps and parked cars stayed missing until the player walked 4 m.
+- Fix: a tile that arrives invalidates the refresh gate (`_tf = 1e9`).
+- Rule: gate expensive refreshes on "focus moved OR new data arrived", never on movement alone.
+
+## L11 - Raised surfaces: ground is not y = 0
+- Seen: 22 of 150 sampled avenue trees sat 0.16 m inside the 15 cm median / paved footpath.
+- Fix: per-tree base height from the road cross-section (median |d| < 2.6 m; footpath hw-0.2 .. hw+2.6 on non-highway roads).
+- Rule: ground-contact tests must use the real surface under the foot; planting height comes from the data, not a constant.
+
+## L12 - A silent empty audit is the worst audit
+- Seen: OzDebug `trees()` returned 0 trees on the v2 map, so the old tree audit "passed" while checking nothing.
+- Fix: v2 trees read from the instanced pools; audits print `checked` and the run is invalid when it is 0.
+
+## L13 - Whole systems can be dead without a single error
+- Seen: weather only touched sky, fog, light and ONE ground material. Rain never wetted walls, roads or cars, trees never moved in wind,
+  there was no temperature, and on the v2 map the street lamps never lit at night (WeatherSystem looked for `city.lampMat`, which v2 does not have).
+- Fix: temperature model (season x hour x weather), `CityV2.setClimate` (wet surfaces, tree sway), vehicle wetness, `PropPools.setNight`
+  (glowing lens + light pools). weather_audit now has `wet:<surface>`, `wind:trees`, `nightLamps`, `tempRange`, `rainCools` checks.
+- Rule: for every input a system exposes (wind, wet, heat, night) measure which things change when it changes. A thing that never changes is a gap.
+
+## L14 - Wetness must not fight other writers of material.color
+- Seen: grass looked frosted at 15:00 in rain (wet env-reflection x2.4 under a low sun); the infection tint also writes skin colour.
+- Fix: wetness strengths per surface kind (roads shine, walls darken, grass hardly changes); characters excluded until they get a separate wet uniform.
+
+## L15 - The game builds things the data never mentions (parks, lanes)
+- Seen: after every data audit passed, the in-game ray test still put one mango 0.67 m "below" its foot. The ground under it was a fountain basin:
+  `CityProps.parkPlan` builds a ring path, cross paths, a plaza, two fountains, benches and lamps, none of which exist in the tile files.
+  World audit then showed 53 trees in fountains (4), on park paths (45), on benches / lamps (3) and on the plaza (1).
+- Fix: `worldgeo.parkFeatures` mirrors parkPlan; world_audit `treeInParkFeature` + `treeInPondWater`; world_fix removes them (42696 -> 42643 trees).
+  The new check FAILED on the old data (53) and passes on the new (0): a new check is proven on data that is known to be bad before it is trusted.
+- Rule: list every generator in the game (parkPlan, lane generator, roadProps) and give each its mirror in worldgeo. Minor lanes are still unmirrored (backlog G-09).

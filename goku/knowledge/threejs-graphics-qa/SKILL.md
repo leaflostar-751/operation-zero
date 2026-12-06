@@ -24,6 +24,12 @@ description: >
    **Revert** otherwise (a better number with a worse picture is a reverted fix - see lessons 2 and 8).
 6. Commit on a `goku/<id>` branch, never on main. Append what you learned to `references/lessons-ledger.md`.
 
+## The audit suite (beyond the picture audit)
+Six audits answer six different questions: picture richness, arrangement, symmetry + ground contact, LOD parity, weather x time x temperature.
+Read `references/audit-suite.md` for commands and limits. Start every lap with the owner's question: if it is "is X symmetric / arranged / on the ground /
+right for the weather", run the audit that owns that question, not the picture audit. After a fix, re-run the same audit and read its "versus previous run".
+The prioritised list of what is still missing is `goku/improvement_backlog.json`; its first item with `needs_owner: false` and status `open` is the next lap.
+
 ## Fixed markers (do not move them - comparisons depend on them)
 hero_full, hero_face, zombie_close, cars_lot, park_wide, avenue_far, avenue_house_L, avenue_house_R.
 

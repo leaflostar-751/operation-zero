@@ -15,7 +15,7 @@
 // Only the v2 map data is touched (the default map is not). Everything removed or moved is listed in goku/analysis/world_fix_log.json.
 import fs from 'node:fs';
 import path from 'node:path';
-import { corners, satDepth, distPointRect, segDist, inPoly, WALLED_TYPES, compoundRect, distPointOutline, inEntrance } from './worldgeo.mjs';
+import { corners, satDepth, distPointRect, segDist, inPoly, WALLED_TYPES, compoundRect, distPointOutline, inEntrance, parkFeatures, inParkFeature } from './worldgeo.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const APPLY = process.argv.includes('--apply'), DATA = arg('data', 'public/assets/world/v2'), OUT = arg('out', 'goku/analysis');
@@ -107,8 +107,11 @@ B.forEach((b, i) => {
 const bGrid = mk(); B.forEach((b, i) => { if (b.gone) return; const r = Math.hypot(b.w, b.d) / 2; for (let gi = Math.floor((b.x - r) / G); gi <= Math.floor((b.x + r) / G); gi++) for (let gj = Math.floor((b.z - r) / G); gj <= Math.floor((b.z + r) / G); gj++) bGrid.add(gi, gj, i); });
 const tGrid = mk(); T.forEach((t, i) => tGrid.add(Math.floor(t.x / G), Math.floor(t.z / G), i));
 const wallRects = new Map(); B.forEach((b, i) => { if (!b.gone && !b.noWall && WALLED_TYPES.has(b.type)) wallRects.set(i, compoundRect(b)); });
+const parkFeat = parks.map((p) => parkFeatures(p)).filter(Boolean);
 T.forEach((t, i) => {
   const road = roadEdge(t.x, t.z);
+  for (const pf of parkFeat) { const why = inParkFeature(pf, t.x, t.z); if (why) { t.gone = true; t.why = why; bump(stats.removedTrees, t.why); return; } }
+  for (const p of water) if (inPoly(t.x, t.z, p.pts)) { t.gone = true; t.why = 'in pond water'; bump(stats.removedTrees, t.why); return; }
   if (road && road.edge < -0.4 && !(road.hw >= 11 && road.dist < 3)) { t.gone = true; t.why = 'on road'; bump(stats.removedTrees, t.why); return; }
   if (canalDist(t.x, t.z) < I.canal.w * 0.31 - 0.5) { t.gone = true; t.why = 'in canal water'; bump(stats.removedTrees, t.why); return; }
   for (const bi of wallGridB.get(Math.floor(t.x / G), Math.floor(t.z / G))) if (!B[bi].gone && inEntrance(B[bi], t.x, t.z)) { t.gone = true; t.why = 'in entrance'; bump(stats.removedTrees, t.why); return; }

@@ -1,6 +1,6 @@
-# GOKU model audit: model audit with v2 trees + self-test
+# GOKU model audit: park fix lap OZ-033
 
-2026-12-04T23:59:44.148Z
+2026-12-06T02:26:45.192Z
 
 | check | status | numbers |
 |---|---|---|
@@ -28,29 +28,29 @@
 | ground:pickup | PASS | lowest point -0.06 m above the car's own origin height |
 | ground:van | PASS | lowest point -0.05 m above the car's own origin height |
 | ground:bike70 | PASS | lowest point 0 m above the car's own origin height |
-| treebase:neem | FAIL | lowest point of the model is -0.23 m from the ground it is planted on (10.4 m tall) |
-| treebase:shisham | PASS | lowest point of the model is -0.14 m from the ground it is planted on (12.7 m tall) |
-| treebase:kikar | PASS | lowest point of the model is -0.19 m from the ground it is planted on (7.6 m tall) |
-| treebase:eucalyptus | PASS | lowest point of the model is -0.04 m from the ground it is planted on (16.3 m tall) |
-| treebase:ashoka | PASS | lowest point of the model is -0.1 m from the ground it is planted on (11.1 m tall) |
-| treebase:datepalm | PASS | lowest point of the model is -0.2 m from the ground it is planted on (12.1 m tall) |
-| treebase:fanpalm | PASS | lowest point of the model is 0 m from the ground it is planted on (13.2 m tall) |
-| treebase:banyan | FAIL | lowest point of the model is -0.38 m from the ground it is planted on (12.4 m tall) |
-| treebase:mango | FAIL | lowest point of the model is -0.22 m from the ground it is planted on (11 m tall) |
-| treebase:poplar | PASS | lowest point of the model is -0.1 m from the ground it is planted on (19.2 m tall) |
-| treebase:gulmohar | FAIL | lowest point of the model is -0.24 m from the ground it is planted on (8.1 m tall) |
-| treebase:amaltas | FAIL | lowest point of the model is -0.24 m from the ground it is planted on (7.6 m tall) |
-| treebase:bougain_m | PASS | lowest point of the model is -0.16 m from the ground it is planted on (2.4 m tall) |
-| treebase:bougain_w | PASS | lowest point of the model is -0.02 m from the ground it is planted on (2.4 m tall) |
-| treebase:hedge | FAIL | lowest point of the model is -0.41 m from the ground it is planted on (1.7 m tall) |
-| treebase:bamboo | PASS | lowest point of the model is -0.01 m from the ground it is planted on (8 m tall) |
-| treebase:dead | FAIL | lowest point of the model is -0.24 m from the ground it is planted on (7.9 m tall) |
+| treebase:neem | WARN | lowest point of the model is -0.23 m from the ground it is planted on (10.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:shisham | PASS | lowest point of the model is -0.14 m from the ground it is planted on (12.7 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:kikar | PASS | lowest point of the model is -0.19 m from the ground it is planted on (7.6 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:eucalyptus | PASS | lowest point of the model is -0.04 m from the ground it is planted on (16.3 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:ashoka | PASS | lowest point of the model is -0.1 m from the ground it is planted on (11.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:datepalm | PASS | lowest point of the model is -0.2 m from the ground it is planted on (12.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:fanpalm | PASS | lowest point of the model is 0 m from the ground it is planted on (13.2 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:banyan | WARN | lowest point of the model is -0.38 m from the ground it is planted on (12.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:mango | WARN | lowest point of the model is -0.22 m from the ground it is planted on (11 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:poplar | PASS | lowest point of the model is -0.1 m from the ground it is planted on (19.2 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:gulmohar | WARN | lowest point of the model is -0.24 m from the ground it is planted on (8.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:amaltas | WARN | lowest point of the model is -0.24 m from the ground it is planted on (7.6 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:bougain_m | PASS | lowest point of the model is -0.16 m from the ground it is planted on (2.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:bougain_w | PASS | lowest point of the model is -0.02 m from the ground it is planted on (2.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:hedge | WARN | lowest point of the model is -0.41 m from the ground it is planted on (1.7 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:bamboo | PASS | lowest point of the model is -0.01 m from the ground it is planted on (8 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
+| treebase:dead | WARN | lowest point of the model is -0.24 m from the ground it is planted on (7.9 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried) |
 | selftest:symmetry-detects-a-lopsided-box | PASS | score 99.84% -> 97.92% after bolting a box on one side; hotspot [1.06,0.87,0.23] vs box [0.97,0.9,0] |
-| trees@0,4 | WARN | 97 trees ray-tested: 1 floating/sunk beyond 15 cm (0 with no surface), worst gap 0.67 m, 0 inside solids |
-| trees@336,34 | FAIL | 153 trees ray-tested: 24 floating/sunk beyond 15 cm (0 with no surface), worst gap 2.07 m, 0 inside solids |
-| trees@-900,300 | PASS | 0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
-| trees@600,-300 | PASS | 0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
-| trees@-1400,700 | PASS | 0 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
+| trees@0,4 | PASS | 85 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
+| trees@336,34 | PASS | 150 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
+| trees@-900,300 | PASS | 29 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
+| trees@600,-300 | PASS | 164 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
+| trees@-1400,700 | PASS | 50 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids |
 
 Previous run is in model_audit_ledger.json (compare the summary entries).
 

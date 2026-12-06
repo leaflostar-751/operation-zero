@@ -1,6 +1,6 @@
-# GOKU world audit: after entrance + plot wall fixes
+# GOKU world audit: park features lap OZ-033
 
-17358 buildings, 42696 trees, 29 arterial roads, 9 house types, 17 tree species. 2026-12-05T15:12:00.160Z
+17358 buildings, 42643 trees, 29 arterial roads, 9 house types, 17 tree species. 2026-12-06T02:24:32.447Z
 
 | check | status | numbers |
 |---|---|---|
@@ -14,6 +14,8 @@
 | treeInCanal | PASS | 0 trees standing in the canal water |
 | treeOnPlotWall | PASS | 0 trees stand on a compound wall line |
 | treeInEntrance | PASS | 0 trees stand in a house entrance / gate approach |
+| treeInParkFeature | PASS | 0 trees stand in a fountain / on a park path, plaza, bench or lamp spot {} |
+| treeInPondWater | PASS | 0 trees stand in pond water |
 | plotWallOnRoad | PASS | 0 compound walls reach into an arterial carriageway |
 | houseInsidePlotWall | PASS | 0 house footprints cut through a neighbour's compound wall |
 | treesOnSameSpot | PASS | 0 tree pairs closer than 50 cm |
@@ -29,7 +31,7 @@ Versus previous run:
 - treeInBuilding: 0 -> 0
 - sameSpot: 0 -> 0
 - treeOnPlotWall: 0 -> 0
-- treeInEntrance: 130 -> 0
+- treeInEntrance: 0 -> 0
 - plotWallOnRoad: 0 -> 0
 - houseInPlotWall: 0 -> 0
 - roadAlign10: 69.4 -> 69.4

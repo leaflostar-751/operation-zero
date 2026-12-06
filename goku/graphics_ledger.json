@@ -1244,6 +1244,187 @@
     "WARN park_wide: contrast <45 (washed out)",
     "humans are procedural (hero.glb / zombie.glb / animations missing): this is the ceiling for how real people can look"
    ]
+  },
+  {
+   "id": 8,
+   "date": "2026-12-06T02:20:06.458Z",
+   "label": "final lap OZ-033",
+   "commit": "d780211",
+   "tier": "LOW",
+   "markers": {
+    "hero_full": {
+     "entropyBits": 3.95,
+     "dominantShare": 0.21,
+     "edgeDensity": 0.1481,
+     "contrast": 45.3,
+     "meanLuma": 155.2,
+     "saturation": 0.267
+    },
+    "hero_face": {
+     "entropyBits": 4.17,
+     "dominantShare": 0.217,
+     "edgeDensity": 0.1582,
+     "contrast": 49.7,
+     "meanLuma": 154.5,
+     "saturation": 0.262
+    },
+    "zombie_close": {
+     "entropyBits": 3.37,
+     "dominantShare": 0.261,
+     "edgeDensity": 0.1008,
+     "contrast": 40.5,
+     "meanLuma": 127.6,
+     "saturation": 0.381
+    },
+    "cars_lot": {
+     "entropyBits": 4.06,
+     "dominantShare": 0.228,
+     "edgeDensity": 0.1595,
+     "contrast": 45.1,
+     "meanLuma": 127.9,
+     "saturation": 0.4
+    },
+    "park_wide": {
+     "entropyBits": 3.92,
+     "dominantShare": 0.282,
+     "edgeDensity": 0.1323,
+     "contrast": 43.6,
+     "meanLuma": 150.9,
+     "saturation": 0.298
+    },
+    "avenue_far": {
+     "entropyBits": 4.31,
+     "dominantShare": 0.23,
+     "edgeDensity": 0.1768,
+     "contrast": 36.4,
+     "meanLuma": 142.8,
+     "saturation": 0.343
+    },
+    "avenue_house_L": {
+     "entropyBits": 4.1,
+     "dominantShare": 0.247,
+     "edgeDensity": 0.1959,
+     "contrast": 36.5,
+     "meanLuma": 145.8,
+     "saturation": 0.224
+    },
+    "avenue_house_R": {
+     "entropyBits": 4.53,
+     "dominantShare": 0.247,
+     "edgeDensity": 0.2276,
+     "contrast": 46,
+     "meanLuma": 141,
+     "saturation": 0.242
+    }
+   },
+   "budget": {
+    "drawCalls": 137,
+    "triangles": 221111,
+    "drawCallsOk": true,
+    "trianglesOk": true
+   },
+   "humans": {
+    "hero": {
+     "heightM": 1.86,
+     "hipsShare": 0.516,
+     "headBoneShare": 0.892,
+     "headsTall": 7.8,
+     "usingFallbackRig": true
+    },
+    "heroMesh": {
+     "tris": 23913,
+     "meshes": 22
+    }
+   },
+   "humanProportionsOk": true,
+   "missingAssets": [
+    "characters/animations/crouch-walk.fbx",
+    "characters/animations/crouch-walk.glb",
+    "characters/animations/crouch.fbx",
+    "characters/animations/crouch.glb",
+    "characters/animations/crouch_walk.fbx",
+    "characters/animations/crouch_walk.glb",
+    "characters/animations/fall.fbx",
+    "characters/animations/fall.glb",
+    "characters/animations/idle.fbx",
+    "characters/animations/idle.glb",
+    "characters/animations/jump.fbx",
+    "characters/animations/jump.glb",
+    "characters/animations/land.fbx",
+    "characters/animations/land.glb",
+    "characters/animations/run.fbx",
+    "characters/animations/run.glb",
+    "characters/animations/sprint.fbx",
+    "characters/animations/sprint.glb",
+    "characters/animations/turn.fbx",
+    "characters/animations/turn.glb",
+    "characters/animations/walk.fbx",
+    "characters/animations/walk.glb",
+    "characters/hero.fbx",
+    "characters/hero.glb",
+    "hdri/sky.hdr",
+    "textures/ground_albedo.jpg",
+    "textures/ground_normal.jpg",
+    "textures/ground_roughness.jpg"
+   ],
+   "errors": [],
+   "verdicts": [
+    {
+     "marker": "hero_full",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "hero_face",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "zombie_close",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "cars_lot",
+     "verdict": "PASS",
+     "why": []
+    },
+    {
+     "marker": "park_wide",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_far",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_L",
+     "verdict": "WARN",
+     "why": [
+      "contrast <45 (washed out)"
+     ]
+    },
+    {
+     "marker": "avenue_house_R",
+     "verdict": "PASS",
+     "why": []
+    }
+   ],
+   "focus": [
+    "WARN avenue_far: contrast <45 (washed out)",
+    "WARN avenue_house_L: contrast <45 (washed out)",
+    "WARN zombie_close: contrast <45 (washed out)",
+    "WARN park_wide: contrast <45 (washed out)",
+    "humans are procedural (hero.glb / zombie.glb / animations missing): this is the ceiling for how real people can look"
+   ]
   }
  ]
 }
