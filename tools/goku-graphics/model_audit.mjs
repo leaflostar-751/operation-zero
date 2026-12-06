@@ -104,7 +104,15 @@ const result = await page.evaluate(async () => {
   { const car = w.vehicles.vehicles.find((q) => !q.bike) || w.vehicles.vehicles[0], g = car.group, ry = g.rotation.y; g.rotation.y = 0; g.updateMatrixWorld(true);
     const before = symmetry(g, g);
     out.selftest = { skipped: true };
-    try { const BG = (await import('three')).BoxGeometry, MS = (await import('three')).Mesh, MB = (await import('three')).MeshBasicMaterial; const bump = new MS(new BG(0.4, 0.4, 1.2), new MB()); bump.position.set(before.sizeM[0] * 0.5, 0.9, 0); g.add(bump); g.updateMatrixWorld(true);
+    // no `import('three')` here: a production build has no import map, so a bare 'three' fails to resolve (seen on the GitHub run) and the self-test was silently skipped.
+    // The lopsided box is built from the car's OWN classes: clone one of its meshes and give the clone a hand-made 12-triangle box.
+    try { let m0 = null; g.traverse((o) => { if (!m0 && o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) m0 = o; });
+      const hx = 0.2, hy = 0.2, hz = 0.6, V = [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz], [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]];
+      const F = [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]], arr = [];
+      for (const q of F) for (const k of [0, 1, 2, 0, 2, 3]) arr.push(...V[q[k]]);
+      const geo = m0.geometry.clone(); geo.setIndex(null); for (const nm of Object.keys(geo.attributes)) geo.deleteAttribute(nm);
+      geo.setAttribute('position', new m0.geometry.attributes.position.constructor(new Float32Array(arr), 3));
+      const bump = m0.clone(); bump.geometry = geo; bump.name = 'selftest-bump'; bump.position.set(before.sizeM[0] * 0.5, 0.9, 0); bump.rotation.set(0, 0, 0); bump.scale.set(1, 1, 1); bump.quaternion.identity(); g.add(bump); g.updateMatrixWorld(true);
       const after = symmetry(g, g); g.remove(bump); out.selftest = { before: before.symmetryPct, after: after.symmetryPct, hotspot: after.unmatchedWorst && after.unmatchedWorst.atXYZ, boxAt: [Math.round(bump.position.x * 100) / 100, 0.9, 0] };
     } catch (e) { out.selftest = { skipped: true, why: String(e).slice(0, 120) }; }
     g.rotation.y = ry; }

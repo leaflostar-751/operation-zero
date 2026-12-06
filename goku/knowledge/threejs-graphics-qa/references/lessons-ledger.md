@@ -112,3 +112,8 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
 ## L18 - An independent checker must be independent
 - Seen: a verifier that reuses the audit's own code can only agree with it. `oz verify` re-implements the world checks in Python and was run on the OLD faulty data first: it found exactly the same counts as the JS audit.
 - Rule: a second opinion is a second implementation, proven on data that is known to be bad.
+
+## L19 - A self-test that only runs on the developer's machine is not a self-test
+- Seen: the first GitHub run of GOKU's oz loop showed `selftest:symmetry-detects-a-lopsided-box` as WARN "skipped: Failed to resolve module specifier 'three'". The audit page used `import('three')`, which works in the local harness (import map) but not in a production build.
+- Fix: the lopsided box is built from the car's own classes (clone a mesh, hand-made 12-triangle geometry); no import. Re-run: PASS (99.84% -> 97.96%, hotspot 0.1 m from the box).
+- Rule: run every audit once in the real CI environment and read its WARNs for "skipped"; a skipped self-test means the run proves nothing.
