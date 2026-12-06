@@ -1,0 +1,2 @@
+Built from commit 64a8ac56a0a5f513cebcb456d2220feac21e9e66 (pull request #12) at 2026-12-06T13:24:51Z
+Real Rapier physics (built on the GitHub server).
