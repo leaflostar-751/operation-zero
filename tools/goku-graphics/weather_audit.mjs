@@ -112,6 +112,10 @@ const heatLook = {}; for (const s of ['winter', 'spring', 'summer']) { await set
 const lampAt = async (h) => { await setWeather('clear', h, 'spring'); await page.waitForTimeout(400); return page.evaluate(() => { const c = window.__opzero.world.city, bm = c.props && c.props.bulbMat ? c.props.bulbMat : c.lampMat, pl = c.props && c.props.pool ? c.props.pool : c.lampPool; return { glow: bm ? +bm.emissiveIntensity.toFixed(2) : null, poolVisible: pl ? !!pl.visible : null }; }); };
 const lampDay = await lampAt(12), lampNight = await lampAt(22);
 
+// lit windows: how many window panes are tagged to light up (aLit on the house meshes), and what share is on at noon / dusk / 22:00 / 03:00 (v2 houses had NO lit window until GOKU measured it)
+const winAt = async (h) => { await setWeather('clear', h, 'spring'); await page.waitForTimeout(400); return page.evaluate(() => { const c = window.__opzero.world.city; let tagged = 0, verts = 0, meshes = 0; if (c && c.group) c.group.traverse((o) => { if (o.isMesh && /^houses_L/.test(o.name) && o.geometry) { meshes++; const a = o.geometry.attributes.aLit, n = o.geometry.attributes.position.count; verts += n; if (a) for (let i = 0; i < n; i++) if (a.array[i] > 0) tagged++; } }); return { on: c && c.env && c.env.uWinOn ? +c.env.uWinOn.value.toFixed(2) : null, tagged, verts, meshes }; }); };
+const winNoon = await winAt(12), winDusk = await winAt(19), winNight = await winAt(22), winLate = await winAt(3);
+
 // ---- 3. which kinds of surface respond: snapshot every material by kind at dry/calm and at storm (wet 1, wind 1)
 const snapshot = () => page.evaluate(() => {
   const w = window.__opzero, c = w.world.city, kinds = {}, seen = new Set();
@@ -163,6 +167,7 @@ add('tempDailyCycle', Object.values(t).every((s) => s[5.5] < s[3] + 0.1 && s[15]
 add('rainCools', byWeather.rain < byWeather.clear - 2 && byWeather.storm < byWeather.clear - 2 ? 'PASS' : 'FAIL', `15:00 spring: clear ${byWeather.clear}, rain ${byWeather.rain}, storm ${byWeather.storm}, dust ${byWeather.dust} C`);
 const hasHeatLook = JSON.stringify(heatLook.summer.fogRGB) !== JSON.stringify(heatLook.spring.fogRGB) || heatLook.summer.fogDensity !== heatLook.spring.fogDensity;
 add('temperatureChangesLook', hasHeatLook ? 'PASS' : 'FAIL', `summer vs spring afternoon: fog ${heatLook.spring.fogRGB.join('/')} d=${heatLook.spring.fogDensity} -> ${heatLook.summer.fogRGB.join('/')} d=${heatLook.summer.fogDensity}; winter dawn fog ${heatLook.winter.fogRGB.join('/')} d=${heatLook.winter.fogDensity}`);
+add('nightWindows', winNight.meshes === 0 ? 'WARN' : winNight.tagged === 0 ? 'FAIL' : winNoon.on === 0 && winNight.on >= 0.3 && winLate.on < winNight.on ? 'PASS' : 'FAIL', winNight.meshes === 0 ? 'no house mesh is built here, window lighting not measured' : `${winNight.tagged} of ${winNight.verts} house vertices are window panes that can light (${(100 * winNight.tagged / Math.max(1, winNight.verts)).toFixed(1)}%); share of windows on: noon ${winNoon.on}, 19:00 ${winDusk.on}, 22:00 ${winNight.on}, 03:00 ${winLate.on}`);
 add('nightLamps', lampNight.glow > 1 && lampNight.poolVisible && !(lampDay.glow > 0.05) ? 'PASS' : 'FAIL', `lamp glow day ${lampDay.glow} / night ${lampNight.glow}, light pools visible at night: ${lampNight.poolVisible}`);
 const surfaces = ['walls+roofs', 'roads', 'ground', 'vehicles', 'people', 'props/other'].filter((k) => resp[k]);
 for (const k of surfaces) { const r = resp[k], pc = r.materials ? Math.round((100 * r.changedWithRain) / r.materials) : 0; add('wet:' + k, pc >= 50 ? 'PASS' : pc > 0 ? 'WARN' : 'FAIL', `${r.changedWithRain} of ${r.materials} materials change in the rain (${pc}%)`); }

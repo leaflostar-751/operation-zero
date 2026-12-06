@@ -117,3 +117,8 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
 - Seen: the first GitHub run of GOKU's oz loop showed `selftest:symmetry-detects-a-lopsided-box` as WARN "skipped: Failed to resolve module specifier 'three'". The audit page used `import('three')`, which works in the local harness (import map) but not in a production build.
 - Fix: the lopsided box is built from the car's own classes (clone a mesh, hand-made 12-triangle geometry); no import. Re-run: PASS (99.84% -> 97.96%, hotspot 0.1 m from the box).
 - Rule: run every audit once in the real CI environment and read its WARNs for "skipped"; a skipped self-test means the run proves nothing.
+
+## L20 - Night is two problems: how bright the dark is, and what is lit in it
+- Seen: 5 of 6 night pictures under mean luma 20 and not one window lit (v2 houses had no emissive pass at all). Raising ambient alone would only grey the scene.
+- Fix: a per-window switch-on threshold stored in a 1-byte vertex attribute (`aLit`) so one shared material lights its own windows (no extra draw call, no extra light); WeatherSystem sets the share of lit windows from dusk and hour (55% evening, 20% at 03:00). Ambient floor and overcast-night fill raised a little; daytime values untouched.
+- Rule: when a thing must change with a global input (night), give the data a per-instance switch instead of a new mesh. A new check (`nightWindows`) was proven on the old code first: FAIL there, PASS now.

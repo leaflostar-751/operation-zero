@@ -320,7 +320,7 @@ export class WeatherSystem {
     const sun = this.world.sunLight;
     if (sun) {
       const sunI = 2.8 * smooth(0, 0.25, e) * (0.25 + 0.75 * st.light);
-      const moonI = 0.6 * smooth(0, 0.3, -e) * (0.45 + 0.55 * (1 - st.cloud));
+      const moonI = 0.9 * smooth(0, 0.3, -e) * (0.62 + 0.38 * (1 - st.cloud));   // overcast night: cloud hides the moon but reflects the city's glow, so it dims less
       sun.intensity = Math.max(sunI, moonI);
       const dirSrc = e > 0 ? this._sunDir : this._moonDir;
       this._lightDir.copy(dirSrc);
@@ -334,10 +334,10 @@ export class WeatherSystem {
     if (hemi) {
       hemi.color.copy(this._zenith).lerp(this._tmpB.setRGB(1, 1, 1), 0.35);
       hemi.groundColor.copy(this._horizon).multiplyScalar(0.35);
-      hemi.intensity = (0.2 + 0.28 * day) * (0.55 + 0.45 * st.light) + flick * 2.2;
+      hemi.intensity = (0.36 + 0.12 * day) * (0.55 + 0.45 * st.light + (0.15 - 0.15 * st.light) * (1 - day)) + flick * 2.2;   // at night a storm sky dims the fill less (city glow on cloud)   // night floor 0.2 -> 0.36 (GOKU weather_audit: 5 of 6 night pictures were under mean luma 20); daytime value unchanged
     }
     const tierEnv = this.world.tierConfig?.envMapIntensity ?? 1;
-    this.scene.environmentIntensity = tierEnv * (0.17 + 0.83 * smooth(-0.2, 0.3, e)) * (0.45 + 0.55 * st.light) + flick * 0.8;
+    this.scene.environmentIntensity = tierEnv * (0.26 + 0.74 * smooth(-0.2, 0.3, e)) * (0.45 + 0.55 * st.light) + flick * 0.8;
 
     // fog follows the horizon colour; thicker in bad weather and at night
     const fog = this.scene.fog;
@@ -371,6 +371,15 @@ export class WeatherSystem {
       const L = Math.min(1, lampOn);
       if (city.props?.setNight) city.props.setNight(L);   // v2 city: instanced lens + light pools (CityProps.PropPools)
       else { city.lampMat.emissiveIntensity = L * 3.2; city.lampPoolMat.opacity = L * 0.75; city.lampPool.visible = L > 0.02; }
+    }
+
+    // lit windows (v2 city): dusk switches them on, most go dark again late at night, a few wake before dawn; a dark storm sky also lights some by day
+    if (city?.setWindows) {
+      const hr = ((h % 24) + 24) % 24;
+      const occupied = hr >= 17 ? (hr < 23 ? 0.55 : Math.max(0.2, 0.55 - (hr - 23) * 0.3)) : hr < 4.5 ? 0.2 : 0.38;
+      const duskOn = smooth(0.12, -0.1, e);
+      const stormy = smooth(0.45, 0.0, st.light) * day * 0.3;
+      city.setWindows(Math.min(0.6, Math.max(duskOn * occupied, stormy)));
     }
 
     // colour grade by time and weather

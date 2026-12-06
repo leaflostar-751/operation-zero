@@ -107,16 +107,19 @@ function simpleHouse(out, b, lod, type, wallHex, roofHex) {
   const nf = type === 'farm_shed' ? 1 : Math.max(1, Math.round((H - 0.4) / FLOOR_H));
   for (let f = 1; f < nf; f++) L.box(-hw - 0.06, f * FLOOR_H - 0.12, -hd - 0.06, hw + 0.06, f * FLOOR_H + 0.12, hd + 0.06, dark, 15, false);
   // windows: front/back get nW, sides get nS, one door on the front
+  let wn = 0;   // each window gets its own switch-on threshold (1..255) for the night shader; own hash, so nothing else in the build changes
   const winsOn = (len, zOff, nrm, facing) => {
     const n = Math.max(1, Math.round(len / 3.2)), step = len / n;
     for (let f = 0; f < nf; f++) for (let i = 0; i < n; i++) {
       if (f === 0 && facing === 1 && i === Math.floor(n / 2)) continue; // door
+      L.setTag(1 + Math.floor(hashI(b[7] * 977 + ++wn * 31) * 254));
       const c = -len / 2 + step * (i + 0.5), y0 = f * FLOOR_H + 0.95, y1 = y0 + 1.35, k = 0.5;
       if (facing === 1) L.quad([c - k, y0, zOff + 0.03], [c + k, y0, zOff + 0.03], [c + k, y1, zOff + 0.03], [c - k, y1, zOff + 0.03], nrm, glass);
       else if (facing === 2) L.quad([c + k, y0, zOff - 0.03], [c - k, y0, zOff - 0.03], [c - k, y1, zOff - 0.03], [c + k, y1, zOff - 0.03], nrm, glass);
       else if (facing === 4) L.quad([zOff + 0.03, y0, c + k], [zOff + 0.03, y0, c - k], [zOff + 0.03, y1, c - k], [zOff + 0.03, y1, c + k], nrm, glass);
       else L.quad([zOff - 0.03, y0, c - k], [zOff - 0.03, y0, c + k], [zOff - 0.03, y1, c + k], [zOff - 0.03, y1, c - k], nrm, glass);
     }
+    L.setTag(0);
   };
   winsOn(w, hd, [0, 0, 1], 1); winsOn(w, -hd, [0, 0, -1], 2); winsOn(d, hw, [1, 0, 0], 4); winsOn(d, -hw, [-1, 0, 0], 8);
   roofFeatures(L, b, type, w, d, H, nf, wall, pitched);
@@ -126,10 +129,11 @@ function simpleHouse(out, b, lod, type, wallHex, roofHex) {
 
 function mergeGeos(list) {
   let n = 0; for (const g of list) n += g.attributes.position.count;
-  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
-  for (const g of list) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), T = new Uint8Array(n); let o = 0, anyLit = false;
+  for (const g of list) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); if (g.attributes.aLit) { T.set(g.attributes.aLit.array, o); anyLit = true; } o += g.attributes.position.count; }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  if (anyLit) g.setAttribute('aLit', new THREE.BufferAttribute(T, 1, true));   // per-window switch-on threshold for the night shader (0 = not a window)
   g.computeBoundingSphere(); return g;
 }
 
@@ -142,7 +146,7 @@ export class CityV2 {
     this.roads = []; this.canal = { w: 60, sp: [] }; this.minor = []; this.bounds = null; this.stats = { buildings: 0, solids: 0 };
     this._t = 0; this._tt = 0; this._tf = { x: 1e9, z: 1e9 };
     // weather / temperature inputs shared with the shaders (set by WeatherSystem through setClimate): wind sways the trees, wetness darkens and glosses every surface
-    this.env = { uTime: { value: 0 }, uWind: { value: 0.25 } }; this._wet = 0; this._wetMats = [];
+    this.env = { uTime: { value: 0 }, uWind: { value: 0.25 }, uWinOn: { value: 0 }, uWinGlow: { value: 1.25 } }; this._wet = 0; this._wetMats = [];
     this.treeGeos = null;
   }
 
@@ -160,10 +164,10 @@ export class CityV2 {
     this.houseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
     const plaster = this.lib.get('plaster').map;   // world-space (triplanar) plaster grain over the vertex colours: walls stop looking like flat paint
     this.houseMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uPlaster = { value: plaster };
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
+      sh.uniforms.uPlaster = { value: plaster }; sh.uniforms.uWinOn = this.env.uWinOn; sh.uniforms.uWinGlow = this.env.uWinGlow;   // shared objects: WeatherSystem -> setWindows() moves them
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn; attribute float aLit; varying float vLit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal; vLit = aLit;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uPlaster; varying vec3 vWp; varying vec3 vWn;
+uniform sampler2D uPlaster; varying vec3 vWp; varying vec3 vWn; varying float vLit; uniform float uWinOn, uWinGlow;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -175,7 +179,12 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   float st = vn(vec2((vWp.x + vWp.z) * 2.3, vWp.y * 0.18)), st2 = vn(vec2((vWp.x - vWp.z) * 0.45, vWp.y * 0.5));
   float splash = 1.0 - 0.38 * smoothstep(1.2, 0.0, vWp.y);
   grain *= mix(1.0, (0.84 + 0.22 * st) * (0.88 + 0.16 * st2) * splash, wall);
-  diffuseColor.rgb *= grain;`);
+  diffuseColor.rgb *= grain;`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { // night windows: each pane has its own switch-on threshold (vLit); it glows when the share of lit windows (uWinOn) has passed it. Colour: tungsten to warm white, per pane.
+    float on = step(0.002, vLit) * step(vLit, uWinOn);
+    vec3 wc = mix(vec3(1.0, 0.5, 0.18), vec3(1.0, 0.76, 0.4), fract(vLit * 53.0));
+    totalEmissiveRadiance += wc * on * uWinGlow; }`);
     };
     this._registerWet();
     await this._streamTiles(this.index.spawn.x, this.index.spawn.z, true);
@@ -191,6 +200,8 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
       [this.props.lampMat, KIND.paint], [this.props.carMat, KIND.paint]];   // lamp poles and the instanced parked cars get wet too
     for (const [m, k] of list) if (m && m.color) this._wetMats.push([m, { color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }, k]);
   }
+  /** share of windows that are lit (0..1), called by WeatherSystem: dusk switches them on, late night most go dark again */
+  setWindows(frac) { this.env.uWinOn.value = frac; }
   /** called every frame by WeatherSystem: wind drives the tree shader, wetness is applied only when it changed */
   setClimate({ wet = 0, wind = 0.25 } = {}) {
     this.env.uWind.value = wind;

@@ -1,6 +1,14 @@
-# Improve game 30 — improvements 1 to 30 (cumulative)
+# Improve game 31 — improvements 1 to 31 (cumulative)
 
-This file replaces "Improve game 27". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 30". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 31 — OZ-035: v2 night - lit windows (per-window switch, no extra draw call) and brighter night
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,src/world/HouseKit.js,src/world/OutBuilder.js,src/world/WeatherSystem.js,tools/goku-graphics/weather_audit.mjs
+- Evidence: weather_audit on the old code (HEAD) vs new code, same place: nightPlayable 5 of 6 night pictures under luma 20 -> 1 of 6 (storm 19.2; clear 19.4->31.2, cloudy 15.3->26.2, rain 12.6->21.4, fog 14.3->23.4); new check nightWindows FAIL on old code (0 of 221256 vertices) -> PASS (20850 vertices are window panes; share on: noon 0, 19:00 0.55, 22:00 0.55, 03:00 0.2); draw calls 137 -> 137, triangles 221111; noon luma unchanged (clear 143.7); default-map regression 5/5 PASS; pictures checked by eye (lit panes on near and far houses, day windows dark)
+- Commit/tag: -
+- Not verified: software GL: real GPU look unknown; storm night still 19.2 (limit 20); no light spill on the street from windows; near (HouseKit) and far (simple) houses light different panes so they change at the LOD switch; v2 map only (default map unchanged)
 
 ## Improvement 30 — OZ-033: gap analysis, prioritised backlog and GOKU skill update
 - Date: 2026-12-06
@@ -25,7 +33,6 @@ This file replaces "Improve game 27". Everything done so far is listed here, new
 - Evidence: building overlaps 1847 -> 0; trees inside buildings 600 -> 0; 448 plot walls dropped where they cut a neighbour (open-plot flag); 144 trees removed from doorways / gate approaches; 53 trees removed from fountains, park paths, plaza, benches (new check failed on the old data with 53, passes with 0); trees sunk in the raised median / footpath 22 of 150 sampled -> 0; tile arrival now refreshes trees (they were missing after a teleport until the player walked 4 m); classic portico depth 3.0 -> 1.85 m (it poked through its own wall); in-game tree ray test: 0 floating / 0 sunk at the 5 test places after the fix, the one sunk mango (-0.67 m) was standing in the spawn-park fountain; symmetry: 10 of 11 cars 98-99.9%, hero 99.96%, zombie 99.98%, self-test with a lopsided box detects the error. Default-map regression (smoke, goku_partner, a0_debug, zombie_pressure, no_religious_runtime) 5/5 PASS on the previous commit.
 - Commit/tag: e18742a, ede8ab9, 4c91a8e, d780211
 - Not verified: plot walls are still visual only (no collider); crest_modern and west_row far houses are about 0.9 m taller than near (lod_audit WARN); sprint-r car 94.7% symmetric (WARN); 7 tree species have the root flare 20-41 cm below ground (WARN band); minor lanes are generated in the game and no audit sees them yet; the game still starts on the default map, v2 is not the default until the owner approves.
-
 
 ## Improvement 27 — OZ-032: GOKU graphics training (audit tool, ledger, lessons skill, CI report)
 - Date: 2026-12-04

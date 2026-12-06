@@ -21,13 +21,15 @@ const PAL = {
 const pickc = (arr, r) => arr[Math.floor(r() * arr.length) % arr.length];
 
 class HB {
-  constructor(seed, lod) { this.r = rng(seed * 7919 + 13); this.lo = lod > 0; this.P = []; this.N = []; this.C = []; }
+  constructor(seed, lod) { this.r = rng(seed * 7919 + 13); this.lo = lod > 0; this.P = []; this.N = []; this.C = []; this.T = []; this.tag = 0; this.ws = seed; this.wn = 0; }
+  /** a window's own switch-on threshold 1..255 (night shader: lit when threshold <= the share of windows that are on). Own hash, so the house's random sequence (this.r) is untouched. */
+  winThr() { let n = (this.ws * 131 + ++this.wn * 7919) | 0; n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return 1 + Math.floor(((n >>> 0) / 4294967296) * 254); }
   _quad(a, b, c, d, n, col, jit, gr) {
     const k = 1 + (this.r() - 0.5) * jit;
     for (const v of [a, b, c, a, c, d]) {
       this.P.push(v[0], v[1], v[2]); this.N.push(n[0], n[1], n[2]);
       const gm = gr ? 1 - gr * Math.exp(-Math.max(0, v[1]) / 0.8) : 1;
-      this.C.push(col.r * k * gm, col.g * k * gm, col.b * k * gm);
+      this.C.push(col.r * k * gm, col.g * k * gm, col.b * k * gm); this.T.push(this.tag);
     }
   }
   box(x0, y0, z0, x1, y1, z1, hex, o = {}) {
@@ -52,7 +54,7 @@ class HB {
     const p = q.attributes.position, n = q.attributes.normal;
     for (let i = 0; i < p.count; i += 3) {
       const k = 1 + (this.r() - 0.5) * j;
-      for (let v = 0; v < 3; v++) { this.P.push(p.getX(i + v), p.getY(i + v), p.getZ(i + v)); this.N.push(n.getX(i + v), n.getY(i + v), n.getZ(i + v)); this.C.push(col.r * k, col.g * k, col.b * k); }
+      for (let v = 0; v < 3; v++) { this.P.push(p.getX(i + v), p.getY(i + v), p.getZ(i + v)); this.N.push(n.getX(i + v), n.getY(i + v), n.getZ(i + v)); this.C.push(col.r * k, col.g * k, col.b * k); this.T.push(0); }
     }
   }
   cyl(x, y, z, r0, r1, h, hex, seg = 10) { this.geo(new THREE.CylinderGeometry(r1, r0, h, this.lo ? Math.min(seg, 6) : seg), new THREE.Matrix4().makeTranslation(x, y + h / 2, z), hex); }
@@ -73,6 +75,7 @@ class HB {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3));
+    g.setAttribute('aLit', new THREE.BufferAttribute(new Uint8Array(this.T), 1, true));   // window switch-on thresholds (0 = not a window)
     g.computeBoundingBox(); g.computeBoundingSphere();
     return g;
   }
@@ -93,7 +96,7 @@ function fit(b, f, o, t, pal) {
   const fr = o.frame ?? pal.frame ?? WHITE;
   if (o.kind === 'win') {
     const gl = o.curtain ? (b.r() < 0.5 ? 0xb9a98a : 0x8b9aa6) : GLASS;
-    b.lbox(f, u0, y0, -t + 0.05, u1, y1, -t + 0.09, gl, { j: 0.25 });
+    b.tag = b.winThr(); b.lbox(f, u0, y0, -t + 0.05, u1, y1, -t + 0.09, gl, { j: 0.25 }); b.tag = 0;   // the glass pane can light up at night
     for (const [a, c] of [[u0, u0 + 0.05], [u1 - 0.05, u1]]) b.lbox(f, a, y0, -0.05, c, y1, 0.015, fr, { skip: '' });
     b.lbox(f, u0, y1 - 0.05, -0.05, u1, y1, 0.015, fr); b.lbox(f, u0, y0, -0.05, u1, y0 + 0.05, 0.015, fr);
     if (!lo) {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-06",
+  "updated": "2026-12-07",
   "how_to_use": "GOKU takes the first item with status 'open' and needs_owner=false, fixes ONE item per lap on a goku/<id> branch, re-runs the audit named in 'metric', and only then sets status to 'done' with the before/after numbers. Items with needs_owner=true wait for the owner (a file, an approval or a reference photo). Never reorder without a reason written in 'note'.",
   "evidence_tags": {
     "MEASURED": "an audit in tools/goku-graphics printed the number",
@@ -58,7 +58,15 @@
       "fix": "Emissive window instances on ~20% of facades at night (one InstancedMesh per tile, no extra lights); raise night ambient floor; keep draw calls inside the 150 budget",
       "effort": "M",
       "needs_owner": false,
-      "status": "open"
+      "status": "done",
+      "done": "2026-12-07",
+      "result": {
+        "before": "nightPlayable WARN 5 of 6 night cells < luma 20 (clear 19.4, cloudy 15.3, rain 12.6, storm 11.3, fog 14.3); nightWindows FAIL: 0 of 221256 house vertices could light",
+        "after": "nightPlayable WARN 1 of 6 (storm 19.2; clear 31.2, cloudy 26.2, rain 21.4, fog 23.4); nightWindows PASS: 20850 of 221256 house vertices are window panes, share on noon 0 / 19:00 0.55 / 22:00 0.55 / 03:00 0.2; draw calls 137 -> 137, triangles 221111; noon luma unchanged",
+        "how": "per-window switch-on threshold (aLit, 1 byte per vertex) in HouseKit (near) and simpleHouse (far), emissive in houseMat shader driven by WeatherSystem -> CityV2.setWindows; night hemisphere floor 0.2->0.36, moon 0.6->0.9, env floor 0.17->0.26; no extra draw call, no extra light",
+        "proof": "weather_audit before (HEAD worktree) vs after, regression 5/5 on default map, pictures night_side.png / noon_side.png"
+      },
+      "remaining": "storm night still 19.2 (limit 20); no window light spill on the street; LOD0 and LOD1 light different windows (pop at the LOD switch)"
     },
     {
       "id": "G-03",
