@@ -10,6 +10,32 @@
   },
   "items": [
     {
+      "id": "G-21",
+      "priority": 0,
+      "category": "goku_install",
+      "title": "GOKU F35 must replace the old GOKU on the owner's laptop",
+      "evidence": "MEASURED on a simulated laptop: F24b -> F35 + oz skill: 45 code files replaced, 133 added, 1208/1208 learning files unchanged, second run changes nothing. NOT done on the real laptop (cannot reach it).",
+      "metric": "installer receipt on the laptop (GOKU_INSTALL_RECEIPT_*.txt) + `oz selftest` answered by the real GOKU",
+      "fix": "Owner double-clicks INSTALL_GOKU_F35.cmd (finds the old folder and the zip itself, asks before changing anything) and sends the receipt",
+      "effort": "S",
+      "needs_owner": true,
+      "ask": "double-click INSTALL_GOKU_F35.cmd on the laptop and send the receipt text",
+      "status": "open"
+    },
+    {
+      "id": "G-22",
+      "priority": 0,
+      "category": "goku_cloud",
+      "title": "F35 core (brain) in the cloud: today only GOKU's oz skill runs there",
+      "evidence": "MEASURED: workflow goku-oz.yml runs oz_qa.py headless; the full F35 brain (7k files, owner data) is not in any GitHub repo, and the game repo is PUBLIC",
+      "metric": "goku-oz CI run green, then the same run with F35 core",
+      "fix": "Put F35 core (code only, no learning data) in a PRIVATE repo the owner creates; a workflow checks it out with a read token and runs the same oz commands through brain.task_agent",
+      "effort": "M",
+      "needs_owner": true,
+      "ask": "create a free private GitHub repo for GOKU and allow it as a secret token (or say 'keep oz only')",
+      "status": "open"
+    },
+    {
       "id": "G-01",
       "priority": 1,
       "category": "humans",
@@ -208,13 +234,14 @@
       "id": "G-17",
       "priority": 17,
       "category": "ci",
-      "title": "Scheduled goku-qa workflow on main fails at 'Publish reports'",
-      "evidence": "MEASURED (CI job log)",
+      "title": "Scheduled goku-qa on main fails at 'Publish reports' because main is BEHIND the reports branch (data-loss guard refuses)",
+      "evidence": "MEASURED (CI log run 47579268680: 'game: new file is 10, old was 11; goku: new file is 9, old was 11 (it must never go back)'). The guard is correct; main simply has older improvement files than the reports branch.",
       "metric": "CI run green",
-      "fix": "Publish only to the 'reports' branch with the workflow token permission contents: write; nothing goes to main",
+      "fix": "Merge PR #12 (carries improvement files 22 and goku 17+) into main - needs owner approval. Nothing to change in the guard.",
       "effort": "S",
-      "needs_owner": false,
-      "status": "open"
+      "needs_owner": true,
+      "status": "open",
+      "ask": "approve merging PR #12 into main"
     },
     {
       "id": "G-18",

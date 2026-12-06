@@ -22,6 +22,13 @@ All audits write to `goku/analysis/` (pictures to `goku/analysis/weather/`), app
 - weather_audit reports `consoleErrors` and measures the whole matrix at one fixed place; hide the player and the partner first.
 - Every verdict line carries its numbers. A WARN is a thing to look at in the contact sheet, a FAIL is a thing to fix.
 
+## GOKU F35 runs this suite itself (`oz` skill)
+The same audits are commands typed into GOKU F35 (`tools/goku-f35/oz_qa.py`; installed by `tools/goku-upgrade/INSTALL_GOKU_F35.cmd`):
+`oz selftest`, `oz audit world|model|lod|weather|graphics`, `oz verify` (independent Python re-check of the tile data), `oz loop` (all of them, with memory),
+`oz next`, `oz gaps`, `oz fix world [apply confirm]` (goku/<id> branches only), `oz look <png>`, `oz compare <a> <b>`, `oz report`.
+Reports go to `<GOKU>/reports/oz/OZ_REPORT_<stamp>.md`, memory to `<GOKU>/memory/oz_runs.jsonl`. The browser audits need Node + Playwright + a running game
+(cloud workflow `.github/workflows/goku-oz.yml`), the light ones run on a 4 GB laptop. See lessons L16-L18.
+
 ## What the suite still cannot see (write these next, in this order)
 1. Collision coverage: a visible solid with no collider (plot walls are visual only today - hero, cars and zombies walk through them).
 2. Texel density / UV stretch, z-fighting and flicker (needs two frames), shadow acne, LOD pop distance.

@@ -1,6 +1,6 @@
-# GOKU model audit: park fix lap OZ-033
+# GOKU model audit: GOKU F35 oz
 
-2026-12-06T02:26:45.192Z
+2026-12-06T13:16:34.140Z
 
 | check | status | numbers |
 |---|---|---|

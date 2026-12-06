@@ -1,6 +1,6 @@
-# GOKU LOD parity audit: final lap OZ-033
+# GOKU LOD parity audit: GOKU F35 oz
 
-2026-12-06T02:15:39.118Z
+2026-12-06T13:16:41.569Z
 
 | house type | status | numbers |
 |---|---|---|

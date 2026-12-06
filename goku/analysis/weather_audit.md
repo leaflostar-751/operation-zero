@@ -1,14 +1,14 @@
-# GOKU weather audit: final lap OZ-033
+# GOKU weather audit: GOKU F35 oz
 
-36 pictures (6 weathers x 6 hours) at one fixed place, commit d780211, 2026-12-06T02:18:14.272Z. Contact sheet: goku/analysis/weather/weather_matrix.jpg
+36 pictures (6 weathers x 6 hours) at one fixed place, commit 8a4cde7, 2026-12-06T13:19:06.336Z. Contact sheet: goku/analysis/weather/weather_matrix.jpg
 
 | check | status | numbers |
 |---|---|---|
 | daylightBrightness | PASS | every daytime cell is bright enough (mean luma >= 30) |
 | daylightContrast | PASS | every daytime cell has contrast >= 20 |
-| nightPlayable | WARN | 5 of 6 night cells very dark (mean luma < 20; < 8 is unplayable): clear@22=19.4, cloudy@22=15.3, rain@22=12.6, storm@22=11.4, fog@22=14.3 |
+| nightPlayable | WARN | 5 of 6 night cells very dark (mean luma < 20; < 8 is unplayable): clear@22=19.4, cloudy@22=15.3, rain@22=12.6, storm@22=11.3, fog@22=14.3 |
 | visibility | PASS | visibility >= 60 m everywhere |
-| weatherDiffersFromClear | PASS | peak daytime luma per preset: clear 144, cloudy 123.2, rain 108.4, storm 96.5, fog 119.9, dust 121.8 |
+| weatherDiffersFromClear | PASS | peak daytime luma per preset: clear 143.7, cloudy 123.3, rain 108.2, storm 96, fog 119.7, dust 121.5 |
 | tempRange | PASS | winter coldest 4.9 C, summer warmest 42.2 C (Gujranwala: winter nights ~5 C, summer afternoons ~42 C) |
 | tempDailyCycle | PASS | coldest around 05:30, warmest around 15:00, cooler at night, in every season |
 | rainCools | PASS | 15:00 spring: clear 29.3, rain 22.2, storm 18.7, dust 30.3 C |
@@ -24,7 +24,6 @@
 | consoleErrors | PASS | 0 page errors |
 
 Versus previous run:
-- wet:props/other: FAIL -> WARN
 
 ## Temperature the game computes (C, clear sky)
 
@@ -42,11 +41,11 @@ Weather at 15:00 in spring: clear 29.3 C, cloudy 26.1 C, rain 22.2 C, storm 18.7
 
 | weather | 6.5h | 9h | 12h | 15h | 18.5h | 22h |
 |---|---|---|---|---|---|---|
-| clear | 79.6 / 52.3 / 1331 | 139.6 / 37.6 / 1331 | 144 / 38.5 / 1331 | 134 / 46.3 / 1331 | 37.9 / 41 / 1145 | 19.4 / 17.7 / 986 |
-| cloudy | 69.1 / 49.8 / 783 | 119 / 37.9 / 783 | 123.2 / 37.3 / 783 | 113.7 / 44.1 / 783 | 22 / 24.2 / 674 | 15.3 / 14.8 / 580 |
-| rain | 63.7 / 46.3 / 474 | 103.2 / 39 / 475 | 108.4 / 36 / 475 | 105 / 43.9 / 475 | 15.5 / 18 / 409 | 12.6 / 14.1 / 352 |
-| storm | 60.2 / 44.4 / 370 | 92.2 / 40.2 / 370 | 96.5 / 36.8 / 370 | 95.4 / 44 / 370 | 22.3 / 14.9 / 318 | 11.4 / 13.8 / 274 |
-| fog | 68.9 / 50.3 / 166 | 115 / 40.1 / 166 | 119.9 / 37.6 / 166 | 112.2 / 45.8 / 166 | 29.2 / 30.5 / 143 | 14.3 / 14 / 123 |
-| dust | 70.3 / 49.4 / 222 | 117.2 / 35.1 / 222 | 121.8 / 34.3 / 222 | 112.8 / 42.4 / 222 | 38 / 40.1 / 191 | 37.1 / 27.3 / 164 |
+| clear | 79.4 / 52.4 / 1331 | 139.4 / 38 / 1331 | 143.7 / 39.1 / 1331 | 133.9 / 46.7 / 1331 | 37.9 / 41.1 / 1145 | 19.4 / 17.7 / 986 |
+| cloudy | 69.2 / 50 / 783 | 118.6 / 38.4 / 783 | 123.3 / 37.4 / 783 | 113.3 / 44.4 / 783 | 22 / 24.2 / 674 | 15.3 / 14.8 / 580 |
+| rain | 63.5 / 46.4 / 474 | 103.1 / 39.2 / 475 | 108.2 / 36.3 / 475 | 104.9 / 44.1 / 475 | 15.5 / 18 / 409 | 12.6 / 14.1 / 352 |
+| storm | 60 / 44.5 / 370 | 92.4 / 40.3 / 370 | 96 / 37 / 370 | 95.3 / 44.2 / 370 | 12.8 / 15.9 / 318 | 11.3 / 13.8 / 274 |
+| fog | 68.7 / 50.4 / 166 | 114.9 / 40.3 / 166 | 119.7 / 37.9 / 166 | 112 / 46 / 166 | 29.2 / 30.6 / 143 | 14.3 / 14.1 / 123 |
+| dust | 70.1 / 49.5 / 222 | 117.1 / 35.4 / 222 | 121.5 / 34.7 / 222 | 112.8 / 42.6 / 222 | 38.1 / 40.3 / 191 | 37 / 27.4 / 164 |
 
 Not measured: whether it feels like real weather; LOW tier has no weather colour grade (post pass is off), so only sky, fog and light respond there.

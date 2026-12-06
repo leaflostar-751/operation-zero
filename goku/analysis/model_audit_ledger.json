@@ -1056,6 +1056,297 @@
     "trees@600,-300": "164",
     "trees@-1400,700": "50"
    }
+  },
+  {
+   "date": "2026-12-06T13:16:34.140Z",
+   "label": "GOKU F35 oz",
+   "verdicts": [
+    {
+     "id": "symmetry:apex-gt",
+     "status": "PASS",
+     "text": "99.84% of surface voxels have a mirror partner; biggest mismatch near x=0.33 y=0.36 z=0.34 (mesh)"
+    },
+    {
+     "id": "symmetry:stallion",
+     "status": "PASS",
+     "text": "99.85% of surface voxels have a mirror partner; biggest mismatch near x=0.34 y=0.43 z=0.33 (mesh)"
+    },
+    {
+     "id": "symmetry:ranger",
+     "status": "PASS",
+     "text": "98.96% of surface voxels have a mirror partner; biggest mismatch near x=0.4 y=2.05 z=-0.71 (mesh)"
+    },
+    {
+     "id": "symmetry:vortex",
+     "status": "PASS",
+     "text": "99.87% of surface voxels have a mirror partner; biggest mismatch near x=0.4 y=1.06 z=0.18 (mesh)"
+    },
+    {
+     "id": "symmetry:sprint-r",
+     "status": "WARN",
+     "text": "94.71% of surface voxels have a mirror partner; biggest mismatch near x=-0.21 y=0.36 z=-0.65 (mesh)"
+    },
+    {
+     "id": "symmetry:hatch",
+     "status": "PASS",
+     "text": "98.11% of surface voxels have a mirror partner; biggest mismatch near x=0.58 y=0.67 z=-0.62 (mesh)"
+    },
+    {
+     "id": "symmetry:sedan",
+     "status": "PASS",
+     "text": "98.35% of surface voxels have a mirror partner; biggest mismatch near x=0.75 y=0.69 z=0.19 (mesh)"
+    },
+    {
+     "id": "symmetry:suv",
+     "status": "PASS",
+     "text": "99.01% of surface voxels have a mirror partner; biggest mismatch near x=-0.39 y=0.92 z=0.68 (mesh)"
+    },
+    {
+     "id": "symmetry:pickup",
+     "status": "PASS",
+     "text": "98.13% of surface voxels have a mirror partner; biggest mismatch near x=0.87 y=1.1 z=-1.67 (mesh)"
+    },
+    {
+     "id": "symmetry:van",
+     "status": "PASS",
+     "text": "98.45% of surface voxels have a mirror partner; biggest mismatch near x=-0.38 y=1.04 z=1 (mesh)"
+    },
+    {
+     "id": "symmetry:bike70",
+     "status": "PASS",
+     "text": "95.9% of surface voxels have a mirror partner; biggest mismatch near x=0.13 y=0.35 z=-0.37 (mesh)"
+    },
+    {
+     "id": "symmetry:hero",
+     "status": "PASS",
+     "text": "99.96% matched; biggest mismatch near x=0.14 y=1.66 z=0.12 (mesh) (rifle/holster/damage are deliberate asymmetry)"
+    },
+    {
+     "id": "symmetry:zombie",
+     "status": "PASS",
+     "text": "99.98% matched; biggest mismatch near x=0.19 y=1.02 z=0.08 (mesh) (rifle/holster/damage are deliberate asymmetry)"
+    },
+    {
+     "id": "ground:apex-gt",
+     "status": "PASS",
+     "text": "lowest point 0 m above the car's own origin height"
+    },
+    {
+     "id": "ground:stallion",
+     "status": "PASS",
+     "text": "lowest point 0 m above the car's own origin height"
+    },
+    {
+     "id": "ground:ranger",
+     "status": "PASS",
+     "text": "lowest point 0 m above the car's own origin height"
+    },
+    {
+     "id": "ground:vortex",
+     "status": "PASS",
+     "text": "lowest point 0 m above the car's own origin height"
+    },
+    {
+     "id": "ground:sprint-r",
+     "status": "PASS",
+     "text": "lowest point 0 m above the car's own origin height"
+    },
+    {
+     "id": "ground:hatch",
+     "status": "PASS",
+     "text": "lowest point -0.04 m above the car's own origin height"
+    },
+    {
+     "id": "ground:sedan",
+     "status": "PASS",
+     "text": "lowest point -0.05 m above the car's own origin height"
+    },
+    {
+     "id": "ground:suv",
+     "status": "PASS",
+     "text": "lowest point -0.06 m above the car's own origin height"
+    },
+    {
+     "id": "ground:pickup",
+     "status": "PASS",
+     "text": "lowest point -0.06 m above the car's own origin height"
+    },
+    {
+     "id": "ground:van",
+     "status": "PASS",
+     "text": "lowest point -0.05 m above the car's own origin height"
+    },
+    {
+     "id": "ground:bike70",
+     "status": "PASS",
+     "text": "lowest point 0 m above the car's own origin height"
+    },
+    {
+     "id": "treebase:neem",
+     "status": "WARN",
+     "text": "lowest point of the model is -0.23 m from the ground it is planted on (10.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:shisham",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.14 m from the ground it is planted on (12.7 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:kikar",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.19 m from the ground it is planted on (7.6 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:eucalyptus",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.04 m from the ground it is planted on (16.3 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:ashoka",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.1 m from the ground it is planted on (11.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:datepalm",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.2 m from the ground it is planted on (12.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:fanpalm",
+     "status": "PASS",
+     "text": "lowest point of the model is 0 m from the ground it is planted on (13.2 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:banyan",
+     "status": "WARN",
+     "text": "lowest point of the model is -0.38 m from the ground it is planted on (12.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:mango",
+     "status": "WARN",
+     "text": "lowest point of the model is -0.22 m from the ground it is planted on (11 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:poplar",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.1 m from the ground it is planted on (19.2 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:gulmohar",
+     "status": "WARN",
+     "text": "lowest point of the model is -0.24 m from the ground it is planted on (8.1 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:amaltas",
+     "status": "WARN",
+     "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.6 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:bougain_m",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.16 m from the ground it is planted on (2.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:bougain_w",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.02 m from the ground it is planted on (2.4 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:hedge",
+     "status": "WARN",
+     "text": "lowest point of the model is -0.41 m from the ground it is planted on (1.7 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:bamboo",
+     "status": "PASS",
+     "text": "lowest point of the model is -0.01 m from the ground it is planted on (8 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "treebase:dead",
+     "status": "WARN",
+     "text": "lowest point of the model is -0.24 m from the ground it is planted on (7.9 m tall; roots / flare buried up to 20 cm is right, 20-45 cm is deep, above ground = floating, below 45 cm = buried)"
+    },
+    {
+     "id": "selftest:symmetry-detects-a-lopsided-box",
+     "status": "PASS",
+     "text": "score 99.84% -> 97.92% after bolting a box on one side; hotspot [1.06,0.87,0.23] vs box [0.97,0.9,0]"
+    },
+    {
+     "id": "trees@0,4",
+     "status": "PASS",
+     "text": "85 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+    },
+    {
+     "id": "trees@336,34",
+     "status": "PASS",
+     "text": "150 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+    },
+    {
+     "id": "trees@-900,300",
+     "status": "PASS",
+     "text": "29 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+    },
+    {
+     "id": "trees@600,-300",
+     "status": "PASS",
+     "text": "164 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+    },
+    {
+     "id": "trees@-1400,700",
+     "status": "PASS",
+     "text": "50 trees ray-tested: 0 floating/sunk beyond 15 cm (0 with no surface), worst gap 0 m, 0 inside solids"
+    }
+   ],
+   "errors": [],
+   "summary": {
+    "symmetry:apex-gt": "99.84%",
+    "symmetry:stallion": "99.85%",
+    "symmetry:ranger": "98.96%",
+    "symmetry:vortex": "99.87%",
+    "symmetry:sprint-r": "94.71%",
+    "symmetry:hatch": "98.11%",
+    "symmetry:sedan": "98.35%",
+    "symmetry:suv": "99.01%",
+    "symmetry:pickup": "98.13%",
+    "symmetry:van": "98.45%",
+    "symmetry:bike70": "95.9%",
+    "symmetry:hero": "99.96%",
+    "symmetry:zombie": "99.98%",
+    "ground:apex-gt": "lowest",
+    "ground:stallion": "lowest",
+    "ground:ranger": "lowest",
+    "ground:vortex": "lowest",
+    "ground:sprint-r": "lowest",
+    "ground:hatch": "lowest",
+    "ground:sedan": "lowest",
+    "ground:suv": "lowest",
+    "ground:pickup": "lowest",
+    "ground:van": "lowest",
+    "ground:bike70": "lowest",
+    "treebase:neem": "lowest",
+    "treebase:shisham": "lowest",
+    "treebase:kikar": "lowest",
+    "treebase:eucalyptus": "lowest",
+    "treebase:ashoka": "lowest",
+    "treebase:datepalm": "lowest",
+    "treebase:fanpalm": "lowest",
+    "treebase:banyan": "lowest",
+    "treebase:mango": "lowest",
+    "treebase:poplar": "lowest",
+    "treebase:gulmohar": "lowest",
+    "treebase:amaltas": "lowest",
+    "treebase:bougain_m": "lowest",
+    "treebase:bougain_w": "lowest",
+    "treebase:hedge": "lowest",
+    "treebase:bamboo": "lowest",
+    "treebase:dead": "lowest",
+    "selftest:symmetry-detects-a-lopsided-box": "score",
+    "trees@0,4": "85",
+    "trees@336,34": "150",
+    "trees@-900,300": "29",
+    "trees@600,-300": "164",
+    "trees@-1400,700": "50"
+   }
   }
  ]
 }

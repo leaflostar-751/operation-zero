@@ -36,6 +36,18 @@
     "lod:west_row": "WARN",
     "lod:old_haveli": "PASS"
    }
+  },
+  {
+   "date": "2026-12-06T13:16:41.569Z",
+   "label": "GOKU F35 oz",
+   "verdicts": {
+    "lod:crest_modern": "WARN",
+    "lod:grey_structure": "PASS",
+    "lod:crest_classic": "PASS",
+    "lod:bungalow": "PASS",
+    "lod:west_row": "WARN",
+    "lod:old_haveli": "PASS"
+   }
   }
  ]
 }

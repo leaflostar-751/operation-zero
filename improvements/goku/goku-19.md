@@ -1,6 +1,22 @@
-# Goku 17 — improvements 1 to 17 (cumulative)
+# Goku 19 — improvements 1 to 19 (cumulative)
 
-This file replaces "Goku 16". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Goku 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 19 — OZ-034: GOKU F35 'oz' skill - GOKU itself runs the game audits, re-checks them with its own code, remembers runs, picks the next job, repairs world data, compares pictures
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: tools/goku-f35/oz_qa.py,tools/goku-f35/install_oz_addon.py,.github/workflows/goku-oz.yml,goku/improvement_backlog.json,goku/analysis/GAP_REPORT.md
+- Evidence: through GOKU's own router (brain.task_agent.try_handle): oz selftest 11/11 (planted overlap, tree-in-house, tree-in-fountain, tree-on-road, house-on-road and a blurred picture are all caught); GOKU's independent Python world check equals the JS audit exactly on the OLD faulty data (1847 overlaps, 600 trees in houses, 53 in park features, 11 on roads, 1 house on road) and on the current data (0); faults planted on a goku/ branch were found, repaired with oz fix world apply confirm and re-audited BETTER (overlap 1->0, tree-in-house 1->0, tree-in-fountain 1->0); apply is refused on a non-goku branch; picture facts agree with the JS audit on 8 screenshots (entropy +-0.02, edges +-0.002, contrast +-0.5); oz loop ran world, verify, model, lod, weather, graphics in 264 s: world 16/2/0, model 39/8/0, lod 4/2/0, weather 15/2/1, graphics 4/4/0 (PASS/WARN/FAIL); F35 hidden suite still 20/20 OK with the add-on
+- Commit/tag: -
+- Not verified: not run on the owner's laptop; GitHub run of goku-oz not seen yet; oz cannot write Three.js code (F35's own 0.5B model cannot; online free model chain or a person needed); browser audits need Node + Playwright + a running game and are meant for the cloud, not the 4 GB laptop; picture compare needs GROUND-LEVEL real photos (the Google screenshots are aerial); wet people, night darkness, humans still open (see backlog)
+
+## Improvement 18 — OZ-034: one-click GOKU F35 installer (replaces the old GOKU, keeps learning data) + upgrade tool knows the oz hook
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: tools/goku-upgrade/install_f35.py,tools/goku-upgrade/INSTALL_GOKU_F35.cmd,tools/goku-upgrade/goku_upgrade.py
+- Evidence: SIMULATED laptop = GOKU F24b unzipped + one extra learning file: installer found the folder, dry-run, apply: 45 code files replaced (old copy in a backup zip), 133 added, 3 kept as yours, 1208 of 1208 learning files byte-identical afterwards (16 new F35 data files added), second run 0 changes and no new backup; after two code files were edited by hand the third run replaced them and put the oz hook back; F35 own hidden suite (seed 4242) 20/20 OK on the pristine and on the patched copy
+- Commit/tag: -
+- Not verified: not run on the owner's real Windows laptop (no link to it from here); the .cmd launcher is untested on Windows; F35's pytest router tests need win32 modules and cannot run on Linux
 
 ## Improvement 17 — OZ-029: GOKU StageF35 received, checked, and a safe upgrade tool for your laptop
 - Date: 2026-12-03

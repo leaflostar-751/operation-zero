@@ -1,6 +1,6 @@
-# Improve game 22 — improvements 1 to 30 (cumulative)
+# Improve game 30 — improvements 1 to 30 (cumulative)
 
-This file replaces "Improve game 21". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 27". Everything done so far is listed here, newest first. Older entries are copied unchanged.
 
 ## Improvement 30 — OZ-033: gap analysis, prioritised backlog and GOKU skill update
 - Date: 2026-12-06

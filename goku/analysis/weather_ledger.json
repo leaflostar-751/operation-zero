@@ -91,6 +91,37 @@
     "minNightLuma": 11.4,
     "minVisibilityM": 123
    }
+  },
+  {
+   "date": "2026-12-06T13:19:06.336Z",
+   "label": "GOKU F35 oz",
+   "commit": "8a4cde7",
+   "verdicts": {
+    "daylightBrightness": "PASS",
+    "daylightContrast": "PASS",
+    "nightPlayable": "WARN",
+    "visibility": "PASS",
+    "weatherDiffersFromClear": "PASS",
+    "tempRange": "PASS",
+    "tempDailyCycle": "PASS",
+    "rainCools": "PASS",
+    "temperatureChangesLook": "PASS",
+    "nightLamps": "PASS",
+    "wet:walls+roofs": "PASS",
+    "wet:roads": "PASS",
+    "wet:ground": "PASS",
+    "wet:vehicles": "PASS",
+    "wet:people": "FAIL",
+    "wet:props/other": "WARN",
+    "wind:trees": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "cells": 36,
+    "minDayLuma": 92.4,
+    "minNightLuma": 11.3,
+    "minVisibilityM": 123
+   }
   }
  ]
 }

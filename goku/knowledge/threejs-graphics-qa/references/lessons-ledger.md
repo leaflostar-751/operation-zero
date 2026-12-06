@@ -98,3 +98,17 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
 - Fix: `worldgeo.parkFeatures` mirrors parkPlan; world_audit `treeInParkFeature` + `treeInPondWater`; world_fix removes them (42696 -> 42643 trees).
   The new check FAILED on the old data (53) and passes on the new (0): a new check is proven on data that is known to be bad before it is trusted.
 - Rule: list every generator in the game (parkPlan, lane generator, roadProps) and give each its mirror in worldgeo. Minor lanes are still unmirrored (backlog G-09).
+
+## L16 - The agent must do the work itself, or the report is not acceptable
+- Seen: audits were written and run by Claude and reported as "GOKU can do it". The owner's GOKU F35 had never been given them, so asking GOKU to do the same still failed.
+- Fix: the audits became a skill inside GOKU F35 (`oz_qa.py`, hooked into `brain/task_agent.py try_handle`). Proof is taken through GOKU's own router (`oz selftest`, `oz loop`), not by running the scripts by hand.
+- Rule: a capability counts only when the agent answers it from its own keyboard door and the receipt shows it. Separate "I did it" from "GOKU did it" in every report.
+
+## L17 - An upgrade tool and a patch fight each other unless the upgrade knows the patch
+- Seen: re-running the upgrade replaced the hooked `task_agent.py` every time (hook lost, backup spam), and the first installer silently skipped the add-on because its files were not beside it.
+- Fix: `goku_upgrade.without_addon()` strips the hook before comparing, `ADDON_FILES` are not "obsolete", installer searches both folders and prints a loud warning when the add-on is missing; the add-on re-checks `oz selftest` after patching.
+- Rule: every patch to a vendor file needs (1) a marker line, (2) an idempotent installer, (3) an upgrade tool that normalises the marker away, (4) a proof run twice with 0 changes on the second run.
+
+## L18 - An independent checker must be independent
+- Seen: a verifier that reuses the audit's own code can only agree with it. `oz verify` re-implements the world checks in Python and was run on the OLD faulty data first: it found exactly the same counts as the JS audit.
+- Rule: a second opinion is a second implementation, proven on data that is known to be bad.
