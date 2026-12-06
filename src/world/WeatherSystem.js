@@ -348,10 +348,11 @@ export class WeatherSystem {
 
     // wet ground
     const gm = this.world.groundMaterial;
-    if (gm) { gm.color.setScalar(1 - 0.38 * st.wet); gm.envMapIntensity = 1 + 1.4 * st.wet; }
+    if (gm && !this.world.city?.setClimate) { gm.color.setScalar(1 - 0.38 * st.wet); gm.envMapIntensity = 1 + 1.4 * st.wet; }   // the v2 city wets its own materials (CityV2.setClimate)
 
     // the v2 city: wet surfaces + tree sway
     this.world.city?.setClimate?.({ wet: st.wet, wind: st.wind });
+    this.vehicles?.setWetness?.(st.wet);
 
     // rain
     const rainOn = st.rain > 0.02;
@@ -365,12 +366,11 @@ export class WeatherSystem {
 
     // street lamps at night (glow only; real point lights would be too costly)
     const city = this.world.city;
-    if (city?.lampMat) {
+    if (city?.lampMat || city?.props?.setNight) {
       const lampOn = smooth(0.1, -0.05, e) * (1 - 0.0) + (st.cloud > 0.85 ? 0.35 * day : 0);
       const L = Math.min(1, lampOn);
-      city.lampMat.emissiveIntensity = L * 3.2;
-      city.lampPoolMat.opacity = L * 0.75;
-      city.lampPool.visible = L > 0.02;
+      if (city.props?.setNight) city.props.setNight(L);   // v2 city: instanced lens + light pools (CityProps.PropPools)
+      else { city.lampMat.emissiveIntensity = L * 3.2; city.lampPoolMat.opacity = L * 0.75; city.lampPool.visible = L > 0.02; }
     }
 
     // colour grade by time and weather

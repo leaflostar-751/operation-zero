@@ -149,6 +149,7 @@ class OperationZeroApp {
     this.weather = new WeatherSystem(this.scene, this.camera, this.world, this.activeTierName);
     this.world.weather = this.weather;
     this.zombies.sense = this.weather.sense;
+    this.weather.vehicles = this.vehicles;   // cars get wet (darker, glossier) in the rain
     this.weather.grade = this.postProcessing.cinemaPass.uniforms;
 
     this.settingsMenu = new SettingsMenu(

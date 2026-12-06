@@ -133,10 +133,23 @@ export class PropPools {
     const lg = lampGeometry();
     this.lampMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.5 });
     this.lamp = new THREE.InstancedMesh(lg, this.lampMat, 420); this.lamp.count = 0; this.lamp.frustumCulled = false; this.lamp.castShadow = false; this.lamp.name = 'lamps'; group.add(this.lamp);
+    // night look (GOKU found v2 lamps dead at night: nothing glowed, nights were near black): glowing lens + soft light pool on the ground.
+    // No real lights (too costly on a phone); WeatherSystem drives setNight(0..1).
+    this.bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff2d0, emissive: 0xffd49a, emissiveIntensity: 0 });
+    this.bulb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.05, 0.7).translate(0, 6.97, 2.0), this.bulbMat, 420); this.bulb.count = 0; this.bulb.frustumCulled = false; this.bulb.visible = false; this.bulb.name = 'lamp_bulbs'; group.add(this.bulb);
+    const pc = document.createElement('canvas'); pc.width = pc.height = 128;
+    const px = pc.getContext('2d'), gr = px.createRadialGradient(64, 64, 2, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,214,150,0.85)'); gr.addColorStop(0.45, 'rgba(255,190,110,0.30)'); gr.addColorStop(1, 'rgba(255,170,90,0)');
+    px.fillStyle = gr; px.fillRect(0, 0, 128, 128);
+    const poolTex = new THREE.CanvasTexture(pc); poolTex.colorSpace = THREE.SRGBColorSpace;
+    this.poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.pool = new THREE.InstancedMesh(new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2).translate(0, 0.2, 2.0), this.poolMat, 420); this.pool.count = 0; this.pool.frustumCulled = false; this.pool.visible = false; this.pool.renderOrder = 5; this.pool.name = 'lamp_pools'; group.add(this.pool);
     this.carMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 });
     this.cars = CAR_SETS.map(([type, paint]) => { const m = new THREE.InstancedMesh(buildCar(type, { paint, lod: 1 }), this.carMat, 40); m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.name = 'parked_' + type; group.add(m); return { type, mesh: m }; });
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
   }
+  /** 0 = day, 1 = dark: lens glows and the light pools fade in; both meshes are hidden (no draw calls) in daylight */
+  setNight(L) { this.bulbMat.emissiveIntensity = L * 3.2; this.poolMat.opacity = L * 0.75; this.bulb.visible = this.pool.visible = L > 0.02; }
   update(tiles, fx, fz, lampR, carR) {
     const m = this._m, q = this._q, e = this._e, p = this._p, s = this._s; let nl = 0; const nc = this.cars.map(() => 0);
     for (const t of tiles.values()) {
@@ -148,6 +161,7 @@ export class PropPools {
       for (let i = 0; i < C.length; i += 4) { const dx = C[i] - fx, dz = C[i + 1] - fz, k = C[i + 3]; if (dx * dx + dz * dz > carR * carR || nc[k] >= 40) continue; q.setFromEuler(e.set(0, C[i + 2], 0)); m.compose(p.set(C[i], 0, C[i + 1]), q, s); this.cars[k].mesh.setMatrixAt(nc[k]++, m); }
     }
     this.lamp.count = nl; this.lamp.instanceMatrix.needsUpdate = true;
+    this.bulb.count = this.pool.count = nl; for (let i = 0; i < nl; i++) { this.lamp.getMatrixAt(i, m); this.bulb.setMatrixAt(i, m); this.pool.setMatrixAt(i, m); } this.bulb.instanceMatrix.needsUpdate = this.pool.instanceMatrix.needsUpdate = true;
     this.cars.forEach((c, i) => { c.mesh.count = nc[i]; c.mesh.instanceMatrix.needsUpdate = true; c.mesh.visible = nc[i] > 0; });
     return { lamps: nl, cars: nc.reduce((a, b) => a + b, 0) };
   }

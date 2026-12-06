@@ -1,0 +1,65 @@
+{
+ "about": "GOKU weather-audit memory: one entry per run, never rewritten.",
+ "runs": [
+  {
+   "date": "2026-12-05T15:21:15.306Z",
+   "label": "first weather audit (temperature model + wet + sway)",
+   "commit": "4c91a8e",
+   "verdicts": {
+    "daylightBrightness": "PASS",
+    "daylightContrast": "PASS",
+    "nightPlayable": "PASS",
+    "visibility": "PASS",
+    "weatherDiffersFromClear": "PASS",
+    "tempRange": "PASS",
+    "tempDailyCycle": "PASS",
+    "rainCools": "PASS",
+    "temperatureChangesLook": "PASS",
+    "wet:walls+roofs": "PASS",
+    "wet:roads": "PASS",
+    "wet:ground": "PASS",
+    "wet:vehicles": "PASS",
+    "wet:people": "FAIL",
+    "wet:props/other": "WARN",
+    "wind:trees": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "cells": 36,
+    "minDayLuma": 93.5,
+    "minNightLuma": 10.9,
+    "minVisibilityM": 123
+   }
+  },
+  {
+   "date": "2026-12-05T15:27:27.218Z",
+   "label": "weather audit 2 (wet strengths per surface, night check)",
+   "commit": "4c91a8e",
+   "verdicts": {
+    "daylightBrightness": "PASS",
+    "daylightContrast": "PASS",
+    "nightPlayable": "WARN",
+    "visibility": "PASS",
+    "weatherDiffersFromClear": "PASS",
+    "tempRange": "PASS",
+    "tempDailyCycle": "PASS",
+    "rainCools": "PASS",
+    "temperatureChangesLook": "PASS",
+    "wet:walls+roofs": "PASS",
+    "wet:roads": "PASS",
+    "wet:ground": "PASS",
+    "wet:vehicles": "PASS",
+    "wet:people": "FAIL",
+    "wet:props/other": "FAIL",
+    "wind:trees": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "cells": 36,
+    "minDayLuma": 92.5,
+    "minNightLuma": 10.9,
+    "minVisibilityM": 123
+   }
+  }
+ ]
+}

@@ -185,15 +185,18 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 
   /** every big surface that should get darker and glossier in the rain: remembered with its dry values */
   _registerWet() {
-    const list = [this.houseMat, this.groundMat, this.parkMat, ...Object.values(this.roadMat).filter((m) => m && m.isMeshStandardMaterial && !m.polygonOffset)];
-    for (const m of list) if (m && m.color) this._wetMats.push([m, { color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }]);
+    // how much each kind of surface changes when wet (darkening / roughness drop / reflection boost): roads shine, walls darken, grass hardly shines
+    const KIND = { road: { dark: 0.30, rough: 0.50, env: 1.1 }, wall: { dark: 0.16, rough: 0.20, env: 0.30 }, grass: { dark: 0.30, rough: 0.08, env: 0.10 }, paint: { dark: 0.10, rough: 0.35, env: 0.8 } };
+    const list = [[this.houseMat, KIND.wall], [this.groundMat, KIND.grass], [this.parkMat, KIND.grass], ...Object.values(this.roadMat).filter((m) => m && m.isMeshStandardMaterial && !m.polygonOffset).map((m) => [m, KIND.road]),
+      [this.props.lampMat, KIND.paint], [this.props.carMat, KIND.paint]];   // lamp poles and the instanced parked cars get wet too
+    for (const [m, k] of list) if (m && m.color) this._wetMats.push([m, { color: m.color.clone(), rough: m.roughness, env: m.envMapIntensity ?? 1 }, k]);
   }
   /** called every frame by WeatherSystem: wind drives the tree shader, wetness is applied only when it changed */
   setClimate({ wet = 0, wind = 0.25 } = {}) {
     this.env.uWind.value = wind;
     if (Math.abs(wet - this._wet) < 0.004) return;
     this._wet = wet;
-    for (const [m, b] of this._wetMats) { m.color.copy(b.color).multiplyScalar(1 - 0.26 * wet); m.roughness = b.rough * (1 - 0.5 * wet); m.envMapIntensity = b.env * (1 + 1.2 * wet); }
+    for (const [m, b, k] of this._wetMats) { m.color.copy(b.color).multiplyScalar(1 - k.dark * wet); m.roughness = b.rough * (1 - k.rough * wet); m.envMapIntensity = b.env * (1 + k.env * wet); }
   }
 
   _bb(pts, w) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of pts) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); } return [a - w, b - w, c + w, d + w]; }

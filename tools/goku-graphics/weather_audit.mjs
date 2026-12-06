@@ -108,6 +108,10 @@ const byWeather = {}; for (const p of PRESETS) { await setWeather(p, 15, 'spring
 // what the temperature does to the picture: horizon colour, fog, light, at one hour in winter / spring / summer (clear)
 const heatLook = {}; for (const s of ['winter', 'spring', 'summer']) { await setWeather('clear', s === 'winter' ? 7 : 14, s); await page.waitForTimeout(500); heatLook[s] = await page.evaluate(() => { const w = window.__opzero, f = w.scene.fog; return { T: +w.weather.temperature.toFixed(1), fogRGB: f.color.toArray().map((v) => +v.toFixed(3)), fogDensity: +f.density.toFixed(5), sun: +w.world.sunLight.intensity.toFixed(2) }; }); }
 
+// street lamps: dark by day, glowing with a light pool at night (the v2 lamps were dead at night until GOKU measured it)
+const lampAt = async (h) => { await setWeather('clear', h, 'spring'); await page.waitForTimeout(400); return page.evaluate(() => { const c = window.__opzero.world.city, bm = c.props && c.props.bulbMat ? c.props.bulbMat : c.lampMat, pl = c.props && c.props.pool ? c.props.pool : c.lampPool; return { glow: bm ? +bm.emissiveIntensity.toFixed(2) : null, poolVisible: pl ? !!pl.visible : null }; }); };
+const lampDay = await lampAt(12), lampNight = await lampAt(22);
+
 // ---- 3. which kinds of surface respond: snapshot every material by kind at dry/calm and at storm (wet 1, wind 1)
 const snapshot = () => page.evaluate(() => {
   const w = window.__opzero, c = w.world.city, kinds = {}, seen = new Set();
@@ -145,10 +149,11 @@ await browser.close();
 // ---- verdicts
 const v = []; const add = (id, status, text) => v.push({ id, status, text });
 const day = cells.filter((c) => c.hour >= 9 && c.hour <= 15), night = cells.filter((c) => c.hour >= 22);
-const dark = day.filter((c) => c.meanLuma < 30), flat = day.filter((c) => c.contrast < 20), black = night.filter((c) => c.meanLuma < 6), thick = cells.filter((c) => c.visibilityM !== null && c.visibilityM < 60);
+const dark = day.filter((c) => c.meanLuma < 30), flat = day.filter((c) => c.contrast < 20), black = night.filter((c) => c.meanLuma < 20), thick = cells.filter((c) => c.visibilityM !== null && c.visibilityM < 60);
 add('daylightBrightness', dark.length === 0 ? 'PASS' : 'WARN', dark.length ? `${dark.length} daytime cells darker than mean luma 30: ${dark.map((c) => c.preset + '@' + c.hour).join(', ')}` : 'every daytime cell is bright enough (mean luma >= 30)');
 add('daylightContrast', flat.length === 0 ? 'PASS' : 'WARN', flat.length ? `${flat.length} daytime cells flatter than contrast 20: ${flat.map((c) => c.preset + '@' + c.hour).join(', ')}` : 'every daytime cell has contrast >= 20');
-add('nightPlayable', black.length === 0 ? 'PASS' : 'WARN', black.length ? `${black.length} night cells almost black (mean luma < 6): ${black.map((c) => c.preset + '@' + c.hour).join(', ')}` : 'night is not black (mean luma >= 6 everywhere)');
+const veryBlack = night.filter((c) => c.meanLuma < 8);
+add('nightPlayable', veryBlack.length ? 'FAIL' : black.length === 0 ? 'PASS' : 'WARN', black.length ? `${black.length} of ${night.length} night cells very dark (mean luma < 20; < 8 is unplayable): ${black.map((c) => c.preset + '@' + c.hour + '=' + c.meanLuma).join(', ')}` : 'night is readable (mean luma >= 20 everywhere)');
 add('visibility', thick.length === 0 ? 'PASS' : 'WARN', thick.length ? `${thick.length} cells with fog visibility under 60 m: ${[...new Set(thick.map((c) => c.preset))].join(', ')}` : 'visibility >= 60 m everywhere');
 const spread = (p) => { const a = cells.filter((c) => c.preset === p && c.hour >= 9 && c.hour <= 15).map((c) => c.meanLuma); return a.length ? Math.max(...a) : 0; };
 add('weatherDiffersFromClear', PRESETS.filter((p) => p !== 'clear').every((p) => Math.abs(spread(p) - spread('clear')) > 4 || p === 'cloudy') ? 'PASS' : 'WARN', `peak daytime luma per preset: ${PRESETS.map((p) => p + ' ' + spread(p)).join(', ')}`);
@@ -158,12 +163,13 @@ add('tempDailyCycle', Object.values(t).every((s) => s[5.5] < s[3] + 0.1 && s[15]
 add('rainCools', byWeather.rain < byWeather.clear - 2 && byWeather.storm < byWeather.clear - 2 ? 'PASS' : 'FAIL', `15:00 spring: clear ${byWeather.clear}, rain ${byWeather.rain}, storm ${byWeather.storm}, dust ${byWeather.dust} C`);
 const hasHeatLook = JSON.stringify(heatLook.summer.fogRGB) !== JSON.stringify(heatLook.spring.fogRGB) || heatLook.summer.fogDensity !== heatLook.spring.fogDensity;
 add('temperatureChangesLook', hasHeatLook ? 'PASS' : 'FAIL', `summer vs spring afternoon: fog ${heatLook.spring.fogRGB.join('/')} d=${heatLook.spring.fogDensity} -> ${heatLook.summer.fogRGB.join('/')} d=${heatLook.summer.fogDensity}; winter dawn fog ${heatLook.winter.fogRGB.join('/')} d=${heatLook.winter.fogDensity}`);
+add('nightLamps', lampNight.glow > 1 && lampNight.poolVisible && !(lampDay.glow > 0.05) ? 'PASS' : 'FAIL', `lamp glow day ${lampDay.glow} / night ${lampNight.glow}, light pools visible at night: ${lampNight.poolVisible}`);
 const surfaces = ['walls+roofs', 'roads', 'ground', 'vehicles', 'people', 'props/other'].filter((k) => resp[k]);
 for (const k of surfaces) { const r = resp[k], pc = r.materials ? Math.round((100 * r.changedWithRain) / r.materials) : 0; add('wet:' + k, pc >= 50 ? 'PASS' : pc > 0 ? 'WARN' : 'FAIL', `${r.changedWithRain} of ${r.materials} materials change in the rain (${pc}%)`); }
 add('wind:trees', resp.trees.swayShader ? 'PASS' : 'FAIL', resp.trees.swayShader ? `tree shader reads the wind (uWind ${resp.trees.windUniformCalm} -> ${resp.trees.windUniformStorm})` : 'trees never react to the wind');
 add('consoleErrors', errors.length === 0 ? 'PASS' : 'FAIL', `${errors.length} page errors` + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
 
-const run = { date: new Date().toISOString(), label: LABEL, commit: COMMIT, hours: HOURS, presets: PRESETS, cells, temps, byWeather, heatLook, response: resp, verdicts: v, errors };
+const run = { date: new Date().toISOString(), label: LABEL, commit: COMMIT, hours: HOURS, presets: PRESETS, lamps: { day: lampDay, night: lampNight }, cells, temps, byWeather, heatLook, response: resp, verdicts: v, errors };
 fs.writeFileSync(path.join(OUT, 'weather_audit.json'), JSON.stringify(run, null, 1));
 const ledgerPath = path.join(OUT, 'weather_ledger.json'); let ledger = { about: 'GOKU weather-audit memory: one entry per run, never rewritten.', runs: [] };
 try { ledger = JSON.parse(fs.readFileSync(ledgerPath, 'utf8')); } catch { /* first run */ }
