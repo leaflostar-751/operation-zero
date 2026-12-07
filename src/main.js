@@ -150,6 +150,7 @@ class OperationZeroApp {
     this.world.weather = this.weather;
     this.zombies.sense = this.weather.sense;
     this.weather.vehicles = this.vehicles;   // cars get wet (darker, glossier) in the rain
+    this.weather.people = () => [this.hero?.rootGroup, this.goku?.group, ...this.zombies.zombies.map((z) => z.root), ...(this.zombies.civilians || []).map((c) => c.root || c.group || (c.human && c.human.group))].filter(Boolean);   // people get wet too
     this.weather.grade = this.postProcessing.cinemaPass.uniforms;
 
     this.settingsMenu = new SettingsMenu(

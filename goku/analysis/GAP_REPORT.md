@@ -34,6 +34,7 @@ NEEDS REFERENCE (cannot be judged without a real photo or asset).
 | no temperature at all | none | season x hour x weather model, HUD in C | weather_audit tempRange / tempDailyCycle / rainCools |
 | rain did nothing to walls, roads, cars; trees ignored wind | 0% | 100% of walls, roads, ground, vehicles; tree sway | weather_audit wet:* and wind:trees |
 | v2 street lamps never lit at night | dead | glowing lens + light pool | weather_audit nightLamps + night picture |
+| people in rain: 0 of 41 materials changed (the only audit FAIL) | dry | 38 of 41 change (clothes 16% darker and glossier, skin env only) | weather_audit wet:people FAIL -> PASS |
 | nights: 5 of 6 pictures under luma 20, not one window lit | rain 12.6, storm 11.3, 0 lit panes | storm 19.2, rain 21.4, clear 31.2; 20850 window-pane vertices, 55% on in the evening, 20% at 03:00 (no extra draw call) | weather_audit nightPlayable + new nightWindows (FAIL on old code, PASS now) |
 
 ## 3. Open gaps (backlog = `goku/improvement_backlog.json`, one item per lap)
@@ -45,7 +46,7 @@ NEEDS REFERENCE (cannot be judged without a real photo or asset).
 | G-03 | LOW tier (the target tier) has no weather colour grade; only sky, fog and light respond | CODE |
 | G-04 | Plot walls are not solid (hero, cars, zombies walk through them) | CODE |
 | G-05 | crest_modern / west_row far version ~0.9 m taller than near | MEASURED |
-| G-06 | People get no rain; no breath vapour in cold, heat shimmer, puddles or splashes | MEASURED + CODE |
+| G-06 | PARTLY FIXED (OZ-036): people now get wet (wet:people FAIL -> PASS, 38 of 41 materials). STILL OPEN: breath vapour in cold, heat shimmer, puddles, rain splashes | MEASURED + CODE |
 | G-07 | Ground-floor "black voids" and flat plaster walls in daylight pictures (cause not yet proven) | SEEN |
 | G-08 | 34% of built-up 50 m cells are bare; only 69.4% of buildings face their road | MEASURED |
 | G-09 | Minor lanes (< 5.5 m) have no lamps and no parked cars; audits cannot see them yet | CODE |

@@ -114,7 +114,14 @@
       "fix": "Separate wet uniform for characters (does not fight the infection tint), puddle decals on the road in rain, splash particles pooled, breath puffs under 12 C, shimmer on hot asphalt",
       "effort": "M",
       "needs_owner": false,
-      "status": "open"
+      "status": "partial",
+      "done": "2026-12-07",
+      "result": {
+        "before": "wet:people FAIL: 0 of 41 people materials changed in the rain; weather_audit totals 16 PASS / 2 WARN / 1 FAIL",
+        "after": "wet:people PASS: 38 of 41 materials change (clothes/hair 16% darker, 30% less rough, env +60%; skin only env +70%, colour and roughness untouched because setInfection writes them); totals 17 PASS / 2 WARN / 0 FAIL; default-map regression 5/5 PASS; storm picture checked by eye",
+        "how": "Wetness.applyPeopleWetness (dry values remembered per material, idempotent) called from WeatherSystem at 2.5 Hz only while wet; people list from main.js (hero, partner, zombies, civilians)"
+      },
+      "remaining": "STILL OPEN: breath vapour in cold, heat shimmer, puddles and rain splashes (nothing started); wet hair/sheen texture; the people effect is subtle by design"
     },
     {
       "id": "G-07",

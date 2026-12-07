@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyPeopleWetness } from './Wetness.js';
 
 /**
  * Day/night cycle + weather (Stage 4 / M-Weather).
@@ -353,6 +354,12 @@ export class WeatherSystem {
     // the v2 city: wet surfaces + tree sway
     this.world.city?.setClimate?.({ wet: st.wet, wind: st.wind });
     this.vehicles?.setWetness?.(st.wet);
+    // people (hero, partner, zombies, civilians): clothes darken and shine in the rain; checked 2.5 times a second, only while it is wet or just stopped
+    this._peopleT = (this._peopleT || 0) + dt;
+    if (this.people && this._peopleT > 0.4 && (st.wet > 0.004 || this._peopleWet > 0.004)) {
+      this._peopleT = 0; this._peopleWet = st.wet;
+      for (const r of this.people()) applyPeopleWetness(r, st.wet);
+    }
 
     // rain
     const rainOn = st.rain > 0.02;

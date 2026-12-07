@@ -1,6 +1,14 @@
-# Improve game 31 — improvements 1 to 31 (cumulative)
+# Improve game 32 — improvements 1 to 32 (cumulative)
 
-This file replaces "Improve game 30". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 31". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 32 — OZ-036: people get wet in the rain (clothes darker + glossier, skin reflection only)
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/Wetness.js,src/world/WeatherSystem.js,src/main.js
+- Evidence: weather_audit full run, same place: wet:people FAIL (0 of 41 materials changed) -> PASS (38 of 41); totals 16 PASS / 2 WARN / 1 FAIL -> 17 / 2 / 0; default-map regression 5/5 PASS (0 FAIL); clear vs storm pictures looked at (jeans and jacket darker, no console errors)
+- Commit/tag: -
+- Not verified: effect is subtle (16% darker, 30% less rough); skin colour and roughness are not changed on purpose (infection code writes them); breath vapour, heat shimmer, puddles and splashes (rest of G-06) not started; software GL only
 
 ## Improvement 31 — OZ-035: v2 night - lit windows (per-window switch, no extra draw call) and brighter night
 - Date: 2026-12-07
