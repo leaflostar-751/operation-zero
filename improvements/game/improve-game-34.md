@@ -1,6 +1,14 @@
-# Improve game 33 — improvements 1 to 33 (cumulative)
+# Improve game 34 — improvements 1 to 34 (cumulative)
 
-This file replaces "Improve game 32". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 33". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 34 — G-13 contrast: deeper sky + brightness-aware S-curve (partial)
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/WeatherSystem.js,src/core/Renderer.js,goku/improvement_backlog.json,goku/knowledge/threejs-graphics-qa/references/lessons-ledger.md
+- Evidence: graphics_audit before/after on LOW tier: hero_full 44.4->45.9 PASS, zombie_close 44.3->55.0 PASS, cars_lot 45.0->43.1, avenue_far 36.7->36.8, avenue_house_L 36.4->36.2, park_wide 43.6->42.9; weather_audit 17 PASS/2 WARN/0 FAIL; regression 5/5 PASS; pictures checked (SIMULATED, software GL)
+- Commit/tag: -
+- Not verified: avenue/park/cars views still under 45: needs material decision (owner); real GPU look not seen
 
 ## Improvement 33 — OZ-037: plot (compound) walls are solid - hero, cars and zombies no longer walk through them
 - Date: 2026-12-07

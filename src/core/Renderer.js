@@ -11,7 +11,7 @@ const GRADED_TONEMAP = `vec3 CustomToneMapping( vec3 color ) {
 	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
 	c = mix( vec3( l ), c, 1.10 );
 	vec3 g = pow( max( c, vec3( 0.0001 ) ), vec3( 0.4545 ) );
-	g = mix( g, g * g * ( 3.0 - 2.0 * g ), 0.55 );
+	g = mix( g, g * g * ( 3.0 - 2.0 * g ), mix( vec3( 0.50 ), vec3( 0.74 ), smoothstep( 0.25, 0.6, g ) ) );   // S strength 0.55 -> 0.74 in the mids and highs only (G-13), the darks keep a gentle 0.50 so night and storm stay playable
 	c = pow( g, vec3( 2.2 ) );
 	c *= mix( vec3( 0.96, 0.99, 1.04 ), vec3( 1.03, 1.0, 0.96 ), smoothstep( 0.05, 0.7, l ) );
 	return clamp( c, 0.0, 1.0 );

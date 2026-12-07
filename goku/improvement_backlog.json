@@ -211,10 +211,18 @@
       "title": "Contrast under 45 at avenue_far (36.4), avenue_house_L (36.5), zombie_close (40.5), park_wide (43.6)",
       "evidence": "MEASURED (graphics_audit run 8, LOW tier)",
       "metric": "graphics_audit contrast per marker",
-      "fix": "Per-view tone curve check (lesson L2), not more fog or bloom",
+      "fix": "Remaining: material albedo spread (see result.left)",
       "effort": "S",
       "needs_owner": false,
-      "status": "open"
+      "status": "partial",
+      "done": "2026-12-07",
+      "result": {
+        "before": "graphics_audit LOW tier: hero_full 44.4, zombie_close 44.3, park_wide 43.6, avenue_far 36.7, avenue_house_L 36.4, cars_lot 45.0 (5 WARN)",
+        "after": "hero_full 45.9 PASS, zombie_close 55.0 PASS (this marker moves, +-5), park_wide 42.9, avenue_far 36.8, avenue_house_L 36.2, cars_lot 43.1 (4 WARN). Net: the number barely moved on the avenue views.",
+        "how": "(1) sky gradient exponent 2.4 -> 3.4 (clear sky is deep blue 20-30 degrees above the horizon; picture clearly better, but it costs ~2 contrast points because a bright sky counted as contrast). (2) LOW-tier grade: S-curve strength 0.55 -> 0.74 in mids/highs only, 0.50 in the darks (a flat 0.72 gave +1.5 but darkened storm night 19.2 -> 16.8). Sun intensity 2.8 -> 3.4 tried and reverted: highlights moved 3 levels only.",
+        "checked": "pictures opened (contact_sheet): no crushed shadows; weather_audit 17 PASS / 2 WARN / 0 FAIL (storm night 19.9, was 19.2); default-map regression 5/5 PASS",
+        "left": "avenue_far / avenue_house_L / park_wide / cars_lot stay under 45: the scene itself is pale (pale concrete avenue, pale plaster, sandy verge all sit at luma 130-190). More contrast needs a material decision (asphalt vs pale concrete avenue, darker roofs/lawn), which belongs to Step 3 (roads) and the owner."
+      }
     },
     {
       "id": "G-14",

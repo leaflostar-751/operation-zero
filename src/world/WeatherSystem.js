@@ -65,7 +65,7 @@ float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*noise(p); p*=2.0
 void main(){
   vec3 d = normalize(vDir);
   float h = clamp(d.y, -0.2, 1.0);
-  float g = pow(1.0 - clamp(d.y, 0.0, 1.0), 2.4);
+  float g = pow(1.0 - clamp(d.y, 0.0, 1.0), 3.4);   // OZ-038: 2.4 -> 3.4, a clear sky is already deep blue 20-30 deg above the horizon (GOKU G-13: sky was a pale wash over half of the picture)
   vec3 col = mix(uZenith, uHorizon, g);
   // sun glow + disc
   float sd = max(dot(d, uSunDir), 0.0);

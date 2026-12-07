@@ -127,3 +127,8 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
 - Seen: the plot walls were arranged correctly (world_audit PASS) and drawn, but had no collider at all: 0 of 332 Rapier rays were stopped. Nothing in the old audits could notice, because they all looked at geometry.
 - Fix: `collider_audit.mjs` shoots real physics rays at the walls from outside. Wall colliders are 0.5 m thick from the outer face inward (a fast car cannot cross 0.2 m in one 60 Hz step), added after props were laid out so nothing already placed moved.
 - Rule: every visible solid needs a physics proof. The audit's own self-test first failed on its own flaw (ray started inside the new collider); fix the test, keep the failed run in the ledger.
+
+## L22 - A better sky can lower the contrast number
+- Seen: sky gradient 2.4 -> 3.4 made the sky a visible deep blue (more real) but the avenue contrast went 36.7 -> 35.3 and cars_lot 45.0 -> 42.8: a bright pale sky counts as "contrast" against grey ground. A flat S-curve 0.72 gave +1.5 but darkened the storm night (19.2 -> 16.8).
+- Fix: keep the sky (picture better), make the S-curve strength depend on brightness (0.50 in the darks, 0.74 in the mids and highs), revert the sun-intensity test (highlights moved 3 levels only).
+- Rule: change one lever at a time and write the cost of each next to its gain; when the number does not move, report that, and look for the real cause (here: the materials themselves are all in luma 130-190).
