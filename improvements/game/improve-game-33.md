@@ -1,6 +1,14 @@
-# Improve game 32 — improvements 1 to 32 (cumulative)
+# Improve game 33 — improvements 1 to 33 (cumulative)
 
-This file replaces "Improve game 31". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 32". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 33 — OZ-037: plot (compound) walls are solid - hero, cars and zombies no longer walk through them
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,tools/goku-graphics/collider_audit.mjs,tools/goku-f35/oz_qa.py
+- Evidence: new collider_audit (real Rapier rays 3 m outside the walls of 12 houses spread over the city, heights 1.0 and 1.7 m, own selftest first): before wallsSolid FAIL 0 of 332 rays stopped; after PASS 332 of 332, gatesOpen PASS 12 of 12 (gate gap stays open), 0 page errors; default-map regression 5/5 PASS (0 FAIL); GOKU F35 oz now has 'oz audit collider' and runs it in oz loop
+- Commit/tag: -
+- Not verified: only 12 of 2167 walled houses sampled; other fences, hedges, gate leaves and balconies still have no collider; no test with a car at speed (tunnelling); walls are 0.5 m thick invisible depth inward from the drawn 0.2 m wall; v2 map only (default map unchanged)
 
 ## Improvement 32 — OZ-036: people get wet in the rain (clothes darker + glossier, skin reflection only)
 - Date: 2026-12-07

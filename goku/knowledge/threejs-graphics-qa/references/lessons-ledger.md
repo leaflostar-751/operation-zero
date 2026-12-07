@@ -122,3 +122,8 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
 - Seen: 5 of 6 night pictures under mean luma 20 and not one window lit (v2 houses had no emissive pass at all). Raising ambient alone would only grey the scene.
 - Fix: a per-window switch-on threshold stored in a 1-byte vertex attribute (`aLit`) so one shared material lights its own windows (no extra draw call, no extra light); WeatherSystem sets the share of lit windows from dusk and hour (55% evening, 20% at 03:00). Ambient floor and overcast-night fill raised a little; daytime values untouched.
 - Rule: when a thing must change with a global input (night), give the data a per-instance switch instead of a new mesh. A new check (`nightWindows`) was proven on the old code first: FAIL there, PASS now.
+
+## L21 - Test what STOPS you, not what you can see
+- Seen: the plot walls were arranged correctly (world_audit PASS) and drawn, but had no collider at all: 0 of 332 Rapier rays were stopped. Nothing in the old audits could notice, because they all looked at geometry.
+- Fix: `collider_audit.mjs` shoots real physics rays at the walls from outside. Wall colliders are 0.5 m thick from the outer face inward (a fast car cannot cross 0.2 m in one 60 Hz step), added after props were laid out so nothing already placed moved.
+- Rule: every visible solid needs a physics proof. The audit's own self-test first failed on its own flaw (ray started inside the new collider); fix the test, keep the failed run in the ledger.

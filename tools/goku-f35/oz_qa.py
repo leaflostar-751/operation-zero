@@ -40,6 +40,7 @@ AUDITS: Dict[str, Dict[str, Any]] = {
     "lod": {"js": "lod_audit.mjs", "browser": True, "timeout": 900, "json": "goku/analysis/lod_audit.json"},
     "model": {"js": "model_audit.mjs", "browser": True, "timeout": 1200, "json": "goku/analysis/model_audit.json"},
     "weather": {"js": "weather_audit.mjs", "browser": True, "timeout": 2700, "json": "goku/analysis/weather_audit.json"},
+    "collider": {"js": "collider_audit.mjs", "browser": True, "timeout": 900, "json": "goku/analysis/collider_audit.json"},
     "graphics": {"js": "graphics_audit.mjs", "browser": True, "timeout": 1200, "json": "goku/graphics_ledger.json"},
 }
 _URL_OK = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d{2,5})?(/|$)")
@@ -664,10 +665,10 @@ def build_report(repo: Optional[Path]) -> Path:
 def loop(repo: Path, url: str) -> str:
     parts = [render_audit(run_audit(repo, "world")), render_verify(verify_world(repo))]
     if url:
-        for k in ("model", "lod", "weather", "graphics"):
+        for k in ("model", "lod", "weather", "collider", "graphics"):
             parts.append(render_audit(run_audit(repo, k, url)))
     else:
-        parts.append("[oz loop] Browser audits (model, lod, weather, graphics) chhode: game ka address nahi diya. `oz loop http://localhost:4173/?oz_debug=1&map=v2`")
+        parts.append("[oz loop] Browser audits (model, lod, weather, collider, graphics) chhode: game ka address nahi diya. `oz loop http://localhost:4173/?oz_debug=1&map=v2`")
     parts.append(next_job(repo))
     parts.append("Report: " + str(build_report(repo)))
     return "\n\n".join(parts)

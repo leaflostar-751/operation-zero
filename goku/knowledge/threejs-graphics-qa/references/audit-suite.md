@@ -24,13 +24,13 @@ All audits write to `goku/analysis/` (pictures to `goku/analysis/weather/`), app
 
 ## GOKU F35 runs this suite itself (`oz` skill)
 The same audits are commands typed into GOKU F35 (`tools/goku-f35/oz_qa.py`; installed by `tools/goku-upgrade/INSTALL_GOKU_F35.cmd`):
-`oz selftest`, `oz audit world|model|lod|weather|graphics`, `oz verify` (independent Python re-check of the tile data), `oz loop` (all of them, with memory),
+`oz selftest`, `oz audit world|model|lod|weather|collider|graphics`, `oz verify` (independent Python re-check of the tile data), `oz loop` (all of them, with memory),
 `oz next`, `oz gaps`, `oz fix world [apply confirm]` (goku/<id> branches only), `oz look <png>`, `oz compare <a> <b>`, `oz report`.
 Reports go to `<GOKU>/reports/oz/OZ_REPORT_<stamp>.md`, memory to `<GOKU>/memory/oz_runs.jsonl`. The browser audits need Node + Playwright + a running game
 (cloud workflow `.github/workflows/goku-oz.yml`), the light ones run on a 4 GB laptop. See lessons L16-L18.
 
 ## What the suite still cannot see (write these next, in this order)
-1. Collision coverage: a visible solid with no collider (plot walls are visual only today - hero, cars and zombies walk through them).
+1. ~~Collision coverage~~ exists: `collider_audit.mjs` fires real Rapier rays at the plot walls of a sample of houses (OZ-037). Still to extend: every other visible solid (fences, hedges, balconies, gate leaves), cars at speed (tunnelling).
 2. Texel density / UV stretch, z-fighting and flicker (needs two frames), shadow acne, LOD pop distance.
 3. Facade detail: windows, shutters, stains and wall variation (edge density per wall crop, not per picture).
 4. Whether a face, a hand or a car "looks real" - only a person or a reference photo comparison can say that.

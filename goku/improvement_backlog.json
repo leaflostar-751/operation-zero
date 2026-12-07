@@ -90,7 +90,14 @@
       "fix": "Per-tile static wall colliders built from compoundRect, streamed with the tile",
       "effort": "M",
       "needs_owner": false,
-      "status": "open"
+      "status": "done",
+      "done": "2026-12-07",
+      "result": {
+        "before": "collider_audit wallsSolid FAIL: 0 of 332 wall rays stopped (12 houses sampled over the city, real Rapier rays 3 m outside, heights 1.0 and 1.7 m)",
+        "after": "wallsSolid PASS 332 of 332; gatesOpen PASS 12 of 12; selftest PASS; 0 page errors; default-map regression 5/5 PASS",
+        "how": "CityV2.wallSolids(): 4 sides + gate gap, 0.5 m thick from the outer face inward (a fast car cannot step through 0.2 m in one tick), added to the tile solids AFTER props were laid out and to the blocker hash (zombies, GOKU, spawn checks)"
+      },
+      "remaining": "12 of 2167 walled houses sampled (not all); other fences, hedges, gate leaves and balconies are still not solid; no test with a real car at speed (tunnelling)"
     },
     {
       "id": "G-05",
@@ -228,7 +235,7 @@
       "title": "Audits GOKU still does not have",
       "evidence": "audit-suite.md lists them",
       "metric": "each new audit gets its own self-test first",
-      "fix": "In this order: collider coverage, texel density / UV stretch, z-fighting and flicker (two frames), shadow bias / acne, LOD pop distance",
+      "fix": "DONE: collider coverage (OZ-037). Still to write, in this order: texel density / UV stretch, z-fighting and flicker (two frames), shadow bias / acne, LOD pop distance",
       "effort": "L",
       "needs_owner": false,
       "status": "open"

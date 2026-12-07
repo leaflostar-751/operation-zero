@@ -88,6 +88,19 @@ function compoundWall(L, w, d, gate, wall) {
   L.box(ga, 0.15, z1 - 0.12, gb, h - 0.1, z1 - 0.06, gc, 3, false);   // gate leaf (front/back faces only)
 }
 
+/** The compound wall as PHYSICS (OZ-037, GOKU collider_audit: 0 of 332 wall rays were stopped). Same rectangle and gate gap as compoundWall() / HouseKit.boundary(); each piece is 0.5 m thick
+ *  (the drawn wall is 0.2 m) starting at the OUTER face and going inward, so a fast car cannot step through it in one 60 Hz tick and the outer face stays where it is drawn. Returns [x,y,z,hw,hh,hd,rotY] boxes. */
+export function wallSolids(b, type) {
+  const g = WALLED[type]; if (g === undefined || b[8]) return [];
+  const [x, z, rot, w, d] = b, c = Math.cos(rot), s = Math.sin(rot), T = 0.5, hh = 1.0;
+  const x0 = -w / 2 - 0.9, x1 = w / 2 + 0.9, z0 = -d / 2 - 0.4, z1 = d / 2 + 2.4, gu = -w / 2 + g, ga = Math.max(x0, gu - 2.1), gb = Math.min(x1, gu + 2.1), out = [];
+  const add = (ax, az, bx, bz) => { const lx = (ax + bx) / 2, lz = (az + bz) / 2; out.push([x + lx * c + lz * s, hh, z - lx * s + lz * c, (bx - ax) / 2, hh, (bz - az) / 2, rot]); };
+  add(x0, z0, x1, z0 + T); add(x0, z0 + T, x0 + T, z1); add(x1 - T, z0 + T, x1, z1);   // back, left, right
+  if (ga - (x0 + T) > 0.3) add(x0 + T, z1 - T, ga, z1);   // front, left of the gate
+  if ((x1 - T) - gb > 0.3) add(gb, z1 - T, x1 - T, z1);   // front, right of the gate
+  return out;
+}
+
 /** LOD1: massing + floor bands + window quads + roof (~100-200 tris). LOD2: box + roof slab. */
 function simpleHouse(out, b, lod, type, wallHex, roofHex) {
   const [x, z, rot, w, d, floors] = b; const L = makeLocal(out, x, 0, z, rot);
@@ -317,6 +330,12 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     for (const pk of this.parkProps || []) {
       for (let i = 0; i < pk.lamps.length; i++) { const l = pk.lamps[i]; if (Math.floor(l[0] / TILE) === ix && Math.floor(l[1] / TILE) === iz) { pl.push(l[0], l[1], l[2]); solids.push([l[0], 1.5, l[1], 0.14, 1.5, 0.14, 0]); } }
       for (const sd of pk.solids) if (Math.floor(sd[0] / TILE) === ix && Math.floor(sd[2] / TILE) === iz) solids.push(sd);
+    }
+    // plot walls are solid (added AFTER the props were placed, so nothing that was laid out before moves); also in the blocker hash so zombies / GOKU / prop checks see them
+    for (const b of tj.b) for (const sd of wallSolids(b, this.types[b[6]])) {
+      solids.push(sd);
+      const rad = Math.hypot(sd[3], sd[5]) + 1;
+      for (let i = Math.floor((sd[0] - rad) / 12); i <= Math.floor((sd[0] + rad) / 12); i++) for (let j = Math.floor((sd[2] - rad) / 12); j <= Math.floor((sd[2] + rad) / 12); j++) { const hk = i + ',' + j; let l = hash.get(hk); if (!l) hash.set(hk, (l = [])); l.push(sd); }
     }
     this.stats.buildings += tj.b.length; this.stats.solids += solids.length;
     this.chunks.set(k, { solids, entries: null, cx: (ix + 0.5) * TILE, cz: (iz + 0.5) * TILE, hash });

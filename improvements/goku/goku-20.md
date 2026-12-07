@@ -1,6 +1,14 @@
-# Goku 19 — improvements 1 to 19 (cumulative)
+# Goku 20 — improvements 1 to 20 (cumulative)
 
-This file replaces "Goku 18". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Goku 19". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 20 — OZ-037: GOKU oz skill runs the new collider audit (oz audit collider, part of oz loop)
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: tools/goku-f35/oz_qa.py,tools/goku-graphics/collider_audit.mjs
+- Evidence: the audit ran standalone on the old code (FAIL 0 of 332) and the new code (PASS 332 of 332) with its own selftest; then GOKU itself ran it through its router on the simulated laptop (try_handle 'oz audit collider ...'): PASS 5 / WARN 0 / FAIL 0, remembered in memory/oz_runs.jsonl
+- Commit/tag: -
+- Not verified: not on the owner's laptop; installer bundle must be sent again
 
 ## Improvement 19 — OZ-034: GOKU F35 'oz' skill - GOKU itself runs the game audits, re-checks them with its own code, remembers runs, picks the next job, repairs world data, compares pictures
 - Date: 2026-12-06

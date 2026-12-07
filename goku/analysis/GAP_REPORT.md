@@ -34,6 +34,7 @@ NEEDS REFERENCE (cannot be judged without a real photo or asset).
 | no temperature at all | none | season x hour x weather model, HUD in C | weather_audit tempRange / tempDailyCycle / rainCools |
 | rain did nothing to walls, roads, cars; trees ignored wind | 0% | 100% of walls, roads, ground, vehicles; tree sway | weather_audit wet:* and wind:trees |
 | v2 street lamps never lit at night | dead | glowing lens + light pool | weather_audit nightLamps + night picture |
+| plot walls: hero, cars, zombies walk through them | 0 of 332 rays stopped | 332 of 332 stopped, 12 of 12 gates open (0.5 m thick colliders, no extra draw call) | collider_audit wallsSolid FAIL -> PASS (own selftest PASS) |
 | people in rain: 0 of 41 materials changed (the only audit FAIL) | dry | 38 of 41 change (clothes 16% darker and glossier, skin env only) | weather_audit wet:people FAIL -> PASS |
 | nights: 5 of 6 pictures under luma 20, not one window lit | rain 12.6, storm 11.3, 0 lit panes | storm 19.2, rain 21.4, clear 31.2; 20850 window-pane vertices, 55% on in the evening, 20% at 03:00 (no extra draw call) | weather_audit nightPlayable + new nightWindows (FAIL on old code, PASS now) |
 
@@ -44,7 +45,7 @@ NEEDS REFERENCE (cannot be judged without a real photo or asset).
 | G-01 | Humans are procedural primitives (22 meshes, 24k triangles, no real GLB, 28 optional animation files missing). Highest ceiling on "looks real". | MEASURED + SEEN. **Needs owner: a real GLB or approval to find a CC0 one.** |
 | G-02 | ~~Nights too dark and no lit windows~~ **improved in lap OZ-035**: 1 of 6 night cells under luma 20 (storm 19.2), windows light up (see section 2). Left: no light spill on the street, near and far houses light different panes | MEASURED |
 | G-03 | LOW tier (the target tier) has no weather colour grade; only sky, fog and light respond | CODE |
-| G-04 | Plot walls are not solid (hero, cars, zombies walk through them) | CODE |
+| G-04 | ~~Plot walls not solid~~ **fixed in OZ-037** for the 2167 walled houses (0 of 332 -> 332 of 332 wall rays stopped on a 12-house sample). Left: other fences, hedges, gate leaves, balconies; no test with a car at speed | MEASURED |
 | G-05 | crest_modern / west_row far version ~0.9 m taller than near | MEASURED |
 | G-06 | PARTLY FIXED (OZ-036): people now get wet (wet:people FAIL -> PASS, 38 of 41 materials). STILL OPEN: breath vapour in cold, heat shimmer, puddles, rain splashes | MEASURED + CODE |
 | G-07 | Ground-floor "black voids" and flat plaster walls in daylight pictures (cause not yet proven) | SEEN |
@@ -55,7 +56,7 @@ NEEDS REFERENCE (cannot be judged without a real photo or asset).
 | G-12 | Horde scene 217 draw calls / ~458k triangles (older measurement, mobile budget 150 / 300k) | MEASURED (old) |
 | G-13 | Contrast under 45: avenue_far 36.4, avenue_house_L 36.5, zombie_close 40.5, park_wide 43.6 | MEASURED |
 | G-14 | Seven tree species root flare 20-41 cm deep | MEASURED |
-| G-15 | Audits still not written: collider coverage, texel density, z-fighting / flicker, shadow acne, LOD pop distance | - |
+| G-15 | Audits still not written: texel density, z-fighting / flicker, shadow acne, LOD pop distance (collider coverage exists since OZ-037: `collider_audit.mjs`) | - |
 | G-16 | Vehicle interiors, building interiors | CODE |
 | G-17 | Scheduled goku-qa workflow on main fails at "Publish reports". Cause (CI log run 47579268680): main is BEHIND the reports branch ("game: new file is 10, old was 11"); the data-loss guard is correct. | MEASURED (CI log). **Needs owner: approve merging PR #12 into main.** |
 | G-18 | Real-GPU FPS on the owner's phone / 4 GB laptop never measured (sandbox GL is software) | NOT MEASURABLE here. **Needs owner: one FPS line from his device.** |
