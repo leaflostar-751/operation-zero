@@ -132,3 +132,9 @@ Each lesson: what was seen -> root cause -> fix -> measured effect -> what to do
 - Seen: sky gradient 2.4 -> 3.4 made the sky a visible deep blue (more real) but the avenue contrast went 36.7 -> 35.3 and cars_lot 45.0 -> 42.8: a bright pale sky counts as "contrast" against grey ground. A flat S-curve 0.72 gave +1.5 but darkened the storm night (19.2 -> 16.8).
 - Fix: keep the sky (picture better), make the S-curve strength depend on brightness (0.50 in the darks, 0.74 in the mids and highs), revert the sun-intensity test (highlights moved 3 levels only).
 - Rule: change one lever at a time and write the cost of each next to its gain; when the number does not move, report that, and look for the real cause (here: the materials themselves are all in luma 130-190).
+
+## L23 - Same code, other machine, other answer: read the first CI run of every new audit
+- Seen: collider_audit gave 332/332 solid and 12/12 gates open here, but only 202/368 (54.9%) and 7/12 on GitHub. The GOKU summary line was cut at 200 characters, so the per-side numbers were not even visible.
+- Cause (proved in a 10-line test): a Rapier collider that was inserted a moment ago is invisible to castRay until the next world step (`before null, afterInsert null, afterSync 4 m`). On a slow runner a step comes every few hundred ms, so the audit asked inside that gap and got "nothing there" for walls and house bodies that exist. It is a test-timing problem, not a game bug (the game steps every frame).
+- Fix: the audit calls `world.updateSceneQueries()` before it asks; text of the verdicts shortened so the numbers fit in GOKU's summary; `--throttle N` flag added for slow-machine tests (it did NOT reproduce the gap here: CPU throttling does not slow the render loop enough).
+- Rule: after the first CI run of a new audit, compare its numbers with the local run before trusting either; a green workflow only means the script ran.

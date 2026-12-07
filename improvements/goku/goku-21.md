@@ -1,6 +1,14 @@
-# Goku 20 — improvements 1 to 20 (cumulative)
+# Goku 21 — improvements 1 to 21 (cumulative)
 
-This file replaces "Goku 19". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Goku 20". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 21 — collider_audit: wait for Rapier's query pipeline (CI said 55%, local 100%)
+- Date: 2026-12-07
+- Status: PASS
+- Changed: tools/goku-graphics/collider_audit.mjs,goku/knowledge/threejs-graphics-qa/references/lessons-ledger.md
+- Evidence: mechanism test: new collider invisible to castRay until updateSceneQueries (null, null, 4 m); local run after fix 332/332 solid, 12/12 gates; CI re-run pending at commit time (SIMULATED, software GL)
+- Commit/tag: -
+- Not verified: CI number for the fixed audit not yet seen when written
 
 ## Improvement 20 — OZ-037: GOKU oz skill runs the new collider audit (oz audit collider, part of oz loop)
 - Date: 2026-12-07

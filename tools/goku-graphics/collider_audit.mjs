@@ -15,7 +15,7 @@ import { execSync } from 'node:child_process';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const URL_ = arg('url', 'http://localhost:4195/?oz_debug=1&map=v2'), DATA = arg('data', 'public/assets/world/v2'), OUT = arg('out', 'goku/analysis'), LABEL = arg('label', 'collider audit');
-const NHOUSES = +arg('houses', 12);
+const NHOUSES = +arg('houses', 12), THROTTLE = +arg('throttle', 1), NOSYNC = process.argv.includes('--nosync');   // --nosync = the old behaviour (ask at once), only to show the problem it hides   // --throttle 6 = the page runs on a CPU 6x slower (a slow CI machine or a weak phone): the audit must give the same answer
 let COMMIT = '-'; try { COMMIT = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* not a repo */ }
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -50,6 +50,7 @@ const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
 page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+if (THROTTLE > 1) { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE }); }
 await page.goto(URL_);
 await page.waitForFunction(() => window.__opzero && window.__opzero.hero && window.__opzero.physics && window.__OZ_DEBUG, null, { timeout: 180000 });
 await page.waitForTimeout(5000);
@@ -68,8 +69,11 @@ for (let hi = 0; hi < picks.length; hi++) {
   await page.evaluate(([x, z]) => { const w = window.__opzero; w.hero.teleportTo(x, 0.1, z); }, p.street);
   // wait until the tile's colliders are really in Rapier (entries created by CityV2.update when the hero is close)
   let ready = false;
-  for (let k = 0; k < 40 && !ready; k++) { await page.waitForTimeout(500); ready = await page.evaluate(([x, z]) => { const c = window.__opzero.world.city; for (const ch of c.chunks.values()) if (Math.abs(ch.cx - (Math.floor(x / 250) + 0.5) * 250) < 1 && Math.abs(ch.cz - (Math.floor(z / 250) + 0.5) * 250) < 1) return !!ch.entries; return false; }, [h.x, h.z]); }
+  for (let k = 0; k < 40 && !ready; k++) { await page.waitForTimeout(NOSYNC ? 30 : 500); ready = await page.evaluate(([x, z]) => { const c = window.__opzero.world.city; for (const ch of c.chunks.values()) if (Math.abs(ch.cx - (Math.floor(x / 250) + 0.5) * 250) < 1 && Math.abs(ch.cz - (Math.floor(z / 250) + 0.5) * 250) < 1) return !!ch.entries; return false; }, [h.x, h.z]); }
   if (!ready) { results.push({ house: h, ready: false }); continue; }
+  // Rapier answers ray questions from its query pipeline, and a collider that was just inserted only gets into it on the next world step. On a slow machine (CI: a few frames per second)
+  // the audit can ask in that gap and get 'nothing there' for a wall that exists (found on GitHub: 55% solid, 5 of 12 gates 'closed', while the same code gave 100% here). So: refresh it, then ask.
+  if (!NOSYNC) await page.evaluate(() => new Promise((res) => { const wd = window.__opzero.physics.world; if (typeof wd.updateSceneQueries === 'function') wd.updateSceneQueries(); else wd.step(); requestAnimationFrame(() => requestAnimationFrame(res)); }));
   const walls = await shoot(p.rays, [1.0, 1.7]), gate = await shoot([p.gate], [1.0]);
   if (!selftest) {   // self-test once, with the first house: known solid = the house's own side wall (ray starts 0.2 m from it, inside the compound but clear of the 0.5 m collider of the wall); known empty = a ray 60 m above the roofs
     const c = Math.cos(h.yaw), s = Math.sin(h.yaw), W = (lx, lz) => [h.x + lx * c + lz * s, h.z - lx * s + lz * c], D = (lx, lz) => [lx * c + lz * s, -lx * s + lz * c];
@@ -89,9 +93,9 @@ const per = (side) => { const a = ok.flatMap((r) => r.walls.filter((q) => q.side
 const sides = ['left', 'right', 'back', 'front'], P = Object.fromEntries(sides.map((k) => [k, per(k)]));
 const tot = sides.reduce((a, k) => ({ valid: a.valid + P[k].valid, s: a.s + P[k].s, bl: a.bl + P[k].bl, n: a.n + P[k].n }), { valid: 0, s: 0, bl: 0, n: 0 });
 const pct = tot.valid ? Math.round((1000 * tot.s) / tot.valid) / 10 : 0;
-add('wallsSolid', !ok.length ? 'FAIL' : pct >= 95 ? 'PASS' : pct >= 50 ? 'WARN' : 'FAIL', `${tot.s} of ${tot.valid} wall rays are stopped by the wall (${pct}%) over ${ok.length} houses; ${tot.bl} rays were stopped earlier by something else (tree, lamp, car, neighbour) and are not counted; by side: ` + sides.map((k) => `${k} ${P[k].s}/${P[k].valid}`).join(', '));
+add('wallsSolid', !ok.length ? 'FAIL' : pct >= 95 ? 'PASS' : pct >= 50 ? 'WARN' : 'FAIL', `${tot.s} of ${tot.valid} wall rays stopped by the wall (${pct}%), ${ok.length} houses; ` + sides.map((k) => `${k} ${P[k].s}/${P[k].valid}`).join(', ') + `; ${tot.bl} more rays hit a tree/lamp/car/neighbour first (not counted)`);
 const g = ok.flatMap((r) => r.gate), gOpen = g.filter((q) => q.cls === 'open').length;
-add('gatesOpen', !g.length ? 'WARN' : gOpen === g.length ? 'PASS' : gOpen / g.length >= 0.8 ? 'WARN' : 'FAIL', `${gOpen} of ${g.length} gates let a ray through (a closed gate = nobody can enter the plot)`);
+add('gatesOpen', !g.length ? 'WARN' : gOpen === g.length ? 'PASS' : gOpen / g.length >= 0.8 ? 'WARN' : 'FAIL', `${gOpen} of ${g.length} gates let a ray through (closed = nobody can enter the plot)`);
 add('housesLoaded', bad.length === 0 ? 'PASS' : 'WARN', `${ok.length} of ${results.length} sampled houses had their colliders streamed in` + (bad.length ? `; not loaded: ${bad.map((r) => r.house.x.toFixed(0) + ',' + r.house.z.toFixed(0)).join(' ')}` : ''));
 add('consoleErrors', errors.length === 0 ? 'PASS' : 'FAIL', `${errors.length} page errors` + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
 
