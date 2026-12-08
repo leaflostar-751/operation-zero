@@ -1,6 +1,14 @@
-# Improve game 34 — improvements 1 to 34 (cumulative)
+# Improve game 35 — improvements 1 to 35 (cumulative)
 
-This file replaces "Improve game 33". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 34". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 35 — G-01 part 1: ModelSkin pipeline (real skinned model follows the game skeleton), flag ?chars=cc0, off by default
+- Date: 2026-12-08
+- Status: PARTIAL
+- Changed: src/characters/ModelSkin.js,src/characters/CharacterBuilder.js,src/main.js,goku/improvement_backlog.json
+- Evidence: in-game pictures idle/walk/run/sprint + zombie group (software GL, SIMULATED); default-map regression 5/5 PASS; same street skinned triangles 15694 (old) vs 67165 (model path)
+- Commit/tag: -
+- Not verified: model path not faster/lighter (4.3x tris), stylised look not clearly better than current; assets stay local until owner approves publishing; real GPU not seen
 
 ## Improvement 34 — G-13 contrast: deeper sky + brightness-aware S-curve (partial)
 - Date: 2026-12-07

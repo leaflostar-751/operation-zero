@@ -1,3 +1,4 @@
+import { attachModelSkin, modelSkinReady } from './ModelSkin.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -860,6 +861,23 @@ function buildFarMesh(skinned, cell = 0.04) {
   return mesh;
 }
 
+// ------------------------------------------------------------------ model path (?chars=cc0)
+/** the same public object as buildHumanoid, but the visible body is a real skinned model that follows the game's skeleton */
+function buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def }) {
+  const ms = attachModelSkin(group, B, { outfit, zombie, seed, female, skinTone: tone });
+  const M = { skin: ms.skinMats[0] || new THREE.MeshStandardMaterial() };
+  const api = {
+    group, bones: B, parts: { jaw: ms.jaw }, outfit, materials: M, gender: def.gender, infection: zombie ? 1 : 0, model: ms,
+    setInfection(t) { ms.setInfection.call(this, t); },
+    setJaw(a) { ms.jaw.rotation.x = a * 0.5; },
+    setShadow(on) { if (api._shadow === on) return; api._shadow = on; ms.setShadow(on); },
+    setNear(near) { api.setShadow(near); api._near = near; }
+  };
+  for (const k of Object.keys(B)) B[k].userData.rest = B[k].quaternion.clone();
+  api.setInfection(zombie ? 1 : 0);
+  return api;
+}
+
 // ------------------------------------------------------------------ public
 /**
  * @returns {{group, bones, parts, outfit, setInfection(t), materials}}
@@ -870,6 +888,7 @@ export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, s
   const female = def.gender === 'f';
   const tone = skinTone ?? SKIN_TONES[seed % SKIN_TONES.length];
   const { group, bones: B } = createSkeleton(female);
+  if (modelSkinReady()) return buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def });
   const M = makeMaterials(outfit, tone, false);
   const parts = {};
 

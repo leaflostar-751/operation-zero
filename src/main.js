@@ -7,6 +7,7 @@ import { Physics } from './core/Physics.js';
 import { Input } from './core/Input.js';
 import { GameLoop } from './core/GameLoop.js';
 import { World } from './world/World.js';
+import { loadModelKit } from './characters/ModelSkin.js';
 import { CharacterController, CameraController, InteractionSystem, CombatSystem, ZombieSystem } from './characters/index.js';
 import { setCharacterDetail } from './characters/CharacterBuilder.js';
 import { passGate } from './online/OnlineGate.js';
@@ -100,6 +101,7 @@ class OperationZeroApp {
     await this.world.init(this.interactionSystem);
 
     this.updateLoadingUI(70, 'Loading Hero Character & Mixamo Animations...');
+    await loadModelKit(this.assetLoader.gltfLoader);   // only with ?chars=cc0
     this.hero = new CharacterController(this.scene, this.physics, this.assetLoader, this.activeTier);
     await this.hero.init();
 

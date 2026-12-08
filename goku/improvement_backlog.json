@@ -46,7 +46,13 @@
       "effort": "L",
       "needs_owner": true,
       "ask": "owner supplies a hero / zombie GLB, or approves GOKU searching a CC0 source",
-      "status": "open"
+      "status": "partial",
+      "result": {
+        "before": "all people are procedural primitives (ellipsoids/tubes) on the 17-bone Mixamo-named skeleton",
+        "after": "NEW src/characters/ModelSkin.js: a real skinned GLB follows the game's own skeleton in world space (arms bent down to the game's rest pose, hips bob copied). With ?chars=cc0 the hero, zombies and partner become Quaternius CC0 humans; run/idle/sprint/zombie stance pictures taken IN the real game. Default look unchanged (flag off), default-map regression 5/5 PASS.",
+        "honest": "Stand-in is stylised flat-colour low-poly, NOT clearly better than the current textured primitives in close-ups, and 4.3x the skinned triangles (15.7k -> 67k in the same street). Not default. Needs: merged single draw call per person, far LOD, face/zombie detail. Real step change = a textured Mixamo model supplied by the owner (the rig is already Mixamo-named; only the name table changes).",
+        "assets": "6 CC0 GLBs kept LOCAL in public/assets/characters/cc0 (git-excluded) until the owner approves publishing; credits file to be written before any publish."
+      }
     },
     {
       "id": "G-02",
