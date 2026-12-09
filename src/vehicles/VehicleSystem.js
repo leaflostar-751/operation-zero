@@ -308,10 +308,11 @@ export class VehicleSystem {
   }
 
   getPrompt() {
-    if (this.mode === 'driving') return this.active.speed < 3 ? `Exit ${this.active.info.name} (Y)` : null;
+    const key = (typeof document !== 'undefined' && document.body.classList.contains('touch')) ? 'tap CAR' : 'Y';
+    if (this.mode === 'driving') return this.active.speed < 3 ? `Exit ${this.active.info.name} (${key})` : null;
     if (this.mode !== 'foot') return null;
     const v = this.nearest();
-    return v ? `Enter ${v.info.name} (Y)` : null;
+    return v ? `Enter ${v.info.name} (${key})` : null;
   }
 
   // ------------------------------------------------------------------ fixed step
@@ -322,6 +323,7 @@ export class VehicleSystem {
     this.input.steer = step.moveX;
     this.input.hand = !!step.handbrake;
     this.input.nitro = !!step.sprint;
+    if (typeof document !== 'undefined') document.body.classList.toggle('driving', this.mode !== 'foot');   // phone layout swaps the buttons
 
     for (const v of this.vehicles) {
       v.lastImpact = 0;

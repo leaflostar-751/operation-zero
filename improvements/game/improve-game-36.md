@@ -1,6 +1,14 @@
-# Improve game 35 — improvements 1 to 35 (cumulative)
+# Improve game 36 — improvements 1 to 36 (cumulative)
 
-This file replaces "Improve game 34". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 35". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 36 — Phone mode: CAR button (enter/exit car), driving buttons, no HUD overlap
+- Date: 2026-12-09
+- Status: PARTIAL
+- Changed: index.html,src/core/Input.js,src/vehicles/VehicleSystem.js,src/style.css
+- Evidence: Emulated landscape phone (915x412, real touch taps, software GL, SIMULATED): before = no car button, USE does nothing, ammo text sat on FIRE/RELOAD/PUNCH; after = tap CAR enters Apex GT (mode driving), joystick throttle moved the car 9 m, EXIT/NITRO/BRAKE shown while driving, speed box centred, health top-left, minimap+ammo top-right, buttons in a thumb arc. Regression 5/5 PASS
+- Commit/tag: -
+- Not verified: real Android phone and real GPU; car models themselves are still blocky (needs real models)
 
 ## Improvement 35 — G-01 part 1: ModelSkin pipeline (real skinned model follows the game skeleton), flag ?chars=cc0, off by default
 - Date: 2026-12-08

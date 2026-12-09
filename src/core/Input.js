@@ -15,6 +15,7 @@ export class Input {
     this.touchLookDelta = { x: 0, y: 0 };
     this.touchSprint = false;
     this.touchFire = false;
+    this.touchHand = false;   // phone: JUMP button held = handbrake while driving (OZ-039)
     this.activeJoystickTouchId = null;
     this.activeLookTouchId = null;
     this.lastLookTouchPos = { x: 0, y: 0 };
@@ -121,6 +122,7 @@ export class Input {
     const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (isTouchDevice && touchContainer) {
       touchContainer.classList.remove('hidden');
+      document.body.classList.add('touch');   // phone layout in style.css (OZ-039)
     }
 
     if (joyZone && joyStick) {
@@ -198,6 +200,14 @@ export class Input {
     tapButton('touch-btn-jump', 'Space');
     tapButton('touch-btn-crouch', 'KeyC');
     tapButton('touch-btn-interact', 'KeyE');
+    tapButton('touch-btn-vehicle', 'KeyY');   // enter / exit car (was keyboard-only before OZ-039)
+    const jumpBtn = document.getElementById('touch-btn-jump');
+    if (jumpBtn) {
+      jumpBtn.addEventListener('touchstart', () => { this.touchHand = true; }, { passive: true });
+      const stopHand = () => { this.touchHand = false; };
+      jumpBtn.addEventListener('touchend', stopHand);
+      jumpBtn.addEventListener('touchcancel', stopHand);
+    }
     tapButton('touch-btn-reload', 'KeyR');
     tapButton('touch-btn-punch', 'KeyF');
     const fireBtn = document.getElementById('touch-btn-fire');
@@ -340,7 +350,7 @@ export class Input {
     this.state.infectJustPressed = this.consumeJustPressed('KeyI');
     this.state.vehicleJustPressed = this.consumeJustPressed('KeyY');
     this.state.stowJustPressed = this.consumeJustPressed('KeyB');
-    this.state.handbrake = this.keys.has('Space');
+    this.state.handbrake = this.keys.has('Space') || this.touchHand;
 
     this.mouseDelta.x = 0;
     this.mouseDelta.y = 0;
