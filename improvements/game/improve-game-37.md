@@ -1,6 +1,14 @@
-# Improve game 36 — improvements 1 to 36 (cumulative)
+# Improve game 37 — improvements 1 to 37 (cumulative)
 
-This file replaces "Improve game 35". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 36". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 37 — OZ-040: real, professionally made people (?chars=real) on the game's own skeleton; hand-made code people dropped
+- Date: 2026-12-10
+- Status: PARTIAL
+- Changed: src/characters/ModelSkin.js
+- Evidence: in-game pictures (software GL, SIMULATED): operator (armoured Mixamo "Vanguard"), man in suit (Ready Player Me), woman (Mixamo "Michelle") and zombies all stand upright and follow the game skeleton; preview page tested from a sub-folder, hero model = vanguard, game ready. A code-built (SDF) human was tried first and rejected by the owner as "not proper"; it is not in the repo.
+- Commit/tag: -
+- Not verified: real GPU / phone speed (3 models are 11k, 16k and 28k triangles each); zombies are tinted copies of the same 3 people (little variety); licence: Mixamo and Ready Player Me files may be used inside a game but the files themselves are NOT in the repo (public/assets/characters/real/ is git-excluded) - owner must decide before publishing them
 
 ## Improvement 36 — Phone mode: CAR button (enter/exit car), driving buttons, no HUD overlap
 - Date: 2026-12-09

@@ -6,7 +6,7 @@
 // (so it does not matter that the two rigs have different bone axes), after first bending the model's T-pose arms down so
 // both rigs start from the same standing pose. The same layer takes a Mixamo model later: only the name table changes.
 //
-// Off by default. Switch on with ?chars=cc0 until the owner approves it.
+// Off by default. Switch on with ?chars=cc0 (stylised CC0 people) or ?chars=real (Mixamo / Ready Player Me models) until the owner approves it.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../utils/assetUrl.js';
@@ -23,17 +23,33 @@ const FILES = {
 const BY_OUTFIT = { operator: 'm_swat', executive: 'm_suit', survivor: 'm_worker', racer: 'w_casual' };
 const CROWD = ['m_casual', 'm_worker', 'm_farmer', 'm_suit', 'w_casual'];
 
+// 'real' kit: professionally made, textured people (Mixamo rigs and a Ready Player Me avatar). The files are NOT in the repo
+// (their licences allow use inside a game, not re-publishing the files): they are put in public/assets/characters/real/ by hand.
+const FILES_REAL = {
+  vanguard: '/assets/characters/real/vanguard.glb',   // armoured operator, Mixamo rig, faces -z in the file
+  rpm_man: '/assets/characters/real/rpm_man.glb',     // man in a suit, Ready Player Me rig (no mixamorig prefix)
+  michelle: '/assets/characters/real/michelle.glb'    // young woman, Mixamo rig
+};
+const KITS = {
+  cc0: { files: FILES, byOutfit: BY_OUTFIT, crowd: CROWD },
+  real: { files: FILES_REAL, byOutfit: { operator: 'vanguard', executive: 'rpm_man', survivor: 'rpm_man', racer: 'michelle' }, crowd: ['rpm_man', 'vanguard', 'rpm_man', 'michelle', 'vanguard'] }
+};
+const FLIP = new Set(['vanguard']);                     // models that look down -z in the file; the game's people face +z
+const CLOTH_TINTS = [0xffffff, 0xb8c4d8, 0xc9d4b8, 0xd8c4a8, 0x9a9aa4, 0xd0b0b0];
+
 export const modelKit = { ready: false, scenes: {} };
 
-export function modelSkinWanted() {
-  try { return new URLSearchParams(location.search).get('chars') === 'cc0'; } catch (_) { return false; }
+export function modelKitName() {
+  try { const v = new URLSearchParams(location.search).get('chars'); return KITS[v] ? v : null; } catch (_) { return null; }
 }
+export function modelSkinWanted() { return !!modelKitName(); }
 
 export async function loadModelKit(gltfLoader) {
   if (modelKit.ready || !modelSkinWanted()) return modelKit.ready;
   try {
-    const names = Object.keys(FILES);
-    const gl = await Promise.all(names.map((n) => gltfLoader.loadAsync(assetUrl(FILES[n]))));
+    const kit = KITS[modelKitName()];
+    const names = Object.keys(kit.files);
+    const gl = await Promise.all(names.map((n) => gltfLoader.loadAsync(assetUrl(kit.files[n]))));
     names.forEach((n, i) => { modelKit.scenes[n] = gl[i].scene; });
     modelKit.ready = true;
   } catch (e) {
@@ -45,8 +61,9 @@ export async function loadModelKit(gltfLoader) {
 export const modelSkinReady = () => modelKit.ready && modelSkinWanted();
 
 export function pickModel({ outfit, zombie, seed }) {
-  if (!zombie && BY_OUTFIT[outfit] && seed <= 4) return BY_OUTFIT[outfit];
-  return CROWD[Math.abs(seed | 0) % CROWD.length];
+  const kit = KITS[modelKitName()] || KITS.cc0;
+  if (!zombie && kit.byOutfit[outfit] && seed <= 4) return kit.byOutfit[outfit];
+  return kit.crowd[Math.abs(seed | 0) % kit.crowd.length];
 }
 
 // game bone key -> model bone name (GLTFLoader removes the dots: 'UpperArm.L' becomes 'UpperArmL')
@@ -57,6 +74,9 @@ const MAP = [
   ['LeftUpLeg', 'UpperLegL'], ['LeftLeg', 'LowerLegL'], ['LeftFoot', 'FootL'],
   ['RightUpLeg', 'UpperLegR'], ['RightLeg', 'LowerLegR'], ['RightFoot', 'FootR']
 ];
+// Mixamo rigs ('mixamorigHips', ...) and Ready Player Me rigs ('Hips', ...) share bone names, only the prefix differs
+const STD = (pre) => ['Hips', 'Spine', 'Spine1', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand',
+  'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].map((k) => [k, pre + k]);
 const ARM_CHAIN = new Set(['LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand']);
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
@@ -71,20 +91,24 @@ export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTo
   const src = modelKit.scenes[key];
   const root = cloneSkinned(src);
   root.name = 'ModelSkin_' + key;
+  if (FLIP.has(key)) root.rotation.y = Math.PI;
   group.add(root);                                   // added LAST: the game's bones update before the model follows them
   root.updateMatrixWorld(true);
 
-  // size: the game's people are 1.80 m (women 1.70 m)
-  const bb = new THREE.Box3().setFromObject(root);
+  // size: the game's people are 1.80 m (women 1.70 m); a hat does not count as height
+  const boxOf = () => { const b = new THREE.Box3(), t = new THREE.Box3(); root.traverse((o) => { if (o.isMesh && !/headwear/i.test(o.name)) { t.setFromObject(o); b.union(t); } }); return b; };
+  const bb = boxOf();
   root.scale.multiplyScalar((female ? 1.7 : 1.8) / (bb.max.y - bb.min.y));
   root.updateMatrixWorld(true);
-  const bb2 = new THREE.Box3().setFromObject(root);
+  const bb2 = boxOf();
   root.position.y -= bb2.min.y;
   root.updateMatrixWorld(true);
 
   const bones = {}; const order = [];
   root.traverse((o) => { if (o.isBone) { bones[o.name] = o; order.push(o); } });
-  const missing = MAP.filter(([, m]) => !bones[m]).map(([, m]) => m);
+  const pre = bones.mixamorigHips ? 'mixamorig' : (bones.Hips && bones.LeftUpLeg && !bones.UpperLegL ? '' : null);
+  const MAPX = pre === null ? MAP : STD(pre);
+  const missing = MAPX.filter(([, m]) => !bones[m]).map(([, m]) => m);
   if (missing.length) { console.warn('[ModelSkin] bones not found:', missing.join(',')); }
 
   // rest data in the group frame (so the yaw of the group at set-up time does not matter)
@@ -94,23 +118,31 @@ export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTo
   const worldQ = (o, out) => { o.matrixWorld.decompose(_p, out, _s); return out.premultiply(groupQinv); };
 
   const info = new Map();                            // model bone -> { rest local, rest world(rel) }
-  for (const b of order) { const w = new THREE.Quaternion(); worldQ(b, w); info.set(b, { restLocal: b.quaternion.clone(), restWorld: w }); }
+  for (const b of order) {
+    const w = new THREE.Quaternion(); worldQ(b, w);
+    const e = { restLocal: b.quaternion.clone(), restWorld: w, parentRest: null };
+    // a top bone hangs under a plain node ('Armature', 'Root'...) that may be rotated (Mixamo files are often Z-up): remember it
+    if (!(b.parent && b.parent.isBone)) e.parentRest = b.parent ? worldQ(b.parent, new THREE.Quaternion()) : new THREE.Quaternion();
+    info.set(b, e);
+  }
 
   const pairs = [];
-  for (const [gk, mn] of MAP) {
+  for (const [gk, mn] of MAPX) {
     const mb = bones[mn]; if (!mb || !B[gk]) continue;
     // align: bend the T-pose arm so it hangs down like the game's rest pose
     let A = new THREE.Quaternion();
     if (ARM_CHAIN.has(gk)) {
       const child = mb.children.find((c) => c.isBone);
       const cp = new THREE.Vector3(); const bp = new THREE.Vector3();
-      mb.getWorldPosition(bp); (child || mb).getWorldPosition(cp);
-      _v.copy(cp).sub(bp).applyQuaternion(groupQinv).normalize();
+      mb.getWorldPosition(bp);
+      if (gk.endsWith('Hand') && mb.parent && mb.parent.isBone) mb.parent.getWorldPosition(cp), _v.copy(bp).sub(cp);   // hand: continue the forearm line (the first child is a thumb)
+      else { (child || mb).getWorldPosition(cp); _v.copy(cp).sub(bp); }
+      _v.applyQuaternion(groupQinv).normalize();
       if (_v.lengthSq() > 0.5) A.setFromUnitVectors(_v, DOWN);
     }
     pairs.push({ gk, game: B[gk], mb, parent: mb.parent, A, restWorld: info.get(mb).restWorld, restLocal: info.get(mb).restLocal });
   }
-  const hips = bones.Hips; const hipsRestPos = hips ? hips.position.clone() : null;
+  const hips = bones[MAPX[0][1]]; const hipsRestPos = hips ? hips.position.clone() : null;
   const hipsParentScale = hips ? (hips.parent.matrixWorld.decompose(_p, _q, _s), _s.x) : 1;
   const gameHipsRest = B.Hips ? B.Hips.position.clone() : new THREE.Vector3(0, 0.96, 0);
 
@@ -130,7 +162,7 @@ export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTo
     for (const [k, par] of chain) { if (!B[k]) continue; gq[k].copy(B[k].quaternion); if (par) gq[k].premultiply(gq[par]); }
     for (const b of order) {
       const pr = mapped.get(b);
-      const parentCur = b.parent && cur.get(b.parent);
+      const parentCur = (b.parent && cur.get(b.parent)) || info.get(b).parentRest;
       if (pr) {
         _w.copy(gq[pr.gk]).multiply(pr.A).multiply(pr.restWorld);          // game delta * pose alignment * model rest
         if (parentCur) { b.quaternion.copy(parentCur).invert().multiply(_w); } else { b.quaternion.copy(_w); }
@@ -144,7 +176,7 @@ export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTo
     }
     if (hips && B.Hips) {                                // pelvis bob / crouch: move by the same distance as the game's hips
       _v.copy(B.Hips.position).sub(gameHipsRest);
-      const pc = cur.get(hips.parent);
+      const pc = cur.get(hips.parent) || info.get(hips).parentRest;
       if (pc) _v.applyQuaternion(_q.copy(pc).invert());
       hips.position.copy(hipsRestPos).addScaledVector(_v, 1 / (hipsParentScale || 1));
     }
@@ -155,15 +187,20 @@ export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTo
   // materials: skin and clothes get their own copy so each person can be tinted (infection) without touching the others
   const skinMats = [], clothMats = []; const seen = new Map();
   const tone = new THREE.Color(skinTone ?? 0xd9a17c);
+  const hero = !zombie && seed <= 4;
+  const tint = new THREE.Color(hero ? 0xffffff : CLOTH_TINTS[Math.abs(seed | 0) % CLOTH_TINTS.length]);
+  const toneK = THREE.MathUtils.clamp(0.35 + 0.9 * (0.2126 * tone.r + 0.7152 * tone.g + 0.0722 * tone.b) / 0.62, 0.6, 1.1);
   root.traverse((o) => {
+    if (o.isMesh && /beard/i.test(o.name) && !hero && seed % 3 === 0) o.visible = false;
     if (!o.isMesh) return;
     o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true;
     const arr = Array.isArray(o.material) ? o.material : [o.material];
     const out = arr.map((m) => {
       if (seen.has(m)) return seen.get(m);
       const c = m.clone(); c.roughness = Math.max(0.55, Math.min(0.9, m.roughness)); c.metalness = Math.min(0.15, m.metalness);
-      const isSkin = /^skin/i.test(m.name);
-      if (isSkin) { c.userData.base = c.color.clone(); skinMats.push(c); } else if (!/eye|visor|glass/i.test(m.name)) { c.userData.base = c.color.clone(); clothMats.push(c); }
+      const isSkin = /skin|wolf3d_body|(^|_)body|bodymat/i.test(m.name);
+      if (isSkin) { if (!hero && /skin|wolf3d_body/i.test(m.name)) c.color.multiplyScalar(toneK); c.userData.base = c.color.clone(); skinMats.push(c); }
+      else if (!/eye|visor|glass|teeth/i.test(m.name)) { if (!hero) c.color.multiply(tint); c.userData.base = c.color.clone(); clothMats.push(c); }
       seen.set(m, c); return c;
     });
     o.material = Array.isArray(o.material) ? out : out[0];
