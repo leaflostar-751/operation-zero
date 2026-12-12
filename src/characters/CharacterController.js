@@ -153,7 +153,7 @@ export class CharacterController {
     if (modelRoot) {
       this.assetLoader.applyCharacterPBRMaterials(modelRoot);
     } else {
-      const built = buildHumanoid({ outfit: this.outfitId, seed: 1 });
+      const built = buildHumanoid({ outfit: this.outfitId, seed: 1, role: 'hero' });
       this.assetLoader.applyCharacterPBRMaterials(built.group);
       modelRoot = built.group;
       this.bones = built.bones;
@@ -581,7 +581,7 @@ export class CharacterController {
     if (!this.usingFallbackRig || !OUTFITS[id]) return false;
     this.outfitId = id;
     const old = this.modelHolder;
-    const built = buildHumanoid({ outfit: id, seed: OUTFIT_IDS.indexOf(id) + 1 });
+    const built = buildHumanoid({ outfit: id, seed: OUTFIT_IDS.indexOf(id) + 1, role: 'hero' });
     this.assetLoader.applyCharacterPBRMaterials(built.group);
     this.rootGroup.remove(old);
     this.humanoid = built;

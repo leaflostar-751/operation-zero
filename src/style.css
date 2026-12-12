@@ -462,3 +462,90 @@ body.map3d #ammo-hud, body.map3d #reticle { display: none; }
 
 #goku-chip { position: fixed; left: 12px; bottom: 12px; z-index: 90; color: #7cf0b4; font: 600 12px system-ui, sans-serif; background: rgba(8,16,24,0.6); padding: 4px 10px; border-radius: 12px; pointer-events: none; }
 #goku-chip:empty, body:not(.dev-hud) #goku-chip { display: none; }
+
+/* ---- Phone layout (OZ-039) -------------------------------------------------
+   body.touch is set by Input.bindTouch on touch devices. Goal: nothing overlaps - joystick bottom-left,
+   action buttons in a thumb arc bottom-right, health top-left, minimap + ammo top-right, speed bottom-centre.
+   While driving (body.driving) only CAR(exit), NITRO and BRAKE stay on screen. */
+body.touch #touch-joystick-zone { bottom: 22px; left: max(18px, env(safe-area-inset-left, 0px)); width: 116px; height: 116px; }
+body.touch #touch-joystick-stick { top: 36px; left: 36px; }
+body.touch #touch-look-zone { top: 0; bottom: 0; width: 55%; }
+body.touch #player-hud { top: 8px; bottom: auto; left: max(12px, env(safe-area-inset-left, 0px)); width: 150px; padding: 2px; }
+body.touch #player-hud .stat-label { width: 26px; font-size: 0.62rem; }
+body.touch #player-hud .stat-num { width: 24px; font-size: 0.62rem; }
+body.touch #minimap { top: 8px !important; right: max(10px, env(safe-area-inset-right, 0px)) !important; bottom: auto !important; width: 100px !important; height: 100px !important; }
+body.touch #minimap-label { display: none !important; }
+body.touch #ammo-hud { top: 108px; bottom: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
+body.touch #hud-weapon-name { font-size: 0.6rem; }
+body.touch #ammo-hud .ammo-line { font-size: 1.25rem; }
+body.touch #speedo { right: auto; left: 50%; bottom: 10px; transform: translateX(-50%); }
+body.touch #speedo strong { font-size: 2rem; }
+body.touch .key-badge { display: none; }
+body.touch #interaction-prompt { top: 52%; font-size: 0.8rem; }
+body.touch #touch-action-buttons {
+  display: block; grid-template-columns: none; gap: 0; width: 240px; height: 214px;
+  right: max(12px, env(safe-area-inset-right, 0px)); bottom: 12px;
+}
+body.touch #touch-action-buttons button {
+  position: absolute; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(15, 23, 42, 0.62); border: 2px solid rgba(56, 189, 248, 0.75); color: #e2e8f0;
+  font-size: 0.62rem; font-weight: 800; letter-spacing: 0.02em; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+body.touch #touch-action-buttons button:active { background: rgba(56, 189, 248, 0.55); }
+body.touch #touch-btn-fire    { width: 86px; height: 86px; right: 0;   bottom: 62px;  font-size: 0.8rem; border-color: rgba(248, 113, 113, 0.9); }
+body.touch #touch-btn-jump    { width: 62px; height: 62px; right: 12px; bottom: 0; }
+body.touch #touch-btn-sprint  { width: 56px; height: 56px; right: 90px; bottom: 6px; }
+body.touch #touch-btn-reload  { width: 52px; height: 52px; right: 98px; bottom: 74px; }
+body.touch #touch-btn-vehicle { width: 62px; height: 62px; right: 8px;  bottom: 152px; border-color: rgba(250, 204, 21, 0.9); }
+body.touch #touch-btn-interact{ width: 52px; height: 52px; right: 92px; bottom: 136px; }
+body.touch #touch-btn-crouch  { width: 50px; height: 50px; right: 164px; bottom: 20px; }
+body.touch #touch-btn-punch   { width: 50px; height: 50px; right: 168px; bottom: 90px; }
+body.touch #touch-action-buttons .in-car { display: none; }
+body.touch.driving #touch-action-buttons .on-foot { display: none; }
+body.touch.driving #touch-action-buttons .in-car { display: inline; }
+body.touch.driving #touch-btn-fire, body.touch.driving #touch-btn-reload, body.touch.driving #touch-btn-interact,
+body.touch.driving #touch-btn-crouch, body.touch.driving #touch-btn-punch, body.touch.driving #ammo-hud, body.touch.driving #reticle { display: none; }
+body.touch.driving #touch-btn-vehicle { width: 70px; height: 70px; right: 8px; bottom: 100px; }
+body.touch.driving #touch-btn-jump { width: 78px; height: 78px; right: 14px; bottom: 6px; font-size: 0.7rem; }
+body.touch.driving #touch-btn-sprint { width: 66px; height: 66px; right: 104px; bottom: 12px; }
+@media (max-height: 380px) {
+  body.touch #touch-action-buttons { transform: scale(0.88); transform-origin: right bottom; }
+}
+
+/* ---- GOKU chat (pin + 2-page panel) ---- */
+#gc-pin { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 9000; width: 38px; height: 38px; border-radius: 50%;
+  border: 1.5px solid rgba(124, 240, 180, 0.7); background: rgba(8, 16, 24, 0.72); color: #7cf0b4; font: 800 17px system-ui, sans-serif; cursor: pointer; padding: 0; display: grid; place-items: center;
+  -webkit-tap-highlight-color: transparent; backdrop-filter: blur(4px); }
+#gc-pin.on { background: rgba(124, 240, 180, 0.22); }
+#gc-pin .gc-dot { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #ef2d2d; color: #fff; font: 700 10px/17px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px rgba(8, 16, 24, 0.85); }
+#gc-pin .gc-dot[hidden] { display: none; }
+#gc-pin.has-new { animation: gcPulse 1.8s ease-in-out infinite; }
+@keyframes gcPulse { 50% { box-shadow: 0 0 0 6px rgba(239, 45, 45, 0.22); } }
+#gc-panel { position: fixed; right: 12px; bottom: 12px; z-index: 9100; width: min(390px, calc(100vw - 24px)); height: min(540px, 74vh); display: flex; flex-direction: column;
+  background: rgba(10, 18, 28, 0.94); border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 14px; color: #e2e8f0; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; backdrop-filter: blur(8px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); }
+#gc-panel[hidden] { display: none; }
+.gc-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); }
+.gc-title { flex: 1; text-align: center; font-size: 15px; letter-spacing: 0.12em; }
+#gc-dots i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #475569; margin-left: 5px; vertical-align: middle; }
+#gc-dots i.on { background: #e2e8f0; }
+.gc-nav, .gc-x { background: rgba(148, 163, 184, 0.14); color: #e2e8f0; border: 0; border-radius: 8px; padding: 6px 10px; font: 600 13px system-ui, sans-serif; cursor: pointer; min-height: 34px; }
+.gc-view { flex: 1; min-height: 0; overflow: hidden; }
+.gc-track { display: flex; width: 200%; height: 100%; transition: transform 0.28s ease; }
+.gc-page { width: 50%; height: 100%; display: flex; flex-direction: column; padding: 8px 10px 10px; box-sizing: border-box; min-width: 0; }
+.gc-blurb { font-size: 12px; color: #94a3b8; border-left: 3px solid var(--c); padding: 2px 8px; margin-bottom: 6px; }
+.gc-feed { max-height: 34%; overflow: auto; margin-bottom: 6px; font-size: 12px; }
+.gc-feed summary { cursor: pointer; color: #cbd5e1; padding: 3px 0; }
+.gc-fe { border-left: 2px solid #334155; padding: 2px 8px; margin: 4px 0; }
+.gc-fe.new { border-color: #ef2d2d; background: rgba(239, 45, 45, 0.07); }
+.gc-fe b { display: block; color: #e2e8f0; } .gc-fe span { color: #7c8aa0; font-size: 11px; } .gc-fe p { margin: 2px 0 0; color: #b6c2d2; }
+.gc-feed-empty { color: #7c8aa0; padding: 3px 0; }
+.gc-log { flex: 1; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 0; }
+.gc-msg { max-width: 88%; padding: 7px 10px; border-radius: 12px; word-wrap: break-word; overflow-wrap: anywhere; }
+.gc-msg.them { align-self: flex-start; background: rgba(148, 163, 184, 0.16); border-top-left-radius: 4px; }
+.gc-msg.me { align-self: flex-end; background: var(--c); color: #07130d; border-top-right-radius: 4px; }
+.gc-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.gc-chips button { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 14px; padding: 4px 10px; font: 12px system-ui, sans-serif; cursor: pointer; min-height: 28px; }
+.gc-form { display: flex; gap: 6px; }
+.gc-form input { flex: 1; min-width: 0; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(2, 6, 12, 0.7); color: #f1f5f9; }
+.gc-form button { border: 0; border-radius: 10px; padding: 0 14px; background: #7cf0b4; color: #07130d; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+@media (max-width: 640px), (pointer: coarse) { #gc-panel { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; height: min(64vh, 520px); } }

@@ -7,6 +7,7 @@ import { Physics } from './core/Physics.js';
 import { Input } from './core/Input.js';
 import { GameLoop } from './core/GameLoop.js';
 import { World } from './world/World.js';
+import { loadModelKit } from './characters/ModelSkin.js';
 import { CharacterController, CameraController, InteractionSystem, CombatSystem, ZombieSystem } from './characters/index.js';
 import { setCharacterDetail } from './characters/CharacterBuilder.js';
 import { passGate } from './online/OnlineGate.js';
@@ -18,6 +19,7 @@ import { TestChecklist } from './ui/TestChecklist.js';
 import { Minimap } from './ui/Minimap.js';
 import { installOzDebug } from './debug/OzDebug.js';
 import { GokuPartner, installGokuApi } from './ai/GokuPartner.js';
+import { GokuChat } from './ui/GokuChat.js';
 import { WeatherSystem } from './world/WeatherSystem.js';
 
 class OperationZeroApp {
@@ -100,6 +102,7 @@ class OperationZeroApp {
     await this.world.init(this.interactionSystem);
 
     this.updateLoadingUI(70, 'Loading Hero Character & Mixamo Animations...');
+    await loadModelKit(this.assetLoader.gltfLoader);   // real people (hero / GOKU / APEX / crowd); falls back to the built-in people if the files are missing
     this.hero = new CharacterController(this.scene, this.physics, this.assetLoader, this.activeTier);
     await this.hero.init();
 
@@ -122,6 +125,9 @@ class OperationZeroApp {
     this.goku = new GokuPartner({ scene: this.scene, physics: this.physics, hero: this.hero, zombies: this.zombies, vehicles: this.vehicles, getCity: () => this.world.city, assetLoader: this.assetLoader });
     await this.goku.init();
     installGokuApi(this.goku);
+    // APEX: second partner (the girl). Shares GOKU's chat/notifications, walks on the other side of the hero
+    this.apex = new GokuPartner({ scene: this.scene, physics: this.physics, hero: this.hero, zombies: this.zombies, vehicles: this.vehicles, getCity: () => this.world.city, assetLoader: this.assetLoader, name: 'APEX', role: 'apex', outfit: 'racer', slot: -2.4, tagColor: '#ffb870', logNotes: false });
+    await this.apex.init();
     const HALF_PI = Math.PI / 2;
     this.vehicles.spawn('apex-gt', 18, 4, HALF_PI);
     this.vehicles.spawn('stallion', 18, 10, HALF_PI);
@@ -149,7 +155,11 @@ class OperationZeroApp {
     this.weather = new WeatherSystem(this.scene, this.camera, this.world, this.activeTierName);
     this.world.weather = this.weather;
     this.zombies.sense = this.weather.sense;
+    this.weather.vehicles = this.vehicles;   // cars get wet (darker, glossier) in the rain
+    this.weather.people = () => [this.hero?.rootGroup, this.goku?.group, this.apex?.group, ...this.zombies.zombies.map((z) => z.root), ...(this.zombies.civilians || []).map((c) => c.root || c.group || (c.human && c.human.group))].filter(Boolean);   // people get wet too
     this.weather.grade = this.postProcessing.cinemaPass.uniforms;
+    // GOKU chat (type C H A T, or tap the G pin); page 1 GOKU, page 2 APEX
+    this.gokuChat = new GokuChat({ goku: this.goku, apex: this.apex, weather: this.weather, input: this.input, hero: this.hero, combat: this.combat });
 
     this.settingsMenu = new SettingsMenu(
       this.activeTierName,
@@ -269,7 +279,7 @@ class OperationZeroApp {
 
     if (this.input.consumeJustPressed('F2')) this.testChecklist.toggle();
     if (this.input.consumeJustPressed('F3')) this.debugOverlay.toggle();
-    if (this.goku && this.input.consumeJustPressed('KeyO')) this.goku.setEnabled(!this.goku.enabled);
+    if (this.goku && this.input.consumeJustPressed('KeyO')) { this.goku.setEnabled(!this.goku.enabled); this.apex?.setEnabled(this.goku.enabled); }
     if (this.goku && this.input.consumeJustPressed('KeyK')) { const order = ['follow', 'explore', 'hold']; this.goku.command({ type: order[(order.indexOf(this.goku.mode) + 1) % order.length] }); }
     if (this.input.consumeJustPressed('F1')) document.body.classList.toggle('dev-hud');
     if (this.input.consumeJustPressed('KeyM')) this.toggleMap3D();
@@ -306,6 +316,7 @@ class OperationZeroApp {
     this.combat.updateFrame(dt);
     this.zombies.updateFrame(dt);
     this.goku?.update(dt);
+    this.apex?.update(dt);
     this.cameraController.update(
       dt,
       s,

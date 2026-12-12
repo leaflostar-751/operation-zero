@@ -2,13 +2,14 @@ import * as THREE from 'three';
 
 /** Vertex-coloured quad / box / prism / cylinder writers with a Y rotation applied: output goes straight into world arrays. */
 export class Out {
-  constructor() { this.P = []; this.N = []; this.C = []; }
-  tri(a, b, c, n, col) { for (const v of [a, b, c]) { this.P.push(v[0], v[1], v[2]); this.N.push(n[0], n[1], n[2]); this.C.push(col[0], col[1], col[2]); } }
+  constructor() { this.P = []; this.N = []; this.C = []; this.T = []; this.tag = 0; this.hasTag = false; }   // tag 1..255 = "this triangle is a window that can light up at night" (the number is that window's own switch-on threshold)
+  tri(a, b, c, n, col) { for (const v of [a, b, c]) { this.P.push(v[0], v[1], v[2]); this.N.push(n[0], n[1], n[2]); this.C.push(col[0], col[1], col[2]); this.T.push(this.tag); } if (this.tag) this.hasTag = true; }
   geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.P), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.N), 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.C), 3));
+    if (this.hasTag) g.setAttribute('aLit', new THREE.BufferAttribute(new Uint8Array(this.T), 1, true));
     g.computeBoundingSphere(); return g;
   }
 }
@@ -56,5 +57,6 @@ export function makeLocal(out, x0, y0, z0, rot) {
       out.tri(W(ax, ay, bz), W(bx, ay, bz), W(mid, ry, bz), Nn(0, 0, 1), rcol); out.tri(W(bx, ay, az), W(ax, ay, az), W(mid, ry, az), Nn(0, 0, -1), rcol);
     }
   };
-  return { quad, box, prism, cyl };
+  const setTag = (t) => { out.tag = t; };   // following triangles carry this window tag (0 = none)
+  return { quad, box, prism, cyl, setTag };
 }

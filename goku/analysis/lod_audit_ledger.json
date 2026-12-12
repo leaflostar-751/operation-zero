@@ -1,0 +1,53 @@
+{
+ "about": "GOKU LOD-parity memory: one entry per run.",
+ "runs": [
+  {
+   "date": "2026-12-05T15:23:47.300Z",
+   "label": "first LOD parity audit",
+   "verdicts": {
+    "lod:crest_modern": "WARN",
+    "lod:grey_structure": "FAIL",
+    "lod:crest_classic": "WARN",
+    "lod:bungalow": "WARN",
+    "lod:west_row": "WARN",
+    "lod:old_haveli": "PASS"
+   }
+  },
+  {
+   "date": "2026-12-05T15:24:20.110Z",
+   "label": "LOD parity (far larger than near = pop)",
+   "verdicts": {
+    "lod:crest_modern": "WARN",
+    "lod:grey_structure": "PASS",
+    "lod:crest_classic": "PASS",
+    "lod:bungalow": "PASS",
+    "lod:old_haveli": "PASS",
+    "lod:west_row": "WARN"
+   }
+  },
+  {
+   "date": "2026-12-06T02:15:39.118Z",
+   "label": "final lap OZ-033",
+   "verdicts": {
+    "lod:crest_modern": "WARN",
+    "lod:grey_structure": "PASS",
+    "lod:crest_classic": "PASS",
+    "lod:bungalow": "PASS",
+    "lod:west_row": "WARN",
+    "lod:old_haveli": "PASS"
+   }
+  },
+  {
+   "date": "2026-12-06T13:16:41.569Z",
+   "label": "GOKU F35 oz",
+   "verdicts": {
+    "lod:crest_modern": "WARN",
+    "lod:grey_structure": "PASS",
+    "lod:crest_classic": "PASS",
+    "lod:bungalow": "PASS",
+    "lod:west_row": "WARN",
+    "lod:old_haveli": "PASS"
+   }
+  }
+ ]
+}

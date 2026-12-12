@@ -1,3 +1,4 @@
+import { applyWetness } from '../world/Wetness.js';
 import * as THREE from 'three';
 import { MAP_BOUNDS } from '../world/CityData.js';
 import { buildVehicle, VEHICLE_INFO } from './VehicleModels.js';
@@ -267,7 +268,15 @@ export class VehicleSystem {
   spawn(type, x, z, yaw = 0, color) {
     const v = new Vehicle(this, type, x, z, yaw, color);
     this.vehicles.push(v);
+    if (this._wet > 0.004) applyWetness(v.group, this._wet);
     return v;
+  }
+
+  /** WeatherSystem calls this every frame; work happens only when the wetness changed */
+  setWetness(wet) {
+    if (Math.abs(wet - (this._wet || 0)) < 0.004) return;
+    this._wet = wet;
+    for (const v of this.vehicles) applyWetness(v.group, wet);
   }
 
   /** Remove a vehicle completely (scene, collider, geometry) - no leaks on despawn. */
@@ -299,10 +308,11 @@ export class VehicleSystem {
   }
 
   getPrompt() {
-    if (this.mode === 'driving') return this.active.speed < 3 ? `Exit ${this.active.info.name} (Y)` : null;
+    const key = (typeof document !== 'undefined' && document.body.classList.contains('touch')) ? 'tap CAR' : 'Y';
+    if (this.mode === 'driving') return this.active.speed < 3 ? `Exit ${this.active.info.name} (${key})` : null;
     if (this.mode !== 'foot') return null;
     const v = this.nearest();
-    return v ? `Enter ${v.info.name} (Y)` : null;
+    return v ? `Enter ${v.info.name} (${key})` : null;
   }
 
   // ------------------------------------------------------------------ fixed step
@@ -313,6 +323,7 @@ export class VehicleSystem {
     this.input.steer = step.moveX;
     this.input.hand = !!step.handbrake;
     this.input.nitro = !!step.sprint;
+    if (typeof document !== 'undefined') document.body.classList.toggle('driving', this.mode !== 'foot');   // phone layout swaps the buttons
 
     for (const v of this.vehicles) {
       v.lastImpact = 0;

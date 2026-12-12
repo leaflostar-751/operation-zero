@@ -156,6 +156,7 @@ export class AnimationController {
       forwardSpeed = horizontalSpeed
     } = info;
 
+    this.restoreCleanPose();
     if (this.landTimer > 0) this.landTimer -= dt;
 
     const airborne = justJumped || airTime > 0.12;
@@ -210,6 +211,25 @@ export class AnimationController {
     }
 
     this.mixer.update(dt);
+    this.captureCleanPose();
+  }
+
+  /**
+   * THE 'CURLED-UP HERO' FIX. Three.js only writes a bone when the clip value CHANGED since its last write. Constant tracks
+   * (crouch spine, idle legs ...) are therefore written once and never again, while foot IK, the weapon pose and the pickup pose
+   * rotate the same bones after the mixer every frame: the extra rotation piled up (measured: spine 99 degrees after 2 s of crouching).
+   * So: remember the pose the mixer left, and put it back at the start of the next frame, before the mixer runs.
+   */
+  captureCleanPose() {
+    if (!this._clean) {
+      this._clean = [];
+      for (const b of new Set(Object.values(this.bones || {}))) if (b && b.isObject3D) this._clean.push({ b, q: new THREE.Quaternion(), p: b === this.bones.Hips ? new THREE.Vector3() : null });
+    }
+    for (const c of this._clean) { c.q.copy(c.b.quaternion); if (c.p) c.p.copy(c.b.position); }
+  }
+  restoreCleanPose() {
+    if (!this._clean) return;
+    for (const c of this._clean) { c.b.quaternion.copy(c.q); if (c.p) c.b.position.copy(c.p); }
   }
 
   /**

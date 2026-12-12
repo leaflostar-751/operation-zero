@@ -1,6 +1,111 @@
-# Improve game 20 — improvements 1 to 25 (cumulative)
+# Improve game 38 — improvements 1 to 38 (cumulative)
 
-This file replaces "Improve game 19". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 37". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 38 — Real people are the default (hero suit man, GOKU soldier, APEX girl); 'curled-up hero' fixed at the root; GOKU chat box
+- Date: 2026-12-12
+- Status: PARTIAL
+- Changed: src/characters/ModelSkin.js,src/characters/AnimationController.js,src/characters/CharacterBuilder.js,src/ai/GokuPartner.js,src/ui/GokuChat.js,src/main.js,src/style.css,public/goku_feed.json,tests/hero_pose.mjs
+- Evidence: hero_pose test PASS in the sandbox (SIMULATED, software GL): idle 3 deg, run 8, crouch 15, stand again 2 (before the fix: spine 92 deg running, 159 sprinting, 99 crouching); regression 5/5 PASS; chat check: CHAT opens it, red dot clears, 'night' sets 22:00, unknown text goes to the inbox, page 2 is APEX
+- Commit/tag: -
+- Not verified: real GPU/phone fps; chat replies are command-based, not a live AI; sprint pose in hero_pose was blocked by a wall in this run (sprint measured separately: spine 16 deg); real model files are not in the public repo (licence)
+
+## Improvement 37 — OZ-040: real, professionally made people (?chars=real) on the game's own skeleton; hand-made code people dropped
+- Date: 2026-12-10
+- Status: PARTIAL
+- Changed: src/characters/ModelSkin.js
+- Evidence: in-game pictures (software GL, SIMULATED): operator (armoured Mixamo "Vanguard"), man in suit (Ready Player Me), woman (Mixamo "Michelle") and zombies all stand upright and follow the game skeleton; preview page tested from a sub-folder, hero model = vanguard, game ready. A code-built (SDF) human was tried first and rejected by the owner as "not proper"; it is not in the repo.
+- Commit/tag: -
+- Not verified: real GPU / phone speed (3 models are 11k, 16k and 28k triangles each); zombies are tinted copies of the same 3 people (little variety); licence: Mixamo and Ready Player Me files may be used inside a game but the files themselves are NOT in the repo (public/assets/characters/real/ is git-excluded) - owner must decide before publishing them
+
+## Improvement 36 — Phone mode: CAR button (enter/exit car), driving buttons, no HUD overlap
+- Date: 2026-12-09
+- Status: PARTIAL
+- Changed: index.html,src/core/Input.js,src/vehicles/VehicleSystem.js,src/style.css
+- Evidence: Emulated landscape phone (915x412, real touch taps, software GL, SIMULATED): before = no car button, USE does nothing, ammo text sat on FIRE/RELOAD/PUNCH; after = tap CAR enters Apex GT (mode driving), joystick throttle moved the car 9 m, EXIT/NITRO/BRAKE shown while driving, speed box centred, health top-left, minimap+ammo top-right, buttons in a thumb arc. Regression 5/5 PASS
+- Commit/tag: -
+- Not verified: real Android phone and real GPU; car models themselves are still blocky (needs real models)
+
+## Improvement 35 — G-01 part 1: ModelSkin pipeline (real skinned model follows the game skeleton), flag ?chars=cc0, off by default
+- Date: 2026-12-08
+- Status: PARTIAL
+- Changed: src/characters/ModelSkin.js,src/characters/CharacterBuilder.js,src/main.js,goku/improvement_backlog.json
+- Evidence: in-game pictures idle/walk/run/sprint + zombie group (software GL, SIMULATED); default-map regression 5/5 PASS; same street skinned triangles 15694 (old) vs 67165 (model path)
+- Commit/tag: -
+- Not verified: model path not faster/lighter (4.3x tris), stylised look not clearly better than current; assets stay local until owner approves publishing; real GPU not seen
+
+## Improvement 34 — G-13 contrast: deeper sky + brightness-aware S-curve (partial)
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/WeatherSystem.js,src/core/Renderer.js,goku/improvement_backlog.json,goku/knowledge/threejs-graphics-qa/references/lessons-ledger.md
+- Evidence: graphics_audit before/after on LOW tier: hero_full 44.4->45.9 PASS, zombie_close 44.3->55.0 PASS, cars_lot 45.0->43.1, avenue_far 36.7->36.8, avenue_house_L 36.4->36.2, park_wide 43.6->42.9; weather_audit 17 PASS/2 WARN/0 FAIL; regression 5/5 PASS; pictures checked (SIMULATED, software GL)
+- Commit/tag: -
+- Not verified: avenue/park/cars views still under 45: needs material decision (owner); real GPU look not seen
+
+## Improvement 33 — OZ-037: plot (compound) walls are solid - hero, cars and zombies no longer walk through them
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,tools/goku-graphics/collider_audit.mjs,tools/goku-f35/oz_qa.py
+- Evidence: new collider_audit (real Rapier rays 3 m outside the walls of 12 houses spread over the city, heights 1.0 and 1.7 m, own selftest first): before wallsSolid FAIL 0 of 332 rays stopped; after PASS 332 of 332, gatesOpen PASS 12 of 12 (gate gap stays open), 0 page errors; default-map regression 5/5 PASS (0 FAIL); GOKU F35 oz now has 'oz audit collider' and runs it in oz loop
+- Commit/tag: -
+- Not verified: only 12 of 2167 walled houses sampled; other fences, hedges, gate leaves and balconies still have no collider; no test with a car at speed (tunnelling); walls are 0.5 m thick invisible depth inward from the drawn 0.2 m wall; v2 map only (default map unchanged)
+
+## Improvement 32 — OZ-036: people get wet in the rain (clothes darker + glossier, skin reflection only)
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/Wetness.js,src/world/WeatherSystem.js,src/main.js
+- Evidence: weather_audit full run, same place: wet:people FAIL (0 of 41 materials changed) -> PASS (38 of 41); totals 16 PASS / 2 WARN / 1 FAIL -> 17 / 2 / 0; default-map regression 5/5 PASS (0 FAIL); clear vs storm pictures looked at (jeans and jacket darker, no console errors)
+- Commit/tag: -
+- Not verified: effect is subtle (16% darker, 30% less rough); skin colour and roughness are not changed on purpose (infection code writes them); breath vapour, heat shimmer, puddles and splashes (rest of G-06) not started; software GL only
+
+## Improvement 31 — OZ-035: v2 night - lit windows (per-window switch, no extra draw call) and brighter night
+- Date: 2026-12-07
+- Status: PARTIAL
+- Changed: src/world/CityV2.js,src/world/HouseKit.js,src/world/OutBuilder.js,src/world/WeatherSystem.js,tools/goku-graphics/weather_audit.mjs
+- Evidence: weather_audit on the old code (HEAD) vs new code, same place: nightPlayable 5 of 6 night pictures under luma 20 -> 1 of 6 (storm 19.2; clear 19.4->31.2, cloudy 15.3->26.2, rain 12.6->21.4, fog 14.3->23.4); new check nightWindows FAIL on old code (0 of 221256 vertices) -> PASS (20850 vertices are window panes; share on: noon 0, 19:00 0.55, 22:00 0.55, 03:00 0.2); draw calls 137 -> 137, triangles 221111; noon luma unchanged (clear 143.7); default-map regression 5/5 PASS; pictures checked by eye (lit panes on near and far houses, day windows dark)
+- Commit/tag: -
+- Not verified: software GL: real GPU look unknown; storm night still 19.2 (limit 20); no light spill on the street from windows; near (HouseKit) and far (simple) houses light different panes so they change at the LOD switch; v2 map only (default map unchanged)
+
+## Improvement 30 — OZ-033: gap analysis, prioritised backlog and GOKU skill update
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: goku/analysis/GAP_REPORT.md, goku/improvement_backlog.json, goku/knowledge/threejs-graphics-qa/SKILL.md, goku/knowledge/threejs-graphics-qa/references/audit-suite.md, goku/knowledge/threejs-graphics-qa/references/lessons-ledger.md (L8-L15)
+- Evidence: the whole audit suite ran in one pass on the same commit (world_audit, lod_audit, weather_audit, model_audit, graphics_audit; SIMULATED, software GL, LOW tier). Every gap in the report is tagged MEASURED / SEEN / CODE / NEEDS REFERENCE; the backlog has 20 items, each with the audit that measures it, a fix, an effort size and whether the owner must act. install_lessons.py already copies references/*.md, so the new reference file reaches GOKU F35 with the next install.
+- Commit/tag: see PR #12
+- Not verified: GOKU F35 on the owner's laptop has not been given the new lessons; the backlog order is GOKU's judgement, the owner has not confirmed it.
+
+## Improvement 29 — OZ-033: temperature, wet surfaces, wind and night lamps (weather that GOKU can measure)
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: src/world/WeatherSystem.js, src/world/Wetness.js, src/world/CityV2.js, src/world/CityProps.js, src/vehicles/VehicleSystem.js, src/main.js, tools/goku-graphics/weather_audit.mjs
+- Evidence: weather_audit (36 pictures = 6 weathers x 6 hours, one fixed place) PASS on daylight brightness / contrast / visibility, temperature range (winter coldest 4.9 C, summer warmest 42.2 C), daily cycle (coldest about 05:30, warmest about 15:00), rain cooling (spring 15:00: clear 29.3, rain 22.2, storm 18.7 C), night lamps (glow 0 by day, 3.2 at night, light pools visible), wet walls / roads / ground / vehicles (100% of materials change in rain), tree sway reads wind, 0 page errors. Looked at the night picture: v2 street lamps now glow (they were dead before: WeatherSystem looked for a lamp material that the v2 city does not have).
+- Commit/tag: 4c91a8e, d780211
+- Not verified: people are NOT wet in rain (0 of 41 materials, FAIL), props 2 of 35 (WARN); nights are still very dark (5 of 6 night cells under luma 20) and no window is lit; LOW tier has no weather colour grade; feel of the weather on a real GPU.
+
+## Improvement 28 — OZ-033: arrangement, symmetry and ground-contact audits + data repair of the v2 world
+- Date: 2026-12-06
+- Status: PARTIAL
+- Changed: tools/goku-graphics/{worldgeo,world_audit,world_fix,model_audit,lod_audit}.mjs, src/debug/OzDebug.js, src/world/CityV2.js, src/world/HouseKit.js, public/assets/world/v2/*, goku/analysis/*
+- Evidence: building overlaps 1847 -> 0; trees inside buildings 600 -> 0; 448 plot walls dropped where they cut a neighbour (open-plot flag); 144 trees removed from doorways / gate approaches; 53 trees removed from fountains, park paths, plaza, benches (new check failed on the old data with 53, passes with 0); trees sunk in the raised median / footpath 22 of 150 sampled -> 0; tile arrival now refreshes trees (they were missing after a teleport until the player walked 4 m); classic portico depth 3.0 -> 1.85 m (it poked through its own wall); in-game tree ray test: 0 floating / 0 sunk at the 5 test places after the fix, the one sunk mango (-0.67 m) was standing in the spawn-park fountain; symmetry: 10 of 11 cars 98-99.9%, hero 99.96%, zombie 99.98%, self-test with a lopsided box detects the error. Default-map regression (smoke, goku_partner, a0_debug, zombie_pressure, no_religious_runtime) 5/5 PASS on the previous commit.
+- Commit/tag: e18742a, ede8ab9, 4c91a8e, d780211
+- Not verified: plot walls are still visual only (no collider); crest_modern and west_row far houses are about 0.9 m taller than near (lod_audit WARN); sprint-r car 94.7% symmetric (WARN); 7 tree species have the root flare 20-41 cm below ground (WARN band); minor lanes are generated in the game and no audit sees them yet; the game still starts on the default map, v2 is not the default until the owner approves.
+
+## Improvement 27 — OZ-032: GOKU graphics training (audit tool, ledger, lessons skill, CI report)
+- Date: 2026-12-04
+- Status: PARTIAL
+- Changed: tools/goku-graphics/graphics_audit.mjs, tools/goku-graphics/install_lessons.py, goku/knowledge/threejs-graphics-qa/*, goku/graphics_ledger.json, goku/graphics/latest/*, .github/workflows/goku-graphics.yml
+- Evidence: audit ran 7 times in the sandbox (SIMULATED, software GL, LOW tier) at 8 fixed camera markers and appended 7 runs to the ledger; it ends with a ranked "Next focus" list. install_lessons.py was dry-run and applied to a COPY of GOKU's knowledge/skills/index.json: 104 -> 105 keys, a second apply changes nothing (no duplicate), a .bak of the index is written first.
+- Commit/tag: see PR #12
+- Not verified: the CI workflow ran once on PR #12 (success) but its uploaded report could not be downloaded from the sandbox, only the log was read; GOKU F35 on the owner's laptop has not had the lessons installed; the audit cannot judge whether a face looks human (it saves a contact sheet for a person to judge).
+
+## Improvement 26 — OZ-032: graphics pass on the LOW tier (grade without a post pass, lawn, plaza, roads, gear)
+- Date: 2026-12-04
+- Status: PARTIAL
+- Changed: src/core/Renderer.js, src/world/CityV2.js, src/world/CityProps.js, src/characters/CharacterBuilder.js
+- Evidence: same 8 markers, baseline vs after (contrast, higher is less washed out): hero_full 44.2 -> 45.0, zombie_close 41.6 -> 48.7..61.1 (this marker moves with the zombie: 61.1 locally, 48.7 on GitHub's runner), cars_lot 40.6 -> 45.2, avenue_house_R 42.0 -> 45.4, park_wide 41.9 -> 43.8, avenue_house_L 34.3 -> 36.7, avenue_far 36.3 -> 36.6; markers at PASS 1 of 8 -> 5 of 8, none FAIL; edge density up at all 8 (e.g. 0.1208 -> 0.1351). Avenue budget 135 -> 137 draw calls, 222,515 -> 223,163 triangles (limit 150 / 300k, unchanged meshes: run-to-run noise). Hero proportions measured in bind pose: hips 0.516, head bone 0.892 of height, 7.8 heads (real adults about 0.52 / 0.88). smoke, goku_partner, a0_debug, zombie_pressure, no_religious_runtime all PASS. The same audit also ran on GitHub's own runner against the real production build (vite build + real Rapier): 5 PASS / 3 WARN, 138 draw calls, 231,933 triangles (workflow goku-graphics, success).
+- What changed: (1) LOW tier now gets the colour grade inside the normal tone-mapping step (ACES + gentle S-curve in gamma space + saturation + split tone): zero extra passes. (2) Lawn: 3 m / 80 cm / 15 cm variation, dusty olive, distance-faded. (3) Park paths/plaza: paving joints and per-slab tone, calmer albedo. (4) Pale-concrete roads 22 % darker (albedo 0.62 was blowing out). (5) Operator: plate carrier no longer a black block (lighter plates, coyote pouches with flaps), goggles pushed up on the helmet so the eyes show; zombie clothes less crushed (x0.55 -> x0.72).
+- Commit/tag: see PR #12
+- Not verified: real GPU look and frame rate; MEDIUM/HIGH tiers (they keep plain ACES + the Cinema pass, unchanged); the three bright-daylight markers (avenue_far, avenue_house_L, park_wide) are still under the contrast flag of 45; humans are still stylised procedural models (hero.glb and the animation files are missing), which is the ceiling for how real they can look.
 
 ## Improvement 25 — OZ-031: draw-call budget (rifle 27 -> 4 meshes, zombie 26 -> 8 meshes on LOW/MEDIUM)
 - Date: 2026-12-03

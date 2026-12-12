@@ -1,0 +1,61 @@
+{
+ "about": "GOKU / Claude ke asli kaam ki list. Har entry git history se hai.",
+ "entries": [
+  {
+   "id": "OZ-041a",
+   "date": "2026-12-12",
+   "status": "bana, software graphics par test hua",
+   "title": "Asli characters ab game mein default",
+   "detail": "Hero = suit wala insaan, GOKU = soldier, APEX = larki (naya partner). Purane code-wale log sirf tab aate hain jab asli model files na milen ya ?chars=off ho. Asli GPU / phone par abhi test nahi hua."
+  },
+  {
+   "id": "OZ-041b",
+   "date": "2026-12-12",
+   "status": "bana",
+   "title": "GOKU chat box + pin",
+   "detail": "C H A T likho ya pin dabao. 2 page: GOKU, APEX. Abhi live AI nahi: commands (follow, hold, night...) karta hai, baaqi likha hua inbox mein save hota hai."
+  },
+  {
+   "id": "OZ-040",
+   "date": "2026-12-10",
+   "status": "bana, preview mein",
+   "title": "Professional insaan models game ke skeleton par",
+   "detail": "Mixamo / Ready Player Me ke models game ke chalne, bhaagne aur hathiyaar wale skeleton ko follow karte hain."
+  },
+  {
+   "id": "OZ-039",
+   "date": "2026-12-09",
+   "status": "bana, emulated phone par test",
+   "title": "Phone mode: CAR button aur HUD theek",
+   "detail": "Gaadi mein baithne ka CAR button, chalate waqt BRAKE/NITRO, aur screen par cheezen ek doosre ke upar nahi."
+  },
+  {
+   "id": "OZ-037",
+   "date": "2026-12-07",
+   "status": "bana, CI se pass",
+   "title": "Plot ki deewarein solid, collider audit",
+   "detail": "Deewaron ke aar-paar chalna band; collider_audit ab har run mein chalta hai."
+  },
+  {
+   "id": "OZ-036",
+   "date": "2026-12-07",
+   "status": "bana",
+   "title": "Baarish mein log geele hote hain",
+   "detail": "Baarish mein logon ka rang gehra aur chamakdar hota hai."
+  },
+  {
+   "id": "OZ-035",
+   "date": "2026-12-07",
+   "status": "bana, naap ke saath",
+   "title": "Raat ko khidkiyon mein roshni",
+   "detail": "Naye map ki raat pehle se roshan, khidkiyan jalti hain."
+  },
+  {
+   "id": "OZ-033",
+   "date": "2026-12-05",
+   "status": "bana",
+   "title": "Hawa mein khade darakht zameen par",
+   "detail": "Imaaraton ke andar ke darakht 600 se 0; aapas mein takrate dhaanche 1847 se 1."
+  }
+ ]
+}
