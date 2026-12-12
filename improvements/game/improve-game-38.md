@@ -1,6 +1,14 @@
-# Improve game 37 — improvements 1 to 37 (cumulative)
+# Improve game 38 — improvements 1 to 38 (cumulative)
 
-This file replaces "Improve game 36". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 37". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 38 — Real people are the default (hero suit man, GOKU soldier, APEX girl); 'curled-up hero' fixed at the root; GOKU chat box
+- Date: 2026-12-12
+- Status: PARTIAL
+- Changed: src/characters/ModelSkin.js,src/characters/AnimationController.js,src/characters/CharacterBuilder.js,src/ai/GokuPartner.js,src/ui/GokuChat.js,src/main.js,src/style.css,public/goku_feed.json,tests/hero_pose.mjs
+- Evidence: hero_pose test PASS in the sandbox (SIMULATED, software GL): idle 3 deg, run 8, crouch 15, stand again 2 (before the fix: spine 92 deg running, 159 sprinting, 99 crouching); regression 5/5 PASS; chat check: CHAT opens it, red dot clears, 'night' sets 22:00, unknown text goes to the inbox, page 2 is APEX
+- Commit/tag: -
+- Not verified: real GPU/phone fps; chat replies are command-based, not a live AI; sprint pose in hero_pose was blocked by a wall in this run (sprint measured separately: spine 16 deg); real model files are not in the public repo (licence)
 
 ## Improvement 37 — OZ-040: real, professionally made people (?chars=real) on the game's own skeleton; hand-made code people dropped
 - Date: 2026-12-10

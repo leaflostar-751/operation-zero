@@ -18,8 +18,9 @@ const TAU = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
 export class GokuPartner {
-  constructor({ scene, physics, hero, zombies, vehicles, getCity, assetLoader }) {
-    Object.assign(this, { scene, physics, hero, zombies, vehicles, getCity, assetLoader });
+  /** name/role/slot make a second partner possible (APEX): same brain, own model, walks on the other side of the hero */
+  constructor({ scene, physics, hero, zombies, vehicles, getCity, assetLoader, name = 'GOKU', role = 'goku', outfit = 'survivor', slot = 2.4, tagColor = '#7cf0b4', logNotes = true }) {
+    Object.assign(this, { scene, physics, hero, zombies, vehicles, getCity, assetLoader, name, role, outfit, slot, tagColor, logNotes });
     this.enabled = true; this.mode = 'follow'; this.ready = false;
     this.pos = new THREE.Vector3(2, 0, 6); this.yaw = 0; this.speed = 0; this.yawRate = 0;
     this.target = null; this.attackCd = 0; this.attackT = 0; this.hitDone = false;
@@ -31,11 +32,11 @@ export class GokuPartner {
     this.heroSpd = 0; this._hpx = NaN; this._hpz = NaN;
     this.nav = null; this.pathBest = Infinity; this.path = []; this.pathGoal = null; this.planT = 0; this.planCd = 0; this.noPathT = 0;
     this.stats.plans = 0; this.stats.planMs = 0; this.stats.giveUps = 0;
-    try { this.notesList = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]').slice(-300); this.notesList.forEach((n) => this.noteSeen.add(n.key)); } catch (_) { /* storage may be blocked */ }
+    if (logNotes) try { this.notesList = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]').slice(-300); this.notesList.forEach((n) => this.noteSeen.add(n.key)); } catch (_) { /* storage may be blocked */ }
   }
 
   async init() {
-    const built = buildHumanoid({ outfit: 'survivor', seed: 7 });
+    const built = buildHumanoid({ outfit: this.outfit, seed: 7, role: this.role });
     this.assetLoader.applyCharacterPBRMaterials(built.group);
     this.human = built; this.bones = built.bones;
     this.group = new THREE.Group(); this.group.add(built.group); this.scene.add(this.group);
@@ -46,18 +47,19 @@ export class GokuPartner {
     // name tag
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
     g.font = '700 38px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(8,16,24,0.55)'; g.fillRect(60, 8, 136, 48);
-    g.fillStyle = '#7cf0b4'; g.fillText('GOKU', 128, 46);
+    g.fillStyle = this.tagColor; g.fillText(this.name, 128, 46);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
     this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); this.tag.scale.set(1.1, 0.28, 1); this.tag.position.y = 2.15; this.tag.renderOrder = 998;
     this.group.add(this.tag);
     this.placeNearHero();
     this.ready = true;
     // chip shown only in the developer HUD (F1)
-    this.chip = document.createElement('div'); this.chip.id = 'goku-chip'; document.body.appendChild(this.chip);
+    if (this.logNotes) { this.chip = document.createElement('div'); this.chip.id = 'goku-chip'; document.body.appendChild(this.chip); }
   }
 
   // ------------------------------------------------------------------ notes
   note(type, detail, pos = this.pos) {
+    if (!this.logNotes) return;   // only GOKU keeps the glitch notes
     const key = `${type}:${Math.round(pos.x / 6)}:${Math.round(pos.z / 6)}`;
     const now = performance.now();
     if (this.noteSeen.has(key) || now - (this.lastNoteAt[type] || -1e9) < 3000) return;
@@ -69,7 +71,7 @@ export class GokuPartner {
 
   // ------------------------------------------------------------------ helpers
   placeNearHero() {
-    const h = this.hero.position, a = this.hero.yaw + 2.4;
+    const h = this.hero.position, a = this.hero.yaw + this.slot;
     this.pos.set(h.x + Math.sin(a) * 2.5, 0, h.z + Math.cos(a) * 2.5); this.speed = 0; this.groundSnap(true); this.resetNav();
   }
   groundSnap(force = false) {
@@ -170,7 +172,7 @@ export class GokuPartner {
         tx = zt.pos.x; tz = zt.pos.z; const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
         if (d < 1.7) { attack = true; want = 0; } else want = 4.3;
       } else {
-        const a = hero.yaw + 2.4; tx = hp.x + Math.sin(a) * 3.2; tz = hp.z + Math.cos(a) * 3.2; const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
+        const a = hero.yaw + this.slot; tx = hp.x + Math.sin(a) * 3.2; tz = hp.z + Math.cos(a) * 3.2; const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
         // match the hero's pace and close the gap smoothly (hero run 4.2, sprint 6.8 m/s)
         want = d < 0.8 ? 0 : Math.min(7.4, Math.max(1.7, this.heroSpd + (d - 2.5) * 1.1));
       }

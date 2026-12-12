@@ -6,7 +6,8 @@
 // (so it does not matter that the two rigs have different bone axes), after first bending the model's T-pose arms down so
 // both rigs start from the same standing pose. The same layer takes a Mixamo model later: only the name table changes.
 //
-// Off by default. Switch on with ?chars=cc0 (stylised CC0 people) or ?chars=real (Mixamo / Ready Player Me models) until the owner approves it.
+// Default: the 'real' kit (Mixamo / Ready Player Me people) whenever its files are present; if they are missing the game quietly uses
+// the built-in people. ?chars=cc0 selects the stylised CC0 kit, ?chars=off forces the built-in people.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../utils/assetUrl.js';
@@ -32,16 +33,23 @@ const FILES_REAL = {
 };
 const KITS = {
   cc0: { files: FILES, byOutfit: BY_OUTFIT, crowd: CROWD },
-  real: { files: FILES_REAL, byOutfit: { operator: 'vanguard', executive: 'rpm_man', survivor: 'rpm_man', racer: 'michelle' }, crowd: ['rpm_man', 'vanguard', 'rpm_man', 'michelle', 'vanguard'] }
+  // hero = the man in the suit (his outfit key only picks another model when the player cycles outfits with N)
+  real: { files: FILES_REAL, byOutfit: { operator: 'rpm_man', executive: 'rpm_man', survivor: 'vanguard', racer: 'michelle' }, crowd: ['rpm_man', 'vanguard', 'rpm_man', 'michelle', 'vanguard'] }
 };
+// fixed roles: the three characters the owner picked (hero / GOKU the partner / APEX the second partner)
+const ROLE_MODEL = { real: { hero: 'rpm_man', goku: 'vanguard', apex: 'michelle' }, cc0: { hero: 'm_suit', goku: 'm_swat', apex: 'w_casual' } };
 const FLIP = new Set(['vanguard']);                     // models that look down -z in the file; the game's people face +z
 const CLOTH_TINTS = [0xffffff, 0xb8c4d8, 0xc9d4b8, 0xd8c4a8, 0x9a9aa4, 0xd0b0b0];
 
 export const modelKit = { ready: false, scenes: {} };
 
 export function modelKitName() {
-  try { const v = new URLSearchParams(location.search).get('chars'); return KITS[v] ? v : null; } catch (_) { return null; }
+  try { const v = new URLSearchParams(location.search).get('chars'); if (v === 'off' || v === 'none' || v === 'builtin') return null; return KITS[v] ? v : 'real'; } catch (_) { return 'real'; }
 }
+// LOW-tier devices keep the heavy real models for the named characters only; zombies and townsfolk stay light
+let crowdModels = true;
+export function setCrowdModels(on) { crowdModels = !!on; }
+export const crowdModelsOn = () => crowdModels;
 export function modelSkinWanted() { return !!modelKitName(); }
 
 export async function loadModelKit(gltfLoader) {
@@ -60,8 +68,13 @@ export async function loadModelKit(gltfLoader) {
 
 export const modelSkinReady = () => modelKit.ready && modelSkinWanted();
 
-export function pickModel({ outfit, zombie, seed }) {
-  const kit = KITS[modelKitName()] || KITS.cc0;
+export function pickModel({ outfit, zombie, seed, role }) {
+  const kn = modelKitName();
+  const kit = KITS[kn] || KITS.cc0;
+  if (role && !zombie && ROLE_MODEL[kn] && ROLE_MODEL[kn][role]) {
+    if (role === 'hero') return kit.byOutfit[outfit] || ROLE_MODEL[kn].hero;   // N cycles the hero through models
+    return ROLE_MODEL[kn][role];
+  }
   if (!zombie && kit.byOutfit[outfit] && seed <= 4) return kit.byOutfit[outfit];
   return kit.crowd[Math.abs(seed | 0) % kit.crowd.length];
 }
@@ -86,8 +99,8 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
  * @param B      the game's bones by key
  * @returns the pieces buildHumanoid has to hand back (materials, tint, shadow switch)
  */
-export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTone }) {
-  const key = pickModel({ outfit, zombie, seed });
+export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTone, role }) {
+  const key = pickModel({ outfit, zombie, seed, role });
   const src = modelKit.scenes[key];
   const root = cloneSkinned(src);
   root.name = 'ModelSkin_' + key;
@@ -142,6 +155,10 @@ export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTo
     }
     pairs.push({ gk, game: B[gk], mb, parent: mb.parent, A, restWorld: info.get(mb).restWorld, restLocal: info.get(mb).restLocal });
   }
+  // The model's bones carry the same names as the game's own bones ('Hips', 'Spine', ...). The animation mixer finds its targets BY NAME,
+  // so without this rename the clips drove the model's copies instead of the game's skeleton: the game's spine and legs were never reset,
+  // the weapon pose and foot IK piled up every frame and the hero curled forward like a ball (measured: spine 92 deg running, 159 deg sprinting).
+  for (const b of order) b.name = 'ms_' + b.name;
   const hips = bones[MAPX[0][1]]; const hipsRestPos = hips ? hips.position.clone() : null;
   const hipsParentScale = hips ? (hips.parent.matrixWorld.decompose(_p, _q, _s), _s.x) : 1;
   const gameHipsRest = B.Hips ? B.Hips.position.clone() : new THREE.Vector3(0, 0.96, 0);

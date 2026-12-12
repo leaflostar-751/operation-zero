@@ -1,4 +1,4 @@
-import { attachModelSkin, modelSkinReady } from './ModelSkin.js';
+import { attachModelSkin, modelSkinReady, setCrowdModels, crowdModelsOn } from './ModelSkin.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -281,6 +281,7 @@ buildSpheres();
 export function setCharacterDetail(tierName) {
   DETAIL = tierName === 'LOW' ? 0.6 : tierName === 'MEDIUM' ? 0.8 : 1;
   SHADOW_R = tierName === 'LOW' ? 9 : tierName === 'MEDIUM' ? 14 : 22;
+  setCrowdModels(tierName !== 'LOW');
   buildSpheres();
 }
 /** Detail follows the on-screen size of the part: same silhouette, far fewer triangles (a 3 cm finger does not need 816 triangles). */
@@ -863,8 +864,8 @@ function buildFarMesh(skinned, cell = 0.04) {
 
 // ------------------------------------------------------------------ model path (?chars=cc0)
 /** the same public object as buildHumanoid, but the visible body is a real skinned model that follows the game's skeleton */
-function buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def }) {
-  const ms = attachModelSkin(group, B, { outfit, zombie, seed, female, skinTone: tone });
+function buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def, role }) {
+  const ms = attachModelSkin(group, B, { outfit, zombie, seed, female, skinTone: tone, role });
   const M = { skin: ms.skinMats[0] || new THREE.MeshStandardMaterial() };
   const api = {
     group, bones: B, parts: { jaw: ms.jaw }, outfit, materials: M, gender: def.gender, infection: zombie ? 1 : 0, model: ms,
@@ -883,12 +884,12 @@ function buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def 
  * @returns {{group, bones, parts, outfit, setInfection(t), materials}}
  * infection t: 0 healthy -> 1 fully turned (skin grey-green, veins, white eyes, drooping jaw)
  */
-export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, skinTone = null } = {}) {
+export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, skinTone = null, role = null } = {}) {
   const def = OUTFITS[outfit] || OUTFITS.operator;
-  const female = def.gender === 'f';
+  const female = def.gender === 'f' || role === 'apex';
   const tone = skinTone ?? SKIN_TONES[seed % SKIN_TONES.length];
   const { group, bones: B } = createSkeleton(female);
-  if (modelSkinReady()) return buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def });
+  if (modelSkinReady() && (role || crowdModelsOn())) return buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def, role });
   const M = makeMaterials(outfit, tone, false);
   const parts = {};
 
