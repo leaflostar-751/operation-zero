@@ -1,0 +1,5 @@
+{
+  "required": false,
+  "apiBase": "",
+  "_about": "required:true = the game does not start until the sign-in server (cloud/auth-server.mjs) says yes. apiBase = the address of that server, e.g. https://operation-zero-auth.onrender.com . No secret belongs in this file."
+}
