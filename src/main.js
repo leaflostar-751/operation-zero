@@ -20,6 +20,8 @@ import { Minimap } from './ui/Minimap.js';
 import { installOzDebug } from './debug/OzDebug.js';
 import { GokuPartner, installGokuApi } from './ai/GokuPartner.js';
 import { GokuChat } from './ui/GokuChat.js';
+import { Townsfolk } from './ai/Townsfolk.js';
+import { PartnerTalk } from './ai/PartnerTalk.js';
 import { WeatherSystem } from './world/WeatherSystem.js';
 
 class OperationZeroApp {
@@ -159,7 +161,12 @@ class OperationZeroApp {
     this.weather.people = () => [this.hero?.rootGroup, this.goku?.group, this.apex?.group, ...this.zombies.zombies.map((z) => z.root), ...(this.zombies.civilians || []).map((c) => c.root || c.group || (c.human && c.human.group))].filter(Boolean);   // people get wet too
     this.weather.grade = this.postProcessing.cinemaPass.uniforms;
     // GOKU chat (type C H A T, or tap the G pin); page 1 GOKU, page 2 APEX
+    // townsfolk: people who walk the streets by day and lock themselves into their houses at night; zombies take the night (ZombieSystem)
+    this.townsfolk = new Townsfolk({ scene: this.scene, physics: this.physics, hero: this.hero, weather: this.weather, zombies: this.zombies, getCity: () => this.world.city, assetLoader: this.assetLoader, max: this.activeTierName === 'LOW' ? 3 : this.activeTierName === 'MEDIUM' ? 5 : 7 });
+    this.zombies.weather = this.weather;
     this.gokuChat = new GokuChat({ goku: this.goku, apex: this.apex, weather: this.weather, input: this.input, hero: this.hero, combat: this.combat });
+    // GOKU and APEX talk to each other (bubbles + both chat pages) and inspect what is around the hero
+    this.partnerTalk = new PartnerTalk({ goku: this.goku, apex: this.apex, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, vehicles: this.vehicles, getCity: () => this.world.city, chat: this.gokuChat });
 
     this.settingsMenu = new SettingsMenu(
       this.activeTierName,
@@ -317,6 +324,7 @@ class OperationZeroApp {
     this.zombies.updateFrame(dt);
     this.goku?.update(dt);
     this.apex?.update(dt);
+    this.townsfolk?.update(dt); this.partnerTalk?.update(dt);
     this.cameraController.update(
       dt,
       s,

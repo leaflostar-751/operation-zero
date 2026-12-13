@@ -1,6 +1,15 @@
-# Improve game 39 — improvements 1 to 39 (cumulative)
+# Improve game 40 — improvements 1 to 40 (cumulative)
 
-This file replaces "Improve game 38". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 39". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 40 — Townsfolk walk the streets by day and lock themselves in at night; zombies take the night; GOKU and APEX talk to each other and inspect
+- Date: 2026-12-13
+- Status: PARTIAL
+- Changed: src/ai/Townsfolk.js,src/ai/PartnerTalk.js,src/world/DayPhase.js,src/world/CityV2.js,src/characters/ZombieSystem.js,src/main.js,tests/townsfolk.mjs,tests/partner_talk.mjs
+- Evidence: SIMULATED (software GL, v2 map): tests/townsfolk.mjs 8 checks PASS (people appear and walk by day with the real walk clip, none stand inside a building, at dusk they walk to their own door through the gate and go inside, at night nobody is in the street and 9 zombies spawn out of the dark, at dawn people come out, in daylight the night zombies are removed). tests/partner_talk.mjs 9 checks PASS (dusk/night/dawn comments, a zombie warning, banter between the two, lines reach both chat pages, speech bubbles above their heads, GOKU measures two real houses of the v2 map overlapping by 0.5 m near (-94, 45) and writes it into his notes). Regression 8/8 PASS.
+- Commit/tag: -
+- Not verified: real GPU/phone and the cost of several skinned people at once; 'inside the house' means hidden (no interiors, no lock-visual); the dialogue lines are written in advance, not a live AI; townsfolk and zombies are tinted copies of 3 real models; the owner has not seen it on his device
+
 
 ## Improvement 39 — Real motion-captured idle/walk/run on every person (hero, GOKU, APEX): the deep-squat run is gone
 - Date: 2026-12-13

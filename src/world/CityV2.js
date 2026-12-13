@@ -552,6 +552,29 @@ float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     return false;
   }
 
+  /** Houses within r metres of (x,z) with the way to the front door: `route` = points from the street to the door (through the gate of a
+   *  walled compound: gate outside, gate inside, door); doorX/doorZ = the last point. The door is drawn in the middle window slot of the
+   *  +z face (see simpleHouse). Used by the townsfolk: at night they walk to their door and go inside. Only loaded tiles are searched. */
+  homesNear(x, z, r) {
+    const ix = Math.floor(x / TILE), iz = Math.floor(z / TILE), out = [];
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const t = this.tiles.get(key(ix + a, iz + b)); if (!t) continue;
+      for (let i = 0; i < t.b.length; i++) {
+        const q = t.b[i], type = this.types[q[6]]; if (type === 'farm_shed' || type === 'grey_structure') continue;
+        const d = Math.hypot(q[0] - x, q[1] - z); if (d > r) continue;
+        const ry = q[2], w = q[3], dd = q[4], hd = dd / 2, sn = Math.sin(ry), cs = Math.cos(ry);
+        const world = (lx, lz) => ({ x: q[0] + lx * cs + lz * sn, z: q[1] - lx * sn + lz * cs });
+        const nWin = Math.max(1, Math.round(w / 3.2)), step = w / nWin, doorLX = -w / 2 + step * (Math.floor(nWin / 2) + 0.5);
+        const door = world(doorLX, hd + 1.2), route = [];
+        const g = WALLED[type];
+        if (g !== undefined && !q[8]) { const gu = -w / 2 + g, z1 = hd + 2.4; route.push(world(gu, z1 + 1.8), world(gu, z1 - 0.9)); }
+        route.push(door);
+        out.push({ id: t.k + ':' + i, x: q[0], z: q[1], yaw: ry, w, d: dd, floors: q[5], type, doorX: door.x, doorZ: door.z, route, walled: route.length > 1, dist: d });
+      }
+    }
+    return out.sort((p, q) => p.dist - q.dist);
+  }
+
   /* ------------------------------------------------------------ per frame */
   /** Flat ground/road surfaces mirror the sky at grazing angles (asphalt looked like the tan horizon). Give them their own, weaker
    *  environment response: material.envMap + envMapIntensity follow scene.environmentIntensity (weather/night) * 0.35. */

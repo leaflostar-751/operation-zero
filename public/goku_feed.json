@@ -2,6 +2,13 @@
  "about": "GOKU / Claude ke asli kaam ki list. Har entry git history se hai.",
  "entries": [
   {
+   "id": "OZ-043",
+   "date": "2026-12-13",
+   "status": "bana, software graphics par test hua",
+   "title": "Din mein log, raat mein zombies; GOKU aur APEX aapas mein baat karte hain",
+   "detail": "Din mein NPC sadak par chalte hain, shaam ko apne ghar ka darwaza dhoondh kar andar jate hain, raat ko zombies aate hain, subah log wapas nikalte hain. GOKU aur APEX sir ke upar bubble mein aur dono chat pages mein baat karte hain; GOKU khud naap kar masle likhta hai (jaise ek doosre se takrate ghar). Asli GPU/phone par abhi test nahi hua."
+  },
+  {
    "id": "OZ-041a",
    "date": "2026-12-12",
    "status": "bana, software graphics par test hua",
