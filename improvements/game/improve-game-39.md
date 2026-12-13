@@ -1,6 +1,14 @@
-# Improve game 38 — improvements 1 to 38 (cumulative)
+# Improve game 39 — improvements 1 to 39 (cumulative)
 
-This file replaces "Improve game 37". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 38". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 39 — Real motion-captured idle/walk/run on every person (hero, GOKU, APEX): the deep-squat run is gone
+- Date: 2026-12-13
+- Status: PARTIAL
+- Changed: src/characters/ModelSkin.js,src/characters/AnimationController.js,src/characters/CharacterController.js,src/ai/GokuPartner.js
+- Evidence: SIMULATED (software GL): the Mixamo soldier's Idle/Walk/Run are baked onto the game skeleton (world delta, same pose alignment as the skin layer). Before: run knee 118-175 deg with the pelvis dropped into a squat-lunge (filmstrip strip1); after: run knee 104-147, sprint 67-113, torso lean run 2-15 / sprint 2-21 deg, model vs game bones within 5 deg in all 15 movements. Baked ground speeds from the clip feet: walk 1.24 m/s, run 3.59 m/s (playback is matched to them). Regression 6/6 PASS incl. hero_pose. Raw soldier Run placed next to the hero shows the same gait.
+- Commit/tag: -
+- Not verified: real GPU/phone; jump, fall, land, crouch, turn still use the built-in procedural clips; sprint is the run clip played faster (no longer stride); arms are overridden by the weapon pose while a rifle is held; foot sliding not measured; owner has not yet seen it on his device
 
 ## Improvement 38 — Real people are the default (hero suit man, GOKU soldier, APEX girl); 'curled-up hero' fixed at the root; GOKU chat box
 - Date: 2026-12-12

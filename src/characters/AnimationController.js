@@ -197,7 +197,7 @@ export class AnimationController {
 
     // Speed-matched playback so feet never skate
     if (this.currentAction) {
-      const ref = (AnimationController.synthesized && AnimationController.SYNTH_SPEEDS[this.currentState]) || AUTHORED_SPEEDS[this.currentState];
+      const ref = (this.refSpeeds && this.refSpeeds[this.currentState]) || (AnimationController.synthesized && AnimationController.SYNTH_SPEEDS[this.currentState]) || AUTHORED_SPEEDS[this.currentState];
       if (ref) {
         const matched = THREE.MathUtils.clamp(horizontalSpeed / ref, 0.55, 1.75);
         // moving backwards relative to the body: play the walk/run clip in reverse so the legs
@@ -432,3 +432,20 @@ export class AnimationController {
 }
 AnimationController.SYNTH_SPEEDS = {};
 AnimationController.synthesized = false;
+
+/**
+ * Registers every state on `anim`: real Mixamo locomotion (idle / walk / run / sprint, baked onto the game skeleton) when the soldier file
+ * is loaded, the built-in procedural clips for everything else (jump, fall, land, crouch, turn ...) and for everything when it is not.
+ */
+AnimationController.registerAll = function registerAll(anim, bones, specs, real) {
+  const synth = AnimationController.createSynthesizedMixamoClips(bones);
+  const speeds = {};
+  for (const spec of specs) {
+    const r = real && real.clips[spec.state];
+    anim.registerClip(spec.state, r || synth[spec.state], spec.once);
+    if (r && real.speeds[spec.state]) speeds[spec.state] = real.speeds[spec.state];
+  }
+  anim.refSpeeds = speeds;
+  return !!(real && Object.keys(real.clips).length);
+};
+

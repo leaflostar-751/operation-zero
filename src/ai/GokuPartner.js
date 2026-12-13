@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { buildHumanoid } from '../characters/CharacterBuilder.js';
 import { AnimationController } from '../characters/AnimationController.js';
+import { realLocomotionClips } from '../characters/ModelSkin.js';
 import { NavGrid } from './NavGrid.js';
 
 const STATES = [['idle', false], ['walk', false], ['run', false], ['sprint', false], ['jump', true], ['fall', false], ['land', true], ['crouch', false], ['crouch-walk', false], ['turn', false]];
@@ -41,8 +42,7 @@ export class GokuPartner {
     this.human = built; this.bones = built.bones;
     this.group = new THREE.Group(); this.group.add(built.group); this.scene.add(this.group);
     this.anim = new AnimationController(built.group, built.bones);
-    const clips = AnimationController.createSynthesizedMixamoClips(built.bones);
-    for (const [s, once] of STATES) this.anim.registerClip(s, clips[s], once);
+    AnimationController.registerAll(this.anim, built.bones, STATES.map(([state, once]) => ({ state, once })), realLocomotionClips(built.bones));
     this.anim.transitionTo('idle', 0.01);
     // name tag
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');

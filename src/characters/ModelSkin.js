@@ -41,7 +41,7 @@ const ROLE_MODEL = { real: { hero: 'rpm_man', goku: 'vanguard', apex: 'michelle'
 const FLIP = new Set(['vanguard']);                     // models that look down -z in the file; the game's people face +z
 const CLOTH_TINTS = [0xffffff, 0xb8c4d8, 0xc9d4b8, 0xd8c4a8, 0x9a9aa4, 0xd0b0b0];
 
-export const modelKit = { ready: false, scenes: {} };
+export const modelKit = { ready: false, scenes: {}, anims: {} };
 
 export function modelKitName() {
   try { const v = new URLSearchParams(location.search).get('chars'); if (v === 'off' || v === 'none' || v === 'builtin') return null; return KITS[v] ? v : 'real'; } catch (_) { return 'real'; }
@@ -58,7 +58,7 @@ export async function loadModelKit(gltfLoader) {
     const kit = KITS[modelKitName()];
     const names = Object.keys(kit.files);
     const gl = await Promise.all(names.map((n) => gltfLoader.loadAsync(assetUrl(kit.files[n]))));
-    names.forEach((n, i) => { modelKit.scenes[n] = gl[i].scene; });
+    names.forEach((n, i) => { modelKit.scenes[n] = gl[i].scene; modelKit.anims[n] = gl[i].animations || []; });
     modelKit.ready = true;
   } catch (e) {
     console.warn('[ModelSkin] could not load the character models, using the built-in people:', e && e.message);
@@ -234,4 +234,132 @@ export function attachModelSkin(group, B, { outfit, zombie, seed, female, skinTo
   };
   const setShadow = (on) => { root.traverse((o) => { if (o.isMesh) o.castShadow = on; }); };
   return { root, key, jaw, setInfection, setShadow, skinMats, clothMats, triangles: (() => { let n = 0; root.traverse((o) => { if (o.isMesh && o.geometry.index) n += o.geometry.index.count / 3; }); return n; })() };
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// REAL LOCOMOTION. The game's own walk/run clips are procedural: the hero ran as a deep squat with a low pelvis and that is what
+// the owner kept seeing as "the body reacts abnormally on every movement". The Mixamo soldier file carries real Idle / Walk / Run
+// motion-captured clips. They cannot be played on the game skeleton directly (Mixamo bones have their own rest rotations and the
+// game's rest pose has the arms down), so they are BAKED once: the clip is played on a hidden copy of the soldier, the world rotation
+// of every mapped bone is read every 1/30 s, converted to the game's frame with the same pose alignment the skin layer uses
+// (G = (W * restW^-1) * A^-1, the exact inverse of sync() above) and written out as ordinary local-rotation tracks of the game bones.
+// Weapon / aim / foot IK keep working on top of them because they only ever see the game skeleton.
+const GAME_CHAIN = [['Hips', null], ['Spine', 'Hips'], ['Spine1', 'Spine'], ['Neck', 'Spine1'], ['Head', 'Neck'],
+  ['LeftArm', 'Spine1'], ['LeftForeArm', 'LeftArm'], ['LeftHand', 'LeftForeArm'],
+  ['RightArm', 'Spine1'], ['RightForeArm', 'RightArm'], ['RightHand', 'RightForeArm'],
+  ['LeftUpLeg', 'Hips'], ['LeftLeg', 'LeftUpLeg'], ['LeftFoot', 'LeftLeg'],
+  ['RightUpLeg', 'Hips'], ['RightLeg', 'RightUpLeg'], ['RightFoot', 'RightLeg']];
+const CLIP_SOURCE = { idle: /^idle$/i, walk: /^walk$/i, run: /^run$/i };
+const bakedCache = new Map();
+
+function bakeLocomotion(gameHipsY) {
+  const key = 'vanguard';
+  const src = modelKit.scenes[key]; const anims = modelKit.anims[key] || [];
+  if (!src || !anims.length) return null;
+  const root = cloneSkinned(src);
+  if (FLIP.has(key)) root.rotation.y = Math.PI;
+  const holder = new THREE.Group(); holder.add(root); holder.updateMatrixWorld(true);
+  const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const MAPX = STD('mixamorig');
+  if (MAPX.some(([, m]) => !bones[m])) return null;
+
+  // rest data: world rotation of every mapped bone and the arm alignment, exactly as attachModelSkin computes them
+  const pairs = MAPX.map(([gk, mn]) => {
+    const mb = bones[mn]; mb.matrixWorld.decompose(_p, _q, _s);
+    const restWorld = _q.clone();
+    const A = new THREE.Quaternion();
+    if (ARM_CHAIN.has(gk)) {
+      const child = mb.children.find((c) => c.isBone);
+      const cp = new THREE.Vector3(); const bp = new THREE.Vector3();
+      mb.getWorldPosition(bp);
+      if (gk.endsWith('Hand') && mb.parent && mb.parent.isBone) { mb.parent.getWorldPosition(cp); _v.copy(bp).sub(cp); }
+      else { (child || mb).getWorldPosition(cp); _v.copy(cp).sub(bp); }
+      _v.normalize();
+      if (_v.lengthSq() > 0.5) A.setFromUnitVectors(_v, DOWN);
+    }
+    return { gk, mb, restWorld, A, Ainv: A.clone().invert(), restInv: restWorld.clone().invert() };
+  });
+  const byKey = Object.fromEntries(pairs.map((p) => [p.gk, p]));
+  const hips = byKey.Hips.mb;
+  // metres per model unit: the model's pelvis (rest) sits gameHipsY above its lowest bone
+  let floorY = Infinity; root.traverse((o) => { if (o.isBone) { o.getWorldPosition(_p); floorY = Math.min(floorY, _p.y); } });
+  hips.getWorldPosition(_p);
+  const restHipsH = Math.max(1e-6, _p.y - floorY);
+  const mPerUnit = gameHipsY / restHipsH;
+
+  const mixer = new THREE.AnimationMixer(root);
+  const G = {}; for (const [k] of GAME_CHAIN) G[k] = new THREE.Quaternion();
+  const out = { clips: {}, speeds: {} };
+  const FPS = 30;
+  for (const [state, rx] of Object.entries(CLIP_SOURCE)) {
+    const clip = anims.find((c) => rx.test(c.name));
+    if (!clip) continue;
+    const n = Math.max(4, Math.round(clip.duration * FPS));
+    const times = []; const rot = {}; const hipsPos = [];
+    for (const [k] of GAME_CHAIN) rot[k] = [];
+    const footZ = { l: [], r: [] }, footY = { l: [], r: [] };
+    const action = mixer.clipAction(clip); action.reset().play();
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * clip.duration; times.push(t);
+      mixer.setTime(t);
+      holder.updateMatrixWorld(true);
+      for (const [k, par] of GAME_CHAIN) {
+        const p = byKey[k]; p.mb.matrixWorld.decompose(_p, _q, _s);
+        G[k].copy(_q).multiply(p.restInv).multiply(p.Ainv);
+      }
+      for (const [k, par] of GAME_CHAIN) {
+        const l = par ? _q2.copy(G[par]).invert().multiply(G[k]) : _q2.copy(G[k]);
+        const arr = rot[k]; const prev = arr.length ? arr.slice(-4) : null;
+        if (prev && (prev[0] * l.x + prev[1] * l.y + prev[2] * l.z + prev[3] * l.w) < 0) { l.x = -l.x; l.y = -l.y; l.z = -l.z; l.w = -l.w; }
+        arr.push(l.x, l.y, l.z, l.w);
+      }
+      // pelvis height from its WORLD position (the Mixamo hips bone has its own rotated axes: its local 'up' is not y)
+      const hp = new THREE.Vector3(); hips.getWorldPosition(hp);
+      hipsPos.push((hp.y - floorY) * mPerUnit);
+      // feet, relative to the pelvis, in metres: used to find the ground speed the clip was captured at
+      for (const [side, fk] of [['l', 'LeftFoot'], ['r', 'RightFoot']]) { byKey[fk].mb.getWorldPosition(_p); footZ[side].push((_p.z - hp.z) * mPerUnit); footY[side].push(_p.y * mPerUnit); }
+    }
+    action.stop();
+    // the loop must close: if the file's last pose is (nearly) its first, make it exactly the first
+    const first = (k) => rot[k].slice(0, 4), last = (k) => rot[k].slice(-4);
+    let closes = true;
+    for (const [k] of GAME_CHAIN) { const a = first(k), b = last(k); const d = Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]); if (d < Math.cos(Math.PI / 30)) closes = false; }   // < 6 deg
+    const dur = clip.duration;
+    const tracks = [];
+    const tt = Float32Array.from(times);
+    for (const [k] of GAME_CHAIN) {
+      const v = rot[k]; if (closes) for (let j = 0; j < 4; j++) v[v.length - 4 + j] = v[j];
+      tracks.push(new THREE.QuaternionKeyframeTrack(`mixamorig${k}.quaternion`, tt, Float32Array.from(v)));
+    }
+    const hp3 = []; hipsPos.forEach((y, i) => { hp3.push(0, closes && i === n ? hipsPos[0] : y, 0); });
+    tracks.push(new THREE.VectorKeyframeTrack('mixamorigHips.position', tt, Float32Array.from(hp3)));
+    out.clips[state] = new THREE.AnimationClip(state, dur, tracks);
+    out.clips[state].userData = { closes };
+    if (state !== 'idle') {
+      // stance foot (lowest part of its cycle) travels backwards under the pelvis at the speed the character was moving
+      let sum = 0, cnt = 0;
+      for (const side of ['l', 'r']) {
+        const y = footY[side], z = footZ[side]; const ymin = Math.min(...y);
+        for (let i = 0; i < n; i++) { if (y[i] < ymin + 0.05 && y[i + 1] < ymin + 0.05) { sum += -(z[i + 1] - z[i]) / (dur / n); cnt++; } }
+      }
+      if (cnt > 3) out.speeds[state] = Math.abs(sum / cnt);
+    }
+  }
+  return Object.keys(out.clips).length ? out : null;
+}
+
+/** Real Idle/Walk/Run (+ Sprint) as clips of the GAME skeleton, or null when the soldier file is not there. */
+export function realLocomotionClips(B) {
+  try {
+    if (!modelKit.ready || modelKitName() !== 'real' || !B || !B.Hips) return null;
+    const y = B.Hips.position.y; const k = y.toFixed(3);
+    if (!bakedCache.has(k)) bakedCache.set(k, bakeLocomotion(y));
+    const set = bakedCache.get(k); if (!set) return null;
+    const clips = {};
+    for (const [s, c] of Object.entries(set.clips)) clips[s] = c.clone();
+    if (clips.run) { clips.sprint = clips.run.clone(); clips.sprint.name = 'sprint'; }
+    const speeds = { ...set.speeds }; if (speeds.run) speeds.sprint = speeds.run;
+    return { clips, speeds };
+  } catch (e) { console.warn('[ModelSkin] real locomotion clips failed, using the built-in motion:', e && e.message); return null; }
 }
