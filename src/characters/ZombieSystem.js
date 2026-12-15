@@ -89,6 +89,7 @@ class Zombie {
     this.fallDir = dir && dir.z < 0 ? -1 : 1;
     this.sys.kills += 1;
     this.sys.combat.kills += 1;
+    if (this.sys.onDeath) { try { this.sys.onDeath(this); } catch (_) { /* a listener must never break the zombie */ } }
     // free the collider and the combat target now: a corpse must neither block, be shot, nor be punched,
     // and must not leak physics bodies / target entries while it lies there
     if (this.phys) this.sys.physics.removeEntry(this.phys);

@@ -2,6 +2,13 @@
  "about": "GOKU / Claude ke asli kaam ki list. Har entry git history se hai.",
  "entries": [
   {
+   "id": "OZ-044",
+   "date": "2026-12-15",
+   "status": "bana, software graphics par test hua",
+   "title": "Smart chat, antidote story, missions, roz badalte NPC kaam, lambe din",
+   "detail": "Chat mein likho to GOKU/APEX samajh kar jawab dete hain, masla naap kar ticket banate hain aur aapas mein baat karte hain. Zombie se namoona, 3 crates, lab mein APEX antidote banati hai, E dabane par zombie wapas insaan. 7 missions, Journal (J), har din logon ka alag kaam, din 20 real minute ka. Chat live AI nahi hai, rules se chalta hai."
+  },
+  {
    "id": "OZ-043",
    "date": "2026-12-13",
    "status": "bana, software graphics par test hua",

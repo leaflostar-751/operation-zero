@@ -13,6 +13,8 @@ import { AnimationController } from '../characters/AnimationController.js';
 import { realLocomotionClips } from '../characters/ModelSkin.js';
 import { phaseOf, nightLevel } from '../world/DayPhase.js';
 import { NavGrid } from './NavGrid.js';
+import { roleFor, dutyFor, lineFor } from '../game/Roles.js';
+import { makeTag, disposeTag } from '../ui/Tag3D.js';
 
 const STATES = [['idle', false], ['walk', false], ['run', false], ['sprint', false], ['jump', true], ['fall', false], ['land', true], ['crouch', false], ['crouch-walk', false], ['turn', false]];
 const OUTFITS = ['executive', 'survivor', 'racer'];
@@ -67,11 +69,13 @@ export class Townsfolk {
       stuckT: 0, lastX: x, lastZ: z, fleeT: 0, noHomeT: 0, groundT: Math.random() * 0.3, ...opts
     };
     group.position.copy(n.pos); group.rotation.y = n.yaw;
+    this.assignRole(n);
     this.npcs.push(n); this.stats.spawned++;
     return n;
   }
 
   removeNpc(n) {
+    if (n.tag) { disposeTag(n.tag); n.tag = null; }
     this.scene.remove(n.group);
     n.group.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.userData && o.geometry.userData.own) o.geometry.dispose(); });
     const i = this.npcs.indexOf(n); if (i >= 0) this.npcs.splice(i, 1); this.stats.despawned++;
@@ -101,6 +105,7 @@ export class Townsfolk {
   startHome(n, home) { n.home = home; n.route = home.route; n.ri = 0; n.state = 'goHome'; n.target = n.route[0]; n.fails = 0; n.pathDone = false; n.path = this.planTo(n, n.target); }
   planTo(n, tg) { const r = this.nav.findPath(n.pos.x, n.pos.z, tg.x, tg.z, 4500); return r ? r.pts : []; }
   pickRoamTarget(n) {
+    if (n.role && Math.random() < 0.75) { const t = this.pickRoleTarget(n); if (t) return t; }
     for (let i = 0; i < 10; i++) {
       const a = Math.random() * TAU, d = 8 + Math.random() * 22; const x = n.pos.x + Math.sin(a) * d, z = n.pos.z + Math.cos(a) * d;
       if (!this.freeSpot(x, z)) continue;
@@ -191,7 +196,7 @@ export class Townsfolk {
       if (!viaPath && (dist < arrive || (routed && n.pathDone && dist < (last ? 3.0 : 4.5)))) {
         if (routed && !last) { n.ri++; n.target = n.route[n.ri]; n.path = []; n.pathDone = false; }
         else if (n.state === 'goHome') { n.state = 'enter'; n.outT = 0.9; n.target = null; }
-        else { n.state = 'pause'; n.waitT = 2 + Math.random() * 5; n.target = null; }
+        else { n.state = 'pause'; n.atWork = !!(n.target && n.target.role); n.waitT = n.atWork ? 14 + Math.random() * 20 : 2 + Math.random() * 5; n.target = null; }
       } else {
         const wantYaw = Math.atan2(dx, dz); const diff = wrap(wantYaw - n.yaw); n.yawRate = diff * Math.min(1, dt * 5); n.yaw += n.yawRate;
         const turnPenalty = Math.abs(diff) > 1.1 ? 0.1 : 1;
@@ -239,9 +244,58 @@ export class Townsfolk {
       // ground (a ray every few frames is plenty at walking speed)
       n.groundT -= dt; if (n.groundT <= 0) { n.groundT = 0.15; const y = this.groundAt(n.pos.x, n.pos.z, n.pos.y); if (y !== null) n.pos.y += clamp(y - n.pos.y, -0.4, 0.4); }
       n.group.position.copy(n.pos); n.group.rotation.y = n.yaw;
+      if (n.say) { n.say.t -= dt; if (n.say.t <= 0) { disposeTag(n.say.sprite); n.say = null; n.tag = null; n.tagText = ''; } }
+      this.updateTag(n, far);
       const sp = n.speed;
       n.anim.update(dt, { horizontalSpeed: sp, airTime: 0, verticalVelocity: 0, isCrouching: false, isSprinting: sp > 5.2, justJumped: false, yawDelta: n.yawRate, forwardSpeed: sp });
     }
+  }
+
+  // ------------------------------------------------------------------ jobs (a different one every game day), talking, cured people
+  day() { return this.story ? this.story.s.day : 1; }
+  assignRole(n) { n.role = roleFor(this.day(), n.id); n.duty = dutyFor(n.role, this.day(), n.id); }
+  rerollRoles(day) { for (const n of this.npcs) { this.assignRole(n); n.atWork = false; if (!n.inside && n.state === 'roam') { n.state = 'pause'; n.waitT = 1; n.target = null; } if (n.tag) { disposeTag(n.tag); n.tag = null; n.tagText = ''; } } void day; }
+  rolesToday() { return this.npcs.filter((n) => n.role).map((n) => ({ role: n.role.name, duty: n.duty, state: n.state, inside: n.inside })); }
+  /** a place the job asks for, within ~60 m of the person: shop door, farm, lab post, park, another house ... (straight-line reachable) */
+  anchorFor(n) {
+    const city = this.city(); const key = n.role.anchor; const p = n.pos;
+    if (key === 'lab') { const l = this.story && this.story.lab; if (l && Math.hypot(l.x - p.x, l.z - p.z) < 110) { const a = Math.random() * TAU; return { x: l.x + Math.sin(a) * (4 + Math.random() * 5), z: l.z + Math.cos(a) * (4 + Math.random() * 5) }; } return null; }
+    if (key === 'park') { const parks = city && city.index && city.index.parks; if (!parks) return null; let best = null, bd = 120; for (const pk of parks) { const c = pk.pts.reduce((a, q) => ({ x: a.x + q[0] / pk.pts.length, z: a.z + q[1] / pk.pts.length }), { x: 0, z: 0 }); const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; best = c; } } return best ? { x: best.x + (Math.random() - 0.5) * 12, z: best.z + (Math.random() - 0.5) * 12 } : null; }
+    if (!city || !city.homesNear) return null;
+    const homes = city.homesNear(p.x, p.z, key === 'far_home' ? 95 : 65).filter((h) => h.route && h.route.length && this.doorUsable(h));
+    const types = { shop: ['shop_row'], farm: ['farmhouse', 'farm_shed'], apartment: ['apartment'] }[key];
+    let pool = types ? homes.filter((h) => types.includes(h.type)) : homes; if (key === 'far_home') pool = homes.filter((h) => h.dist > 40); if (!pool.length) pool = homes;
+    if (!pool.length) return null; const h = pool[Math.floor(Math.random() * pool.length)]; const q = h.route[0]; return { x: q.x + (Math.random() - 0.5) * 1.5, z: q.z + (Math.random() - 0.5) * 1.5 };
+  }
+  pickRoleTarget(n) {
+    const a = this.anchorFor(n); if (!a || !this.freeSpot(a.x, a.z)) return null;
+    const city = this.city(), d = Math.hypot(a.x - n.pos.x, a.z - n.pos.z); if (d < 3) return null;
+    const ux = (a.x - n.pos.x) / d, uz = (a.z - n.pos.z) / d;
+    if (city && city.hitsBuilding) for (let s = 1.5; s < d; s += 1.5) if (city.hitsBuilding(n.pos.x + ux * s, n.pos.z + uz * s)) return null;
+    return { x: a.x, z: a.z, role: true };
+  }
+  updateTag(n, far) {
+    const want = far < 9 && !n.inside && n.role; const text = n.cured ? 'Theek hua insaan' : (want ? `${n.role.name}: ${n.duty}` : '');
+    if (!want) { if (n.tag) { disposeTag(n.tag); n.tag = null; n.tagText = ''; } return; }
+    if (n.say && n.say.t > 0) return;
+    if (n.tagText !== text) { if (n.tag) disposeTag(n.tag); n.tag = makeTag(text, { color: '#ffffff', border: '#8fd0ff', width: 2.2, font: 24, maxLines: 2 }); n.tag.position.y = 2.15; n.group.add(n.tag); n.tagText = text; }
+  }
+  /** E next to a person: they turn to the hero and tell what their job is today (+ a hint when the story needs it) */
+  talk(n) {
+    if (!n.role) return null; const hp = this.hero.position; n.yaw = Math.atan2(hp.x - n.pos.x, hp.z - n.pos.z); n.state = 'pause'; n.waitT = 4; n.target = null; n.speed = 0;
+    let text = n.cured ? 'Mujhe… sab yaad nahi. Shukriya, tum ne mujhe bacha liya.' : lineFor(n.role, this.day(), n.id);
+    const st = this.story; if (st && !n.cured) {
+      if (n.role.key === 'doctor') { const s = st.s; text += ` Tumhare paas ${s.samples}/3 namoone, ${s.doses} dose hain.`; }
+      else if (n.role.key === 'forager' || n.role.key === 'courier') { const cr = st.items.items.find((i) => i.kind === 'crate'); if (cr) { const dx = cr.x - hp.x, dz = cr.z - hp.z; text += ` Ek crate (${cr.label.split(' (')[0]}) ${Math.round(Math.hypot(dx, dz))} meter door hai.`; } }
+    }
+    if (n.tag) { disposeTag(n.tag); n.tag = null; n.tagText = ''; }
+    const b = makeTag(text, { color: '#fff', border: '#ffd060', width: 3.0, font: 22, maxLines: 3 }); b.position.y = 2.3; n.group.add(b); n.say = { sprite: b, t: 5 }; n.tag = b; n.tagText = '__say';
+    return { role: n.cured ? 'Theek hua insaan' : n.role.name, text };
+  }
+  spawnCured(x, z) {
+    const y = this.groundAt(x, z, this.hero.position.y); const n = this.makeNpc(x, z, y == null ? this.hero.position.y : y, { cured: true }); n.state = 'pause'; n.waitT = 5; n.hurry = 1;
+    const b = makeTag('Main… theek hoon? Shukriya!', { color: '#fff', border: '#55ff9a', width: 2.6, font: 24, maxLines: 2 }); b.position.y = 2.3; n.group.add(b); n.say = { sprite: b, t: 5 }; n.tag = b; n.tagText = '__say';
+    this.stats.cured = (this.stats.cured || 0) + 1; return n;
   }
 
   status() {

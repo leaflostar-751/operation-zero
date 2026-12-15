@@ -123,7 +123,7 @@ export class WeatherSystem {
 
     this.hour = 10.0;          // game clock 0-24
     this.day = 1;
-    this.hoursPerSecond = 1 / 30; // 1 game hour = 30 s  -> 12 min per full day
+    this.hoursPerSecond = 1 / 50; // 1 game hour = 50 s  -> a full day is 20 real minutes (daylight ~9 min, night ~8 min)
     this.timeFlow = true;
     this.auto = true;          // random weather changes
     this.autoTimer = 90;

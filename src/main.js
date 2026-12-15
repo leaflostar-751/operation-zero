@@ -22,6 +22,11 @@ import { GokuPartner, installGokuApi } from './ai/GokuPartner.js';
 import { GokuChat } from './ui/GokuChat.js';
 import { Townsfolk } from './ai/Townsfolk.js';
 import { PartnerTalk } from './ai/PartnerTalk.js';
+import { PartnerBrain } from './ai/PartnerBrain.js';
+import { Wallet } from './game/Wallet.js';
+import { WorldItems } from './game/WorldItems.js';
+import { Story } from './game/Story.js';
+import { Journal } from './ui/Journal.js';
 import { WeatherSystem } from './world/WeatherSystem.js';
 
 class OperationZeroApp {
@@ -167,6 +172,16 @@ class OperationZeroApp {
     this.gokuChat = new GokuChat({ goku: this.goku, apex: this.apex, weather: this.weather, input: this.input, hero: this.hero, combat: this.combat });
     // GOKU and APEX talk to each other (bubbles + both chat pages) and inspect what is around the hero
     this.partnerTalk = new PartnerTalk({ goku: this.goku, apex: this.apex, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, vehicles: this.vehicles, getCity: () => this.world.city, chat: this.gokuChat });
+    // story: cash, the antidote loop (samples, crates, lab, cure), missions, daily work of the partners; the brain behind the chat; the journal HUD
+    this.wallet = new Wallet();
+    this.worldItems = new WorldItems({ scene: this.scene, physics: this.physics, hero: this.hero });
+    this.features = {};   // set true by the gun shop / garage when they exist (the chat tells the truth about them)
+    this.story = new Story({ scene: this.scene, physics: this.physics, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, goku: this.goku, apex: this.apex, wallet: this.wallet, items: this.worldItems, getCity: () => this.world.city, interactionSystem: this.interactionSystem, spawn: this.world.city && this.world.city.index && this.world.city.index.spawn });
+    this.story.talk = this.partnerTalk; this.townsfolk.story = this.story; this.zombies.onDeath = (z) => this.story.onZombieDeath(z);
+    this.partnerBrain = new PartnerBrain({ story: this.story, talk: this.partnerTalk, goku: this.goku, apex: this.apex, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, vehicles: this.vehicles, combat: this.combat, wallet: this.wallet, features: this.features, getCity: () => this.world.city, getStats: () => { const i = this.renderer.instance.info; return { calls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries }; } });
+    this.gokuChat.brain = this.partnerBrain; this.gokuChat.talk = this.partnerTalk;
+    this.journal = new Journal({ story: this.story, wallet: this.wallet, weather: this.weather, townsfolk: this.townsfolk, brain: this.partnerBrain });
+    this.story.ui = this.journal;
 
     this.settingsMenu = new SettingsMenu(
       this.activeTierName,
@@ -274,6 +289,7 @@ class OperationZeroApp {
     this.combat.update(fixedDt, step);
     this.hero.update(fixedDt, step, this.cameraController.yaw);
     this.vehicles.applyPose(fixedDt);
+    if (step.interactJustPressed && this.story && this.story.interact()) step.interactJustPressed = false;   // lab / cure / talk use the E press first
     this.interactionSystem.update(fixedDt, this.hero.position, this.cameraController.yaw, step);
     this.zombies.update(fixedDt);
     this.physics.step();
@@ -324,7 +340,7 @@ class OperationZeroApp {
     this.zombies.updateFrame(dt);
     this.goku?.update(dt);
     this.apex?.update(dt);
-    this.townsfolk?.update(dt); this.partnerTalk?.update(dt);
+    this.townsfolk?.update(dt); this.partnerTalk?.update(dt); this.story?.update(dt); this.partnerBrain?.update(dt); this.journal?.update(dt);
     this.cameraController.update(
       dt,
       s,

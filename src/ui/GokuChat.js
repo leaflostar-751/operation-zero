@@ -14,8 +14,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const WHO = {
-  goku: { name: 'GOKU', color: '#7cf0b4', blurb: 'Game ka partner + tester. Commands samajhta hai; baaqi baatein queue mein save karta hai.' },
-  apex: { name: 'APEX', color: '#ffb870', blurb: 'Doosra partner (GOKU ke saath). Abhi sirf chalne wale commands samajhti hai.' }
+  goku: { name: 'GOKU', color: '#7cf0b4', blurb: 'Tester + partner. Roman Urdu/Hindi/English samajhta hai: sawal, masle (naap + ticket), kaam. Live AI nahi.' },
+  apex: { name: 'APEX', color: '#ffb870', blurb: 'Lab + logon wali partner. GOKU ke saath baat karti hai, antidote banati hai. Live AI nahi.' }
 };
 
 export class GokuChat {
@@ -54,7 +54,7 @@ export class GokuChat {
           <div class="gc-blurb" style="--c:${WHO[w].color}">${esc(WHO[w].blurb)}</div>
           ${w === 'goku' ? '<div class="gc-feed" id="gc-feed"></div>' : ''}
           <div class="gc-log" id="gc-log-${w}"></div>
-          <div class="gc-chips">${(w === 'goku' ? ['follow', 'explore', 'hold', 'come', 'status', 'night', 'day', 'help'] : ['follow', 'hold', 'come', 'status', 'help']).map((c) => `<button type="button" data-cmd="${c}">${c}</button>`).join('')}</div>
+          <div class="gc-chips">${(w === 'goku' ? ['follow', 'explore', 'hold', 'come', 'kaam kya hai', 'antidote', 'night', 'day', 'help'] : ['follow', 'hold', 'come', 'antidote', 'lab kahan hai', 'help']).map((c) => `<button type="button" data-cmd="${c}">${c}</button>`).join('')}</div>
           <form class="gc-form" data-who="${w}"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="240" placeholder="${WHO[w].name} ko likho..." enterkeyhint="send"><button type="submit">Bhejo</button></form>
         </section>`).join('')}
       </div></div>`;
@@ -77,8 +77,8 @@ export class GokuChat {
 
   intro(w) {
     return w === 'goku'
-      ? 'Salaam! Main GOKU hoon. Sach yeh hai: main abhi live AI nahi hoon. Commands (help likho) game mein kar deta hoon; baaqi sab likha hua inbox mein save hota hai jo asli GOKU online hone par padhta hai. Uska jawab upar "Naye kaam" mein aata hai (pin par lal dot).'
-      : 'Main APEX hoon, GOKU ki saathi. Abhi main sirf commands samajhti hoon: follow, hold, come, status. Baaqi likha hua GOKU ke inbox mein jata hai.';
+      ? 'Salaam! Main GOKU hoon. Sach: main live AI nahi, par Roman Urdu/Hindi/English samajhta hoon. Sawal poochho, masla batao (main naap kar ticket banata hoon), ya kaam do (jaise "antidote nikalo"). Jo main khud nahi kar sakta (code badalna) wo inbox mein jata hai jahan asli GOKU (Claude) padhta hai. "help" likho to commands.'
+      : 'Main APEX hoon. Lab mein antidote banati hoon aur zombies scan karti hoon; GOKU aur main aapas mein baat bhi karte hain. "antidote" ya "lab kahan hai" likho.';
   }
 
   // ------------------------------------------------------------------ show / hide / pages
@@ -171,13 +171,26 @@ export class GokuChat {
     this.say(w, 'me', text);
     let reply = null;
     try { reply = this.runCommand(w, text); } catch (e) { reply = 'Command chalate waqt galti: ' + (e && e.message); }
-    if (reply == null) {
-      const m = { id: Date.now().toString(36), t: new Date().toISOString(), to: w, text, status: 'queued' };
-      this.inbox.push(m); if (this.inbox.length > 200) this.inbox.shift(); lsSet(K_INBOX, this.inbox);
-      this.sendToServer(m);
-      reply = `Likh liya (inbox #${this.inbox.length}). Yeh command nahi hai, isliye abhi koi jawab nahi de sakta/sakti. Asli GOKU online hone par padhega; uska jawab "Naye kaam" mein aayega.`;
+    if (reply != null) { this.say(w, 'them', reply); return; }
+    if (this.brain) {
+      let out = null;
+      try { out = this.brain.handle(w, text); } catch (e) { out = { lines: [{ w, text: 'Samajhne mein galti: ' + (e && e.message) }] }; }
+      if (out.ticket) this.queueInbox(w, text, out.ticket);
+      this.deliver(out.lines); return;
     }
-    this.say(w, 'them', reply);
+    this.queueInbox(w, text, null);
+    this.say(w, 'them', `Likh liya (inbox #${this.inbox.length}). Yeh command nahi hai; asli GOKU online hone par padhega.`);
+  }
+
+  /** the partners speak one after another (bubble above their head + both chat pages) */
+  deliver(lines) {
+    lines.forEach((l, i) => setTimeout(() => { if (this.talk && this.talk.say && this.talk.goku && this.talk.goku.ready) this.talk.say(l.w, l.text); else { for (const page of ['goku', 'apex']) this.say(page, 'them', page === l.w ? l.text : `${WHO[l.w].name}: ${l.text}`); } }, 250 + i * 1400));
+  }
+
+  queueInbox(w, text, ticket) {
+    const m = { id: Date.now().toString(36), t: new Date().toISOString(), to: w, text: ticket ? `[ticket #${ticket.id} ${ticket.subject} @ ${ticket.pos.x},${ticket.pos.z} day ${ticket.day}${ticket.evidence ? ' | measured: ' + ticket.evidence : ''}] ${text}` : text, status: 'queued' };
+    this.inbox.push(m); if (this.inbox.length > 200) this.inbox.shift(); lsSet(K_INBOX, this.inbox);
+    this.sendToServer(m);
   }
 
   /** best effort: when a server address is configured the message also goes there (the server stores it for the real GOKU) */

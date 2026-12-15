@@ -57,7 +57,7 @@ export class PartnerTalk {
     this.bubble(w, text); this.stats.lines++;
     this.log.push({ w, text, hour: this.weather ? +this.weather.hour.toFixed(1) : null }); if (this.log.length > 60) this.log.shift();
     const line = `${NAME[w]}: ${text}`;
-    if (this.chat) for (const page of ['goku', 'apex']) this.chat.say(page, 'them', line);
+    if (this.chat) for (const page of ['goku', 'apex']) this.chat.say(page, 'them', page === w ? text : line);
   }
 
   scene(lines) { this.stats.scenes++; for (const l of lines) this.queue.push(l); }

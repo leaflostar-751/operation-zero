@@ -1,6 +1,14 @@
-# Improve game 40 — improvements 1 to 40 (cumulative)
+# Improve game 41 — improvements 1 to 41 (cumulative)
 
-This file replaces "Improve game 39". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 40". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 41 — Smart chat, zombie-antidote story, mission chain, daily work, a different job for every townsperson each day, longer days
+- Date: 2026-12-15
+- Status: PARTIAL
+- Changed: src/ai/PartnerBrain.js,src/game/Story.js,src/game/Missions.js,src/game/Roles.js,src/game/WorldItems.js,src/game/Wallet.js,src/ui/Journal.js,src/ui/Tag3D.js,src/ui/GokuChat.js,src/ai/Townsfolk.js,src/ai/PartnerTalk.js,src/characters/ZombieSystem.js,src/world/WeatherSystem.js,src/main.js,src/style.css,tests/story_loop.mjs,tests/a0_debug.mjs
+- Evidence: SIMULATED (software GL, v2 map): tests/story_loop.mjs 24 checks PASS (lab built near spawn; 3 crates at real houses; zombie deaths drop vials the hero collects; crates give Base/Catalyst/Stabilizer; synthesis runs only while APEX is at the lab and ends with 2 doses; E next to a zombie with a dose turns it into a townsperson; missions advance and pay; 06:00 starts a new day with new tasks and a report; every person gets a different job the next day; 10 sentences typed into the chat get real answers / tickets / measurements and both partners discuss bugs; inbox receives the ticket with measured data). Regression 9/9 PASS. Bug found and fixed on the way: sample vials could evict the supply crates from the item list.
+- Commit/tag: -
+- Not verified: real GPU/phone; the chat is a rule engine (Roman Urdu/Hindi/English keywords), NOT a live AI, so unusual sentences fall back to a ticket + one question; code changes still need the real GOKU (Claude); jobs are only where people stand and what they say (no work animations); the lab is a simple cabin; antidote chain has not been played through by the owner
 
 ## Improvement 40 — Townsfolk walk the streets by day and lock themselves in at night; zombies take the night; GOKU and APEX talk to each other and inspect
 - Date: 2026-12-13
