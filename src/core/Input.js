@@ -209,6 +209,7 @@ export class Input {
       jumpBtn.addEventListener('touchcancel', stopHand);
     }
     tapButton('touch-btn-reload', 'KeyR');
+    tapButton('touch-btn-swap', 'BracketRight');   // next weapon (OZ-045)
     tapButton('touch-btn-punch', 'KeyF');
     const fireBtn = document.getElementById('touch-btn-fire');
     if (fireBtn) {

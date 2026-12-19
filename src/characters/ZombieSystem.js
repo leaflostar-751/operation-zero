@@ -694,9 +694,8 @@ export class ZombieSystem {
         const h = this.hero;
         h.health = h.maxHealth;
         h.teleportTo(0, 0, 4, 0);
-        this.combat.ammo = 30;
-        this.combat.reserve = 120;
-        this.combat.reloadT = -1;
+        if (this.combat.refillAll) this.combat.refillAll();
+        else { this.combat.ammo = 30; this.combat.reserve = 120; this.combat.reloadT = -1; }
         this.combat.melee = null;
       }
     }

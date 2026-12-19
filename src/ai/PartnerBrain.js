@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { phaseOf } from '../world/DayPhase.js';
 import { RECIPE, ING } from '../game/Story.js';
+import { audit, formatFinding, vehicleCompare, personCompare } from './RealityCheck.js';
 
 const K = 'oz_tickets_v1';
 const DEV = { 'बग': 'bug', 'गेम': 'game', 'ज़ॉम्बी': 'zombie', 'जॉम्बी': 'zombie', 'ज़ोम्बी': 'zombie', 'गाड़ी': 'gaadi', 'सही': 'sahi', 'नहीं': 'nahi', 'ठीक': 'theek', 'कर': 'kar', 'क्या': 'kya', 'कैसे': 'kaise', 'चैट': 'chat', 'गन': 'gun', 'दिन': 'din', 'रात': 'raat', 'मिशन': 'mission', 'लैब': 'lab', 'एंटीडोट': 'antidote' };
@@ -29,8 +30,13 @@ const RX = {
   antidote: /(antidote|ilaaj|ilaj|dawa\b|dawai|cure|vaccine|vaccin|normal kar|insaan ban|theek ho)/,
   where: /(kahan|kaha|kidhar|where|rasta|raasta|direction|taraf|location)/,
   time: /(kitne baje|waqt|\btime\b|baje|din kab|raat kab|kab tak|day number|kaun sa din)/,
-  followup: /^(kyun|kyu|kaise|aur|phir|batao|bata|and|why|how|matlab|detail|tafseel)\b/
+  followup: /^(kyun|kyu|kaise|aur|phir|batao|bata|and|why|how|matlab|detail|tafseel)\b/,
+  report: /(report|reality|asli duniya|asal duniya|real world|real life|muqabla|muqable|compare|comparison|audit|self ?test|poora check|sab check|check kar|jaanch|jach|naap kar|naapo|test kar|test karo|scan)/,
+  tickets: /(masle|masail|tickets?|kitne bug|bugs? list|bug list|khule|pending|baqi masle|baaqi masle|kya kya bug)/,
+  show: /(dikha|dikhao|dikhana|dikhaye|le chal|le chalo|leke chal|lekar chal|chalo.*(paas|taraf|jagah)|ja kar|jao|jaao|pahuncha|take me|show me|navigate|rasta dikha|mujhe .*le)/
 };
+const TARGET = [['lab', /\blab\b|laboratory/], ['armory', /armory|dukaan|dukan|gun shop|\bshop\b/], ['crate', /crate|saman|dawai|catalyst|stabilizer|ingredient/], ['vehicle', /gaadi|gadi|\bcars?\b|bike|vehicle|truck|jeep/], ['zombie', /zombie|zombi/], ['npc', /npc|ncp|banda|bande|aadmi|\blog\b|insaan|townsfolk/], ['house', /\bghar\b|house|imarat|imaarat|building/]];
+const AREA = { vehicle: ['vehicle'], npc: ['npc'], zombie: ['zombie'], weapon: ['weapon'], character: ['character'], graphics: ['performance'], perf: ['performance'], building: ['world'], tree: ['world'], mission: ['world'], ui: ['performance'] };
 const SUBJ = {
   vehicle: /(\bcar\b|cars|gaadi|gadi|gariyan|tyre|tire|wheel|pahiya|pahie|bike|motor|truck|jeep|steering|brake|engine|vehicle|nitro|drive|chala)/,
   npc: /(npc|ncp|mcp|\blog\b|logon|banda|bande|aadmi|insaan|townsfolk|public|citizen|admi|aam log)/,
@@ -67,8 +73,18 @@ export class PartnerBrain {
     Object.assign(this, d);   // story, talk, goku, apex, hero, weather, zombies, townsfolk, vehicles, combat, getCity, getStats, features, onTicket
     this.tickets = []; try { this.tickets = JSON.parse(localStorage.getItem(K) || '[]'); } catch (_) { /* none */ }
     this.nextId = this.tickets.reduce((m, t) => Math.max(m, t.id), 0) + 1; this.last = null; this.fps = 0; this._c = new THREE.Vector3();
+    this.selfT = 40; this.lastPhase = null; this.selfStats = { runs: 0, found: 0, healed: 0, lastChecked: 0, lastAt: null }; this._beacon = null; this.onSelfTicket = null;
   }
-  update(dt) { if (dt > 0) this.fps = this.fps ? this.fps * 0.95 + (1 / dt) * 0.05 : 1 / dt; }
+  update(dt) {
+    if (dt > 0) this.fps = this.fps ? this.fps * 0.95 + (1 / dt) * 0.05 : 1 / dt;
+    // self-test: ~40 s after the game starts, then at every dawn and dusk, then every ~4 game hours of play
+    if (!(dt > 0) || !this.weather) return;
+    const ph = this.phaseNow(); let why = null;
+    if (this.lastPhase == null) this.lastPhase = ph;
+    else if (ph !== this.lastPhase) { this.lastPhase = ph; if (ph === 'dawn' || ph === 'dusk') why = ph; }
+    this.selfT -= dt; if (!why && this.selfT <= 0) why = this.selfStats.runs ? 'periodic' : 'start';
+    if (why) { this.selfT = 200; try { this.selfTest(why); } catch (e) { this.selfStats.error = e && e.message; } }
+  }
   saveTickets() { try { localStorage.setItem(K, JSON.stringify(this.tickets.slice(-60))); } catch (_) { /* ignore */ } }
 
   // ------------------------------------------------------------------ helpers (real state)
@@ -117,8 +133,8 @@ export class PartnerBrain {
     return { lines: out, evidence };
   }
 
-  ticket(text, subject, evidence, status) {
-    const t = { id: this.nextId++, text: text.slice(0, 200), subject, day: this.story.s.day, pos: this.where(), evidence: evidence || '', status: status || 'queued' };
+  ticket(text, subject, evidence, status, extra) {
+    const t = { id: this.nextId++, text: text.slice(0, 200), subject, day: this.story.s.day, pos: this.where(), evidence: evidence || '', status: status || 'queued', ...(extra || {}) };
     this.tickets.push(t); this.saveTickets(); this.onTicket && this.onTicket(t); return t;
   }
 
@@ -137,21 +153,29 @@ export class PartnerBrain {
     if (has('thanks') && t.split(' ').length <= 8) { say(me, pick(['Shukriya! Khule masle: ' + this.tickets.filter((x) => x.status !== 'done').length + '.', 'Khushi hui. Ab agla kaam batao.'])); say(other, pick(['Dhyaan rakhna, kaam abhi baaqi hai.', 'Hum jo naapte hain wo hi likhte hain, tareef nahi.'])); return { lines: L }; }
     if (has('identity')) { this.identity(me, say); return { lines: L }; }
     if (has('frustrated')) { return this.frustrated(me, other, say, L); }
+    // things the partners can really DO in the game
+    if (has('show')) { const r = this.showTarget(me, other, t, say, L, has('bug') || has('report')); if (r) return r; }
+    if (has('report') && (!has('bug') || t.split(' ').length <= 4)) return this.realityReport(me, other, say, L, subj);
+    if (has('tickets') && (has('question') || /list|dikha|batao|bata|kitne|kya|show/.test(t))) return this.listTickets(me, other, say, L);
     if (has('antidote') && !has('bug')) return this.antidoteTalk(me, other, t, say, L, has('assign'));
     if (has('time') && !has('bug')) { this.timeInfo(me, say); say(other, `Aaj ${this.story.s.day}wa din hai. Raat 20:00 se 05:30 tak, zombies raat ko aate hain.`); return { lines: L }; }
     if (has('status') && !has('bug')) { this.statusInfo(me, other, say); return { lines: L }; }
     if (has('where') && (SUBJ.mission.test(t) || /crate|saman|dawai|lab|base|catalyst|stabilizer/.test(t))) { this.whereInfo(me, other, say); return { lines: L }; }
 
-    // bug reports: measure, ticket, discuss
+    // bug reports: measure, compare with the real world, ticket (same BUG format every time), discuss
     if (has('bug') || (has('assign') && subj.length && /sahi|theek|thik|fix|improve|behtar/.test(t))) {
       const s = subj.find((x) => x !== 'mission') || subj[0] || 'general'; const d = this.diagnose(s);
-      ticket = this.ticket(raw, s, d.evidence, d.lines.length ? 'measured' : 'queued');
+      const all = audit(this, { talk: this.talk, fps: this.fps }), fs = all.filter((f) => (AREA[s] || []).includes(f.area)), f0 = fs[0];
+      const extra = f0 ? { key: f0.key, area: f0.area, severity: f0.severity, measured: f0.measured, expected: f0.expected, diff: f0.diff, fix: f0.fix, where: f0.where }
+        : { area: (AREA[s] || [s])[0], severity: 'unknown', measured: d.evidence || 'abhi naap nahi hua', expected: 'asli duniya ki range (is cheez mein range se bahar kuch nahi mila)', diff: '', fix: '' };
+      ticket = this.ticket(raw, s, d.evidence, d.lines.length ? 'measured' : 'queued', extra);
       this.last = { kind: 'bug', subject: s, evidence: d.evidence, ticket: ticket.id };
       const owner = SUBJECT_OWNER[s] || 'goku', oth = owner === 'goku' ? 'apex' : 'goku';
       say(owner, `Ticket #${ticket.id} bana diya (${s}, jagah ${ticket.pos.x}, ${ticket.pos.z}).`);
-      for (const l of d.lines) say(owner, l);
+      if (f0) fs.slice(0, 2).forEach((f, i) => say(owner, formatFinding(f, i === 0 ? ticket.id : null)));
+      else { for (const l of d.lines) say(owner, l); say(owner, `Asli duniya se milaya: ${all.checked || 0} cheezein dekhin, ${s} mein range se bahar kuch nahi. Matlab masla ehsaas ya shakl ka ho sakta hai: kaun si cheez aur kahan? Likh do, wahi naapunga.`); }
       say(oth, pick(OPINION[s] || OPINION.general));
-      say(owner, owner === 'goku' ? 'Pehle numbers, phir khayal. Code mein theek karna asli GOKU (Claude) ka kaam hai; yeh ticket uske inbox mein gaya.' : 'Main logon aur zombies ko dekh rahi hoon; code mein theek asli GOKU (Claude) karega, ticket us tak jata hai.');
+      say(owner, owner === 'goku' ? 'Code mein theek karna asli GOKU (Claude) ka kaam hai; yeh ticket (naap ke saath) uske inbox mein gaya.' : 'Code mein theek asli GOKU (Claude) karega; ticket us tak jata hai.');
       return { lines: L, ticket };
     }
     // tasks
@@ -171,7 +195,7 @@ export class PartnerBrain {
     say(me === 'goku' ? 'apex' : 'goku', c ? `Mission ${c.index + 1}: ${c.title}. ${c.obj.find((o) => !o.done) ? c.obj.find((o) => !o.done).label : 'Sab hissa poora'}.` : 'Saari missions poori hain.');
   }
   identity(me, say) {
-    say('goku', 'Main GOKU hoon: game ka tester. Main naapta hoon (tyre, log, ghar, FPS), ticket banata hoon, aur hero ke saath chalta hoon.');
+    say('goku', 'Main GOKU hoon: game ka tester. Main asli duniya se muqabla karta hoon (insaan ka qad, gaadi ki lambai/speed, banduk ka reload/nishana), ticket banata hoon, "lab dikhao" par le chalta hoon, aur khud bhi waqt-waqt par jaanch karta hoon. "report" likho.');
     say('apex', 'Main APEX hoon: lab mein antidote banati hoon, zombies scan karti hoon.');
     say(me, 'Sach: hum live AI nahi, rules se samajhte hain (Roman Urdu/Hindi/English). Jo hum nahi kar sakte (code badalna) wo inbox mein jata hai jahan asli GOKU (Claude) padhta hai.');
   }
@@ -186,7 +210,7 @@ export class PartnerBrain {
     void other;
   }
   whereInfo(me, other, say) {
-    const st = this.story; const parts = []; if (st.lab) parts.push(`Lab: ${this.dirOf(st.lab.x, st.lab.z)}`);
+    const st = this.story; const parts = []; if (st.lab) parts.push(`Lab: ${this.dirOf(st.lab.x, st.lab.z)}`); if (st.armory && st.armory.pos) parts.push(`Armory (gun shop): ${this.dirOf(st.armory.pos.x, st.armory.pos.z)}`);
     for (const it of st.items.items.filter((i) => i.kind === 'crate')) parts.push(`${it.label.split(' (')[0]}: ${this.dirOf(it.x, it.z)}`);
     say(me, parts.length ? parts.join('. ') + '. Hari/rangeen roshni ki lakeer dekho.' : 'Abhi koi crate zameen par nahi.'); say(other, 'Raat ko akele mat jana, zombies tez hote hain.');
   }
@@ -210,7 +234,7 @@ export class PartnerBrain {
   assignTalk(me, other, t, raw, subj, say, L) {
     const F = this.features || {};
     let topic = /garage|modif|car part|manufactur|paint|tune/.test(t) ? 'garage' : /\b(gun|banduk|weapon|attachment|shop|armory|reload)\b/.test(t) ? 'gun' : /mission|quest/.test(t) ? 'mission' : /din|raat|day|night|lamba|lambi/.test(t) ? 'daylen' : /npc|ncp|log|role|zimmedari/.test(t) ? 'roles' : 'other';
-    if (topic === 'gun') { if (F.gunShop) { say(me, 'Gun shop game mein hai: armory ke paas jao aur B dabao (phone par SHOP). Cash missions aur zombies se milta hai.'); say(other, 'Attachment lagane ke baad banduk ke numbers badalte hain.'); this.last = { kind: 'gun', subject: 'weapon' }; return { lines: L }; } }
+    if (topic === 'gun') { if (F.gunShop) { say(me, 'Gun shop game mein hai: armory (narangi roshni wali imaarat) ke counter par E dabao (phone par USE). Cash missions aur zombies se milta hai.'); say(other, 'Attachment lagane ke baad banduk ke numbers badalte hain.'); this.last = { kind: 'gun', subject: 'weapon' }; return { lines: L }; } }
     if (topic === 'garage') { if (F.garage) { say(me, 'Garage game mein hai: apni gaadi ke paas garage tile par jao.'); this.last = { kind: 'garage', subject: 'vehicle' }; return { lines: L }; } }
     if (topic === 'mission') return { lines: (this.statusInfo(me, other, say), L) };
     if (topic === 'daylen') { say(me, `Din/raat ab lambe hain: ek poora din ${Math.round(24 * 50 / 60)} real minute ka hai (1 game ghanta = 50 second). Raat 20:00 se 05:30 tak.`); say(other, 'Din ko log kaam karte hain, raat ko zombies. Lambi raat mein lab ki hifazat mushkil hogi.'); return { lines: L }; }
@@ -220,6 +244,92 @@ export class PartnerBrain {
     say(owner, `Kaam ticket #${tk.id} ke naam se likh liya (${s}). Yeh abhi game mein nahi bana; code asli GOKU (Claude) likhta hai, isliye yeh inbox mein gaya.`);
     say(oth, pick(['Jab wo ban jaye to hum dono isse naap kar dekhenge.', 'Mujhe lagta hai pehle chhota hissa banana theek rahega.', 'Kam se kam likh liya, ab bhoolega nahi.']));
     return { lines: L, ticket: tk };
+  }
+
+  // ------------------------------------------------------------------ real tasks
+  ownerOf(area) { return area === 'npc' || area === 'zombie' ? 'apex' : 'goku'; }
+  openTicket(key) { return key ? this.tickets.find((x) => x.key === key && x.status !== 'done' && x.status !== 'fixed-live') : null; }
+  extraOf(f) { return { key: f.key, area: f.area, severity: f.severity, measured: f.measured, expected: f.expected, diff: f.diff, fix: f.fix, where: f.where }; }
+
+  /** "report": measure the running game against real-world numbers and say what is outside, in the same BUG format every time */
+  realityReport(me, other, say, L, subj) {
+    const all = audit(this, { talk: this.talk, fps: this.fps }); const want = [...new Set(subj.flatMap((k) => AREA[k] || []))];
+    const fs = want.length ? all.filter((f) => want.includes(f.area)) : all; const scope = want.length ? `${subj.join('/')} ka muqabla` : 'Poori game ka muqabla';
+    this.last = { kind: 'report', subject: subj[0] || 'general', evidence: `${all.checked || 0} cheezein, ${fs.length} range se bahar` };
+    if (!fs.length) {
+      say(me, `${scope}: ${all.checked || 0} cheezein asli duniya ke naap se milayin (insaan ka qad, gaadi ki lambai/chaudai/tyre/top speed, banduk ki magazine/reload/nishana, log aur zombie ki raftaar, din ki lambai, deewar/hawa/FPS). Sab asli range ke andar hain.`);
+      say(other, 'Range ke andar hone ka matlab "asli jaisa dikhta hai" nahi, sirf "mumkin hai". Jo ajeeb lage uski jagah batao, alag se naapunga.');
+      return { lines: L };
+    }
+    const top = fs.slice(0, 3); let first = null;
+    say(me, `${scope}: ${all.checked || 0} cheezein dekhin, ${fs.length} asli duniya ki range se bahar. Sabse zaroori ${top.length}:`);
+    for (const f of top) {
+      let tk = this.openTicket(f.key);
+      if (!tk) { tk = this.ticket(f.title, f.area, `${f.measured} (asli ${f.expected})`, 'measured', this.extraOf(f)); if (!first) first = tk; else if (this.onSelfTicket) this.onSelfTicket(tk); }
+      say(this.ownerOf(f.area), formatFinding(f, tk.id));
+    }
+    if (fs.length > top.length) say(me, `Baaqi ${fs.length - top.length} masle Journal (J) mein ticket ban gaye hain; "masle" likho to list.`);
+    say(other, 'Jo gaadi ya banduk jaan-boojh kar tez/halki rakhi ho wo "game ke liye theek" ho sakti hai; tum batao kaun sa asli jaisa chahiye.');
+    return first ? { lines: L, ticket: first } : { lines: L };
+  }
+
+  listTickets(me, other, say, L) {
+    const open = this.tickets.filter((x) => x.status !== 'done'); const fixed = this.tickets.filter((x) => x.status === 'fixed-live').length;
+    if (!open.length) { say(me, 'Abhi koi khula masla nahi.'); return { lines: L }; }
+    const sevRank = { high: 0, medium: 1, low: 2 }; const shown = open.slice().sort((a, b) => (sevRank[a.severity] ?? 3) - (sevRank[b.severity] ?? 3) || b.id - a.id).slice(0, 5);
+    say(me, `${open.length} khule masle${fixed ? `, ${fixed} maine khud theek kiye` : ''}. Sabse zaroori ${shown.length}:`);
+    for (const x of shown) say(me, `#${x.id} [${(x.severity || '?').toUpperCase()}] ${x.area || x.subject}: ${x.text}${x.measured ? ` | naapa ${x.measured}` : ''}${x.expected ? ` | asli ${x.expected}` : ''} | ${x.status}${x.pos ? ` @ ${x.pos.x}, ${x.pos.z}` : ''}`);
+    say(other, `Khud-jaanch ${this.selfStats.runs} baar chali (aakhri baar ${this.selfStats.lastChecked} cheezein). Naya masla milte hi pin par laal bindi aati hai.`);
+    this.last = { kind: 'tickets', subject: 'general', evidence: `${open.length} khule` };
+    return { lines: L };
+  }
+
+  /** "lab dikhao" / "gaadi ke paas le chalo": a beacon marks the real spot and (for things that stay still) the partner walks there */
+  showTarget(me, other, t, say, L, measure) {
+    const hit = TARGET.find(([, rx]) => rx.test(t)); if (!hit) return null;
+    const kind = hit[0], h = this.hero.position, st = this.story; let pos = null, label = '', extra = '', moving = false, subject = 'general';
+    const nearest = (arr, get) => { let b = null, bd = 1e9; for (const o of arr) { const p = get(o); if (!p) continue; const d = Math.hypot(p.x - h.x, p.z - h.z); if (d < bd) { bd = d; b = o; } } return b; };
+    if (kind === 'lab') { if (st.lab) pos = st.lab; label = 'Lab'; subject = 'mission'; }
+    else if (kind === 'armory') { if (st.armory && st.armory.pos) pos = st.armory.pos; label = 'Armory (gun shop)'; subject = 'weapon'; }
+    else if (kind === 'crate') { const c = nearest(st.items.items.filter((i) => i.kind === 'crate'), (i) => i); if (c) { pos = c; label = String(c.label || 'Crate').split(' (')[0]; } else label = 'Crate'; subject = 'mission'; }
+    else if (kind === 'vehicle') { const v = nearest((this.vehicles && this.vehicles.vehicles) || [], (o) => o.pos); if (v) { pos = v.pos; label = (v.info && v.info.name) || v.type; extra = vehicleCompare(v); } else label = 'Gaadi'; subject = 'vehicle'; }
+    else if (kind === 'zombie') { const z = nearest(this.zombies.zombies.filter((q) => q.state !== 'dead' && !q.remove && q.pos), (o) => o.pos); if (z) { pos = z.pos; label = 'Sabse paas zombie'; extra = personCompare('Zombie', z.root); moving = true; } else label = 'Zombie'; subject = 'zombie'; }
+    else if (kind === 'npc') { const n = nearest(this.townsfolk.npcs.filter((q) => !q.inside && q.group && q.group.visible), (o) => o.pos); if (n) { pos = n.pos; label = `Banda (${n.role || 'log'})`; extra = personCompare('Banda', n.group); moving = true; } else label = 'Banda'; subject = 'npc'; }
+    else if (kind === 'house') { const c = this.getCity && this.getCity(); const hs = c && c.homesNear ? c.homesNear(h.x, h.z, 90) : []; const q = nearest(hs, (o) => o); if (q) { pos = q; label = `Ghar (${q.type || 'ghar'})`; } else label = 'Ghar'; subject = 'building'; }
+    if (!pos) { say(me, `${label} abhi paas mein nahi mila (ya level mein nahi hai). Thoda ghoom kar dobara poochho.`); this.last = { kind: 'show', subject }; return { lines: L }; }
+    const P = me === 'apex' ? this.apex : this.goku;
+    if (this._beacon) { try { this.story.items.remove(this._beacon); } catch (_) { /* already gone */ } this._beacon = null; }
+    this._beacon = this.story.items.add({ kind: 'beacon', x: pos.x, z: pos.z, label, ttl: moving ? 25 : 60, radius: 3, beamH: 45, color: 0x6ad0ff });
+    const going = !moving && P && P.ready && P.command && P.command({ type: 'goto', x: pos.x, z: pos.z });
+    say(me, `${label}: ${this.dirOf(pos.x, pos.z)}. ${moving ? 'Yeh chalta rehta hai, neeli roshni abhi wali jagah par hai.' : going ? 'Main aage chal raha/rahi hoon, neeli roshni ki lakeer follow karo.' : 'Neeli roshni ki lakeer dekho.'}`);
+    if (extra) say(me, `Asli duniya se: ${extra}`);
+    if (measure && (subject === 'vehicle' || subject === 'npc' || subject === 'zombie' || subject === 'building')) { const d = this.diagnose(subject); for (const l of d.lines.slice(0, 1)) say(other, l); }
+    else say(other, kind === 'zombie' ? 'Door se dekho, paas mat jao jab tak ready na ho.' : 'Chalo, saath chalte hain.');
+    this.last = { kind: 'show', subject, evidence: extra || `${label} ${this.dirOf(pos.x, pos.z)}` };
+    return { lines: L };
+  }
+
+  /** runs by itself (start, dawn, dusk, every few game hours): measure, heal what is safe, open tickets for the rest, light the red dot */
+  selfTest(why) {
+    const fs = audit(this, { talk: this.talk, fps: this.fps }); const st = this.selfStats; st.runs++; st.lastChecked = fs.checked || 0; st.lastAt = { day: this.story.s.day, hour: +this.weather.hour.toFixed(1), why };
+    const fresh = []; let healed = 0;
+    for (const f of fs) {
+      if (f.key.startsWith('item:float:')) {   // safe self-heal: put the item back on the ground
+        const it = this.story.items.items.find((i) => f.where && Math.round(i.x) === f.where.x && Math.round(i.z) === f.where.z && i.kind !== 'beacon');
+        if (it && it.group && this.story.items.groundAt) { it.group.position.y = this.story.items.groundAt(it.x, it.z, this.hero.position.y); healed++; st.healed++; this.ticket(`${f.title} (khud theek kiya)`, 'world', `${f.measured}`, 'fixed-live', { ...this.extraOf(f), expected: f.expected }); continue; }
+      }
+      if (this.openTicket(f.key)) continue;
+      if (fresh.length >= 8) continue;
+      const tk = this.ticket(f.title, f.area, `${f.measured} (asli ${f.expected})`, 'found', { ...this.extraOf(f), source: 'self-test' }); fresh.push(tk); st.found++;
+      if (this.onSelfTicket) this.onSelfTicket(tk);
+      const at = f.where ? new THREE.Vector3(f.where.x, 0, f.where.z) : this.hero.position.clone();
+      if (this.goku && this.goku.note) this.goku.note('reality_' + f.area, `${f.title} | naapa ${f.measured} | asli ${f.expected}`, at);   // this is what lights the red dot on the pin
+    }
+    if ((fresh.length || healed) && this.talk && this.talk.scene) {
+      const bits = []; if (fresh.length) bits.push(`${fresh.length} naya masla (${fresh[0].text})`); if (healed) bits.push(`${healed} cheez maine khud zameen par rakhi`);
+      this.talk.scene([['goku', `Khud-jaanch (${why === 'start' ? 'game shuru' : why === 'dawn' ? 'subah' : why === 'dusk' ? 'shaam' : 'baari'}): ${st.lastChecked} cheezein asli duniya se milayin, ${bits.join(', ')}.`], ['apex', 'Pin par laal bindi dekho; chat mein "report" ya "masle" likho.']]);
+    }
+    return { findings: fs, fresh, healed };
   }
 
   frustrated(me, other, say, L) {
@@ -237,7 +347,7 @@ export class PartnerBrain {
     if (/(paise|cash|dollar|\$|paisa)/.test(t)) { say(me, `Tere paas $${this.wallet ? this.wallet.cash : 0} hain. Zombie ke baad +$8, ilaaj ke baad +$60, mission ke baad zyada.`); return true; }
     if (/(gaadi|car|vehicle|bike)/.test(t)) { const vs = (this.vehicles && this.vehicles.vehicles) || []; const by = {}; vs.forEach((v) => { by[v.info.name] = (by[v.info.name] || 0) + 1; }); say(me, `${vs.length} gaadiyan hain: ${Object.entries(by).map(([k, v]) => `${k} x${v}`).join(', ')}.`); say(other, 'Gaadi ke paas jao aur CAR/Y dabao.'); return true; }
     if (/(din|raat|night|day)/.test(t)) { this.timeInfo(me, say); return true; }
-    if (/(lab|crate|saman|dawai)/.test(t)) { this.whereInfo(me, other, say); return true; }
+    if (/(lab|crate|saman|dawai|armory|dukaan|shop)/.test(t)) { this.whereInfo(me, other, say); return true; }
     if (/(mission|quest)/.test(t)) { this.statusInfo(me, other, say); return true; }
     if (subj.length) { const k = subj[0]; const d = this.diagnose(k); if (d.lines.length) { say(me, d.lines[0]); say(other, pick(OPINION[k] || OPINION.general)); this.last = { kind: 'info', subject: k, evidence: d.evidence }; return true; } }
     void s; return false;

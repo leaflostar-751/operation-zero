@@ -53,8 +53,8 @@ export class PartnerTalk {
     p.group.add(sprite); this.bubbles[w] = { sprite, t: 3.2 + text.length * 0.045 };
   }
 
-  say(w, text) {
-    this.bubble(w, text); this.stats.lines++;
+  say(w, text, bubbleText) {
+    this.bubble(w, bubbleText || String(text).replace(/\n+/g, ' · ')); this.stats.lines++;
     this.log.push({ w, text, hour: this.weather ? +this.weather.hour.toFixed(1) : null }); if (this.log.length > 60) this.log.shift();
     const line = `${NAME[w]}: ${text}`;
     if (this.chat) for (const page of ['goku', 'apex']) this.chat.say(page, 'them', page === w ? text : line);
@@ -75,8 +75,22 @@ export class PartnerTalk {
     return min;
   }
 
+  /** every problem measurable right now around the hero (does not mark anything as reported) */
+  inspectAll() { return this.collect(); }
+
   inspect() {
     this.stats.inspections++;
+    const findings = this.collect();
+    const f = findings.find((q) => !this.reported.has(q.key));
+    if (!f) return null;
+    this.reported.add(f.key); this.stats.findings++;
+    const pos = new THREE.Vector3(f.x, 0, f.z);
+    this.goku.note && this.goku.note(f.type, f.detail, pos);
+    this.scene([['goku', `${f.text} (x ${Math.round(f.x)}, z ${Math.round(f.z)})`], ['apex', 'Pakka? Dobara naap ke dekh.'], ['goku', 'Naap liya. Report mein likh diya, laal bindi wale pin mein dikhega.'], ['apex', 'Theek hai. Isko pehle theek karwana, baaki baad mein.']]);
+    return f;
+  }
+
+  collect() {
     const findings = []; const city = this.getCity && this.getCity(); const h = this.hero.position;
     if (city && city.homesNear) {
       const homes = city.homesNear(h.x, h.z, 70);
@@ -95,13 +109,7 @@ export class PartnerTalk {
         if (worst > 0.08) findings.push({ key: 'tyre:' + v.type, type: 'tyre_off_ground', x: v.pos.x, z: v.pos.z, text: `${v.info.name} ke tyre zameen se ${(worst * 100).toFixed(0)} cm door hain.`, detail: `${v.type}: a tyre bottom is ${worst.toFixed(3)} m from the road` });
       }
     }
-    const f = findings.find((q) => !this.reported.has(q.key));
-    if (!f) return null;
-    this.reported.add(f.key); this.stats.findings++;
-    const pos = new THREE.Vector3(f.x, 0, f.z);
-    this.goku.note && this.goku.note(f.type, f.detail, pos);
-    this.scene([['goku', `${f.text} (x ${Math.round(f.x)}, z ${Math.round(f.z)})`], ['apex', 'Pakka? Dobara naap ke dekh.'], ['goku', 'Naap liya. Report mein likh diya, laal bindi wale pin mein dikhega.'], ['apex', 'Theek hai. Isko pehle theek karwana, baaki baad mein.']]);
-    return f;
+    return findings;
   }
 
   // ------------------------------------------------------------------ per frame

@@ -14,7 +14,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const WHO = {
-  goku: { name: 'GOKU', color: '#7cf0b4', blurb: 'Tester + partner. Roman Urdu/Hindi/English samajhta hai: sawal, masle (naap + ticket), kaam. Live AI nahi.' },
+  goku: { name: 'GOKU', color: '#7cf0b4', blurb: 'Tester + partner. Sawal, masla, kaam likho: "report", "lab dikhao", "masle". Live AI nahi.' },
   apex: { name: 'APEX', color: '#ffb870', blurb: 'Lab + logon wali partner. GOKU ke saath baat karti hai, antidote banati hai. Live AI nahi.' }
 };
 
@@ -54,7 +54,7 @@ export class GokuChat {
           <div class="gc-blurb" style="--c:${WHO[w].color}">${esc(WHO[w].blurb)}</div>
           ${w === 'goku' ? '<div class="gc-feed" id="gc-feed"></div>' : ''}
           <div class="gc-log" id="gc-log-${w}"></div>
-          <div class="gc-chips">${(w === 'goku' ? ['follow', 'explore', 'hold', 'come', 'kaam kya hai', 'antidote', 'night', 'day', 'help'] : ['follow', 'hold', 'come', 'antidote', 'lab kahan hai', 'help']).map((c) => `<button type="button" data-cmd="${c}">${c}</button>`).join('')}</div>
+          <div class="gc-chips">${(w === 'goku' ? ['report', 'masle', 'lab dikhao', 'gaadi dikhao', 'follow', 'explore', 'hold', 'come', 'kaam kya hai', 'antidote', 'night', 'day', 'help'] : ['report', 'zombie dikhao', 'banda dikhao', 'follow', 'hold', 'come', 'antidote', 'lab kahan hai', 'help']).map((c) => `<button type="button" data-cmd="${c}">${c}</button>`).join('')}</div>
           <form class="gc-form" data-who="${w}"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="240" placeholder="${WHO[w].name} ko likho..." enterkeyhint="send"><button type="submit">Bhejo</button></form>
         </section>`).join('')}
       </div></div>`;
@@ -77,7 +77,7 @@ export class GokuChat {
 
   intro(w) {
     return w === 'goku'
-      ? 'Salaam! Main GOKU hoon. Sach: main live AI nahi, par Roman Urdu/Hindi/English samajhta hoon. Sawal poochho, masla batao (main naap kar ticket banata hoon), ya kaam do (jaise "antidote nikalo"). Jo main khud nahi kar sakta (code badalna) wo inbox mein jata hai jahan asli GOKU (Claude) padhta hai. "help" likho to commands.'
+      ? 'Salaam! Main GOKU hoon. Sach: main live AI nahi, par Roman Urdu/Hindi/English samajhta hoon. Sawal poochho, masla batao (main naap kar asli duniya se milata hoon aur ticket banata hoon), ya kaam do: "lab dikhao", "gaadi dikhao" (main le chalta hoon), "report" (poori game ka muqabla), "masle" (khule masle). Jo main khud nahi kar sakta (code badalna) wo inbox mein jata hai jahan asli GOKU (Claude) padhta hai. "help" likho to commands.'
       : 'Main APEX hoon. Lab mein antidote banati hoon aur zombies scan karti hoon; GOKU aur main aapas mein baat bhi karte hain. "antidote" ya "lab kahan hai" likho.';
   }
 
@@ -142,7 +142,7 @@ export class GokuChat {
   }
   renderLog(w) {
     const el = this.panel.querySelector('#gc-log-' + w); if (!el) return;
-    el.innerHTML = this.chat[w].map((m) => `<div class="gc-msg ${m.from === 'me' ? 'me' : 'them'}" style="--c:${WHO[w].color}">${esc(m.text).replace(/\n/g, '<br>')}</div>`).join('');
+    el.innerHTML = this.chat[w].map((m) => `<div class="gc-msg ${m.from === 'me' ? 'me' : 'them'}${/^(GOKU: |APEX: )?BUG\b/.test(m.text) ? ' bug' : ''}" style="--c:${WHO[w].color}">${esc(m.text).replace(/\n/g, '<br>')}</div>`).join('');
     el.scrollTop = el.scrollHeight;
   }
 
@@ -153,7 +153,7 @@ export class GokuChat {
     const alias = { saath: 'follow', follow: 'follow', ruk: 'hold', hold: 'hold', ghoom: 'explore', explore: 'explore', aao: 'come', come: 'come', halat: 'status', status: 'status', raat: 'night', night: 'night', din: 'day', day: 'day', help: 'help', madad: 'help', goto: 'goto', notes: 'notes', time: 'time', waqt: 'time' };
     const c = alias[c0]; if (!c) return null;
     if (c === 'help') return w === 'goku'
-      ? 'Commands: follow (saath chalo), explore (khud ghoomo), hold (ruko), come (paas aao), status, notes (jo glitch mile), night / day (waqt badlo), time, goto X Z.'
+      ? 'Commands: follow, explore, hold, come, status, notes, night / day, time, goto X Z. Baaqi likh kar bolo: "lab dikhao", "gaadi dikhao", "report", "masle", ya masla batao (jagah ke saath).'
       : 'Commands: follow, hold, come, status.';
     if (c === 'follow' || c === 'hold' || (c === 'explore' && w === 'goku')) { P.command({ type: c }); return c === 'follow' ? 'Theek hai, saath chal rahi/raha hoon.' : c === 'hold' ? 'Ruk gaya/gayi.' : 'Ghoom kar dekhta hoon, glitch mile to note karunga.'; }
     if (c === 'explore') return 'Main ghoom nahi sakti abhi, sirf GOKU ghoomta hai. Follow/hold kar sakti hoon.';
@@ -188,7 +188,7 @@ export class GokuChat {
   }
 
   queueInbox(w, text, ticket) {
-    const m = { id: Date.now().toString(36), t: new Date().toISOString(), to: w, text: ticket ? `[ticket #${ticket.id} ${ticket.subject} @ ${ticket.pos.x},${ticket.pos.z} day ${ticket.day}${ticket.evidence ? ' | measured: ' + ticket.evidence : ''}] ${text}` : text, status: 'queued' };
+    const m = { id: Date.now().toString(36), t: new Date().toISOString(), to: w, text: ticket ? `[ticket #${ticket.id} ${ticket.subject} @ ${ticket.pos.x},${ticket.pos.z} day ${ticket.day}${ticket.evidence ? ' | measured: ' + ticket.evidence : ''}${ticket.expected ? ' | real-world: ' + ticket.expected : ''}${ticket.diff ? ' | diff: ' + ticket.diff : ''}${ticket.severity ? ' | severity: ' + ticket.severity : ''}${ticket.fix ? ' | suggested fix: ' + ticket.fix : ''}${ticket.source ? ' | source: ' + ticket.source : ''}] ${text}` : text, status: 'queued' };
     this.inbox.push(m); if (this.inbox.length > 200) this.inbox.shift(); lsSet(K_INBOX, this.inbox);
     this.sendToServer(m);
   }

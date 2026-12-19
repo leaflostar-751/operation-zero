@@ -1,6 +1,30 @@
-# Improve game 41 — improvements 1 to 41 (cumulative)
+# Improve game 44 — improvements 1 to 44 (cumulative)
 
-This file replaces "Improve game 40". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 43". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 44 — Chat: kaam karna (dikhao, le chalo), asli duniya se muqabla, ek hi BUG format, khud-jaanch, lal bindi
+- Date: 2026-12-19
+- Status: PASS
+- Changed: src/ai/RealityCheck.js,src/ai/PartnerBrain.js,src/ai/PartnerTalk.js,src/ui/GokuChat.js,src/main.js,src/style.css,tests/chat_tasks.mjs,tests/story_loop.mjs
+- Evidence: SIMULATED (software GL, v2 map): tests/chat_tasks.mjs 19 checks PASS: 'lab dikhao' puts a beacon on the real lab and sends GOKU there; 'gaadi dikhao' gives length/width/height/top speed against the real class; 'report' measures 80 things against real-world ranges (human height, vehicle size/tyre/top speed, gun magazine/reload/MOA, NPC and zombie speed, day length, people in walls, floating items, FPS) and prints BUG blocks (measured / real-world / difference / suggested fix); a 40-round pistol and a 9 m car are found; the self-test starts by itself (40 s, dawn, dusk), opens tickets without duplicates, lights the red dot, puts them in the inbox, and puts a floating crate back on the ground by itself. story_loop 28 checks PASS (updated: the gun shop now exists), partner_talk ALL PASS, townsfolk 8 PASS.
+- Commit/tag: -
+- Not verified: Real-world ranges are plausible ranges, not laws: a fast car can be on purpose. Chat is rules, not a live AI: code fixes still come from the real GOKU (Claude). First full regression run had townsfolk dusk/night and partner_talk fail once each (random NPC placement); each passed when run again alone.
+
+## Improvement 43 — Gaadi mein baithna/utarna: sir chhat se, pair zameen ke neeche, jhatke sab theek (11 gaadiyan)
+- Date: 2026-12-19
+- Status: PASS
+- Changed: src/vehicles/VehicleSystem.js,tests/vehicle_enter_audit.mjs
+- Evidence: SIMULATED (software GL, v2 map): tests/vehicle_enter_audit.mjs 33 entries (11 vehicle types x door/front/rear start) 0 problems, no page errors. Before the fix: 33/33 had problems (head through roof, 10-73 cm pop on exit, feet 8-59 cm under ground). Fixed with duck + roof clearance, seat-height hips, eased exit, two-bone leg fold, arms-only wheel grip, bike pegs.
+- Commit/tag: -
+- Not verified: No door-opening animation: each car body is one merged mesh, so doors cannot swing (needs real car models with separate doors). Real phone/GPU.
+
+## Improvement 42 — Banduk dukaan (6 banduk, 5 jagah attachment), asli jaisa nishana aur goli, dono haath banduk par, naye pose
+- Date: 2026-12-19
+- Status: PASS
+- Changed: src/game/Guns.js,src/characters/GunModels.js,src/game/Armory.js,src/ui/GunShop.js,src/characters/CombatSystem.js,src/game/Story.js,src/core/Input.js,src/main.js,src/style.css,index.html,tests/guns_unit.mjs,tests/guns_game.mjs,tests/aim_accuracy.mjs,tests/gun_pose_audit.mjs
+- Evidence: SIMULATED (software GL, v2 map): guns_unit PASS; guns_game PASS (E at the armory counter opens the shop, buy ammo, loadout saved, input returns); aim_accuracy 13/13 PASS (AR-7 aimed 5-shot group 3.5 MOA, hip 14 MOA, moving ADS 8 MOA, DM-308 1.65 MOA, pistol 5.5 MOA, 12-gauge pattern 0.57 m at 25 yd with 8 pellets, a wall beside the camera no longer catches the bullet 12/12); gun_pose_audit: 86 poses (6 guns x aim/hip/sprint/reload/pump, plain, fitted and real-model skeletons) 0 problems (hand to grip within 3 cm, reload hands within 6 cm). Bugs found and fixed on the way: bullets started behind the muzzle, left arm 10-37 cm short of the foregrip on every gun, shotgun pattern too tight (0.45 m).
+- Commit/tag: -
+- Not verified: Real phone/GPU. Gun model detail is still procedural (real GLB gun models need to be attached). Recoil feel was judged only by numbers and pictures, not played.
 
 ## Improvement 41 — Smart chat, zombie-antidote story, mission chain, daily work, a different job for every townsperson each day, longer days
 - Date: 2026-12-15
@@ -17,7 +41,6 @@ This file replaces "Improve game 40". Everything done so far is listed here, new
 - Evidence: SIMULATED (software GL, v2 map): tests/townsfolk.mjs 8 checks PASS (people appear and walk by day with the real walk clip, none stand inside a building, at dusk they walk to their own door through the gate and go inside, at night nobody is in the street and 9 zombies spawn out of the dark, at dawn people come out, in daylight the night zombies are removed). tests/partner_talk.mjs 9 checks PASS (dusk/night/dawn comments, a zombie warning, banter between the two, lines reach both chat pages, speech bubbles above their heads, GOKU measures two real houses of the v2 map overlapping by 0.5 m near (-94, 45) and writes it into his notes). Regression 8/8 PASS.
 - Commit/tag: -
 - Not verified: real GPU/phone and the cost of several skinned people at once; 'inside the house' means hidden (no interiors, no lock-visual); the dialogue lines are written in advance, not a live AI; townsfolk and zombies are tinted copies of 3 real models; the owner has not seen it on his device
-
 
 ## Improvement 39 — Real motion-captured idle/walk/run on every person (hero, GOKU, APEX): the deep-squat run is gone
 - Date: 2026-12-13

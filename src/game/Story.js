@@ -33,7 +33,7 @@ export class Story {
     Object.assign(this, d);   // scene, physics, hero, weather, zombies, townsfolk, goku, apex, wallet, items, getCity, ui
     this.s = { day: 1, samples: 0, base: 0, catalyst: 0, stabilizer: 0, doses: 0, cured: 0, synth: null, unlocks: [], totals: { samples: 0, ing: 0, synthStarted: 0, doses: 0, nightKills: 0, kills: 0, talks: 0, nights: 0 }, mission: 0, missionDone: [] };
     try { const v = JSON.parse(localStorage.getItem(K)); if (v && v.s && v.s.day) this.s = { ...this.s, ...v.s, totals: { ...this.s.totals, ...(v.s.totals || {}) } }; } catch (_) { /* fresh start */ }
-    this.lab = null; this.labGroup = null; this.labBeacon = null; this.tasks = { goku: [], apex: [] }; this.base = {}; this.lastHour = this.weather ? this.weather.hour : 10; this.crateDay = -1;
+    this.armory = null; this.lab = null; this.labGroup = null; this.labBeacon = null; this.tasks = { goku: [], apex: [] }; this.base = {}; this.lastHour = this.weather ? this.weather.hour : 10; this.crateDay = -1;
     this.partnerVials = { goku: 0, apex: 0 }; this.scans = 0; this.cures = 0; this.scanT = 0; this.gokuPatrolT = 0; this.heroIdleT = 0; this._hp = new THREE.Vector3(); this.prompt = ''; this.saveT = 0; this.userTasks = [];
     this.log = [];
     this.missions = new Missions(this);
@@ -123,10 +123,12 @@ export class Story {
       else this.prompt = `LAB: abhi chahiye – ${this.missingText() || 'kuch nahi'}`;
     } else if (this.s.doses > 0 && this.nearestZombie(3.4)) this.prompt = `E: zombie ko antidote do (${this.s.doses} dose)`;
     else if (this.nearestNpc(2.6)) this.prompt = 'E: baat karo';
+    if (!this.prompt && this.armory && this.armory.prompt) this.prompt = this.armory.prompt;
   }
   interact() {
     const IS = this.interactionSystem; if (IS && (IS.focusedItem || IS.heldObject)) return false;
     const h = this.hero.position;
+    if (this.armory && this.armory.interact()) return true;   // the gun shop gets the press first when the hero stands at its counter
     if (this.lab && this.dist2lab(h) < 5) {
       if (this.canSynth()) { this.startSynth(); return true; }
       this.toast(this.s.synth ? 'Antidote ban raha hai…' : `Lab ko chahiye: ${this.missingText()}`, 'info'); return true;
@@ -228,6 +230,7 @@ export class Story {
     // day tick: forward over 06:00
     const h = this.weather.hour; if ((this.lastHour < 6 && h >= 6) || (this.lastHour > h + 12 && h >= 6)) this.newDay(); this.lastHour = h;
     if (!this.lab) this.placeLab();
+    if (this.armory && this.lab) this.armory.update();
     this.ensureCrates();
     // synthesis: runs only while APEX (or disabled-APEX: the hero) stands at the lab
     if (this.s.synth && this.lab) {
