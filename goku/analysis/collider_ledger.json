@@ -1,0 +1,81 @@
+{
+ "about": "GOKU collider-audit memory: one entry per run, never rewritten. Run 2 shows the audit own self-test failing on its first version (ray started inside the new 0.5 m collider); run 3 is the fixed self-test.",
+ "runs": [
+  {
+   "date": "2026-12-07T00:53:37.134Z",
+   "label": "G-04 BEFORE (no wall colliders)",
+   "commit": "23e8645",
+   "verdicts": {
+    "selftest": "PASS",
+    "wallsSolid": "FAIL",
+    "gatesOpen": "PASS",
+    "housesLoaded": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "wallSolidPct": 0,
+    "valid": 332,
+    "gatesOpen": 12,
+    "gates": 12,
+    "houses": 12
+   }
+  },
+  {
+   "date": "2026-12-07T00:56:53.938Z",
+   "label": "G-04 AFTER (wall colliders)",
+   "commit": "23e8645",
+   "verdicts": {
+    "selftest": "FAIL",
+    "wallsSolid": "PASS",
+    "gatesOpen": "PASS",
+    "housesLoaded": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "wallSolidPct": 100,
+    "valid": 332,
+    "gatesOpen": 12,
+    "gates": 12,
+    "houses": 12
+   }
+  },
+  {
+   "date": "2026-12-07T00:59:38.387Z",
+   "label": "G-04 AFTER (wall colliders)",
+   "commit": "23e8645",
+   "verdicts": {
+    "selftest": "PASS",
+    "wallsSolid": "PASS",
+    "gatesOpen": "PASS",
+    "housesLoaded": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "wallSolidPct": 100,
+    "valid": 332,
+    "gatesOpen": 12,
+    "gates": 12,
+    "houses": 12
+   }
+  },
+  {
+   "date": "2026-12-07T01:05:30.911Z",
+   "label": "GOKU F35 oz",
+   "commit": "23e8645",
+   "verdicts": {
+    "selftest": "PASS",
+    "wallsSolid": "PASS",
+    "gatesOpen": "PASS",
+    "housesLoaded": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "wallSolidPct": 100,
+    "valid": 332,
+    "gatesOpen": 12,
+    "gates": 12,
+    "houses": 12
+   }
+  }
+ ]
+}

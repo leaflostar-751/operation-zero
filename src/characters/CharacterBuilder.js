@@ -1,3 +1,4 @@
+import { attachModelSkin, modelSkinReady, setCrowdModels, crowdModelsOn } from './ModelSkin.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -219,9 +220,10 @@ function makeMaterials(outfit, tone, zombie) {
       m.pants = cl('pants', 0, TEX.camo());
       m.shirt = cl('shirt', 0, TEX.worn(0x4b5033));
       m.vest = cl('vest', 0, TEX.worn(0x2f3a2d));
-      m.gear = std('cloth_gear', 0x17191c, { roughness: 0.6, metalness: 0.4 });
+      m.gear = std('cloth_gear', 0x3e4439, { roughness: 0.6, metalness: 0.3 });   // OZ-032: was 0x17191c = a flat black block on the chest
+      m.pouch = std('cloth_pouch', 0x6b5f47, { roughness: 0.85 });                // coyote MOLLE pouches
       m.boot = cl('boot', 0, TEX.leather(0x1f1a14));
-      m.glove = std('cloth_glove', 0x16181a, { roughness: 0.7 });
+      m.glove = std('cloth_glove', 0x23262a, { roughness: 0.7 });
       m.helmet = std('gear_helmet', 0x343a2f, { roughness: 0.55, metalness: 0.25 });
       m.visor = std('gear_visor', 0x07141c, { roughness: 0.08, metalness: 0.8 });
       break;
@@ -255,7 +257,7 @@ function makeMaterials(outfit, tone, zombie) {
   if (dirty) {
     // dull and darken the clothes for zombies
     for (const k of ['pants', 'shirt', 'vest', 'jacket', 'cap', 'shoe', 'boot']) {
-      if (m[k] && m[k].color) m[k].color.multiplyScalar(0.55);
+      if (m[k] && m[k].color) m[k].color.multiplyScalar(0.72);
     }
   }
   return m;
@@ -279,6 +281,7 @@ buildSpheres();
 export function setCharacterDetail(tierName) {
   DETAIL = tierName === 'LOW' ? 0.6 : tierName === 'MEDIUM' ? 0.8 : 1;
   SHADOW_R = tierName === 'LOW' ? 9 : tierName === 'MEDIUM' ? 14 : 22;
+  setCrowdModels(tierName !== 'LOW');
   buildSpheres();
 }
 /** Detail follows the on-screen size of the part: same silhouette, far fewer triangles (a 3 cm finger does not need 816 triangles). */
@@ -497,8 +500,9 @@ function addOperator(B, M, parts) {
   ell(B.Spine1, M.vest, 0.2, 0.205, 0.138, 0, 0.1, 0);
   rbox(B.Spine1, M.gear, 0.24, 0.26, 0.04, 0, 0.1, 0.14, 0.02);
   rbox(B.Spine1, M.gear, 0.24, 0.26, 0.04, 0, 0.1, -0.14, 0.02);
-  for (const x of [-0.085, 0, 0.085]) rbox(B.Spine1, M.gear, 0.07, 0.1, 0.05, x, -0.02, 0.17, 0.012);
-  rbox(B.Spine1, M.gear, 0.05, 0.12, 0.04, 0.12, 0.12, 0.17, 0.01);
+  for (const x of [-0.085, 0, 0.085]) rbox(B.Spine1, M.pouch, 0.07, 0.1, 0.05, x, -0.02, 0.17, 0.012);
+  for (const x of [-0.085, 0, 0.085]) rbox(B.Spine1, M.gear, 0.056, 0.012, 0.052, x, 0.027, 0.172, 0.004); // pouch flaps
+  rbox(B.Spine1, M.pouch, 0.05, 0.12, 0.04, 0.12, 0.12, 0.17, 0.01);
   tube(B.Spine1, M.gear, 0.006, 0.006, 0.18, 0.14, 0.32, 0.12, 6);
   rbox(B.Spine1, M.vest, 0.3, 0.06, 0.15, 0, 0.22, 0, 0.02); // shoulder yoke
   rbox(B.Spine, M.vest, 0.28, 0.2, 0.1, 0, 0.12, -0.17, 0.03); // assault pack
@@ -517,7 +521,7 @@ function addOperator(B, M, parts) {
   rbox(B.Head, M.helmet, 0.17, 0.02, 0.05, 0, 0.175, 0.105, 0.008);
   rbox(B.Head, M.helmet, 0.025, 0.06, 0.1, 0.108, 0.07, -0.01, 0.01);
   rbox(B.Head, M.helmet, 0.025, 0.06, 0.1, -0.108, 0.07, -0.01, 0.01);
-  rbox(B.Head, M.visor, 0.17, 0.05, 0.03, 0, 0.115, 0.098, 0.014);
+  rbox(B.Head, M.visor, 0.17, 0.045, 0.03, 0, 0.152, 0.092, 0.014).rotation.x = -0.35; // goggles pushed up (OZ-032: they sat over the eyes = black bar)
   rbox(B.Head, M.gear, 0.03, 0.035, 0.05, 0, 0.17, 0.085, 0.01); // NVG mount
   hairShort(B.Head, M.hair, 0.06);
   stubble(B.Head, M);
@@ -858,16 +862,34 @@ function buildFarMesh(skinned, cell = 0.04) {
   return mesh;
 }
 
+// ------------------------------------------------------------------ model path (?chars=cc0)
+/** the same public object as buildHumanoid, but the visible body is a real skinned model that follows the game's skeleton */
+function buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def, role }) {
+  const ms = attachModelSkin(group, B, { outfit, zombie, seed, female, skinTone: tone, role });
+  const M = { skin: ms.skinMats[0] || new THREE.MeshStandardMaterial() };
+  const api = {
+    group, bones: B, parts: { jaw: ms.jaw }, outfit, materials: M, gender: def.gender, infection: zombie ? 1 : 0, model: ms,
+    setInfection(t) { ms.setInfection.call(this, t); },
+    setJaw(a) { ms.jaw.rotation.x = a * 0.5; },
+    setShadow(on) { if (api._shadow === on) return; api._shadow = on; ms.setShadow(on); },
+    setNear(near) { api.setShadow(near); api._near = near; }
+  };
+  for (const k of Object.keys(B)) B[k].userData.rest = B[k].quaternion.clone();
+  api.setInfection(zombie ? 1 : 0);
+  return api;
+}
+
 // ------------------------------------------------------------------ public
 /**
  * @returns {{group, bones, parts, outfit, setInfection(t), materials}}
  * infection t: 0 healthy -> 1 fully turned (skin grey-green, veins, white eyes, drooping jaw)
  */
-export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, skinTone = null } = {}) {
+export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, skinTone = null, role = null } = {}) {
   const def = OUTFITS[outfit] || OUTFITS.operator;
-  const female = def.gender === 'f';
+  const female = def.gender === 'f' || role === 'apex';
   const tone = skinTone ?? SKIN_TONES[seed % SKIN_TONES.length];
   const { group, bones: B } = createSkeleton(female);
+  if (modelSkinReady() && (role || crowdModelsOn())) return buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def, role });
   const M = makeMaterials(outfit, tone, false);
   const parts = {};
 

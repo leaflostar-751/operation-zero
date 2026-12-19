@@ -7,6 +7,7 @@ import { Physics } from './core/Physics.js';
 import { Input } from './core/Input.js';
 import { GameLoop } from './core/GameLoop.js';
 import { World } from './world/World.js';
+import { loadModelKit } from './characters/ModelSkin.js';
 import { CharacterController, CameraController, InteractionSystem, CombatSystem, ZombieSystem } from './characters/index.js';
 import { setCharacterDetail } from './characters/CharacterBuilder.js';
 import { passGate } from './online/OnlineGate.js';
@@ -18,6 +19,17 @@ import { TestChecklist } from './ui/TestChecklist.js';
 import { Minimap } from './ui/Minimap.js';
 import { installOzDebug } from './debug/OzDebug.js';
 import { GokuPartner, installGokuApi } from './ai/GokuPartner.js';
+import { GokuChat } from './ui/GokuChat.js';
+import { Townsfolk } from './ai/Townsfolk.js';
+import { PartnerTalk } from './ai/PartnerTalk.js';
+import { PartnerBrain } from './ai/PartnerBrain.js';
+import { Wallet } from './game/Wallet.js';
+import { WorldItems } from './game/WorldItems.js';
+import { Story } from './game/Story.js';
+import { Loadout, WEAPONS as OZ_WEAPONS } from './game/Guns.js';
+import { Armory } from './game/Armory.js';
+import { GunShop } from './ui/GunShop.js';
+import { Journal } from './ui/Journal.js';
 import { WeatherSystem } from './world/WeatherSystem.js';
 
 class OperationZeroApp {
@@ -100,11 +112,13 @@ class OperationZeroApp {
     await this.world.init(this.interactionSystem);
 
     this.updateLoadingUI(70, 'Loading Hero Character & Mixamo Animations...');
+    await loadModelKit(this.assetLoader.gltfLoader);   // real people (hero / GOKU / APEX / crowd); falls back to the built-in people if the files are missing
     this.hero = new CharacterController(this.scene, this.physics, this.assetLoader, this.activeTier);
     await this.hero.init();
 
     this.cameraController = new CameraController(this.camera, this.physics);
-    this.combat = new CombatSystem(this.scene, this.physics, this.camera, this.hero, this.cameraController);
+    this.loadout = new Loadout();   // what the hero owns: guns, attachments, rounds (saved in the browser)
+    this.combat = new CombatSystem(this.scene, this.physics, this.camera, this.hero, this.cameraController, this.loadout);
     this.world.registerCombat?.(this.combat);
     this.zombies = new ZombieSystem(this.scene, this.physics, this.hero, this.combat);
     this.zombies.city = this.world.city; // spawn avoidance of buildings
@@ -122,6 +136,9 @@ class OperationZeroApp {
     this.goku = new GokuPartner({ scene: this.scene, physics: this.physics, hero: this.hero, zombies: this.zombies, vehicles: this.vehicles, getCity: () => this.world.city, assetLoader: this.assetLoader });
     await this.goku.init();
     installGokuApi(this.goku);
+    // APEX: second partner (the girl). Shares GOKU's chat/notifications, walks on the other side of the hero
+    this.apex = new GokuPartner({ scene: this.scene, physics: this.physics, hero: this.hero, zombies: this.zombies, vehicles: this.vehicles, getCity: () => this.world.city, assetLoader: this.assetLoader, name: 'APEX', role: 'apex', outfit: 'racer', slot: -2.4, tagColor: '#ffb870', logNotes: false });
+    await this.apex.init();
     const HALF_PI = Math.PI / 2;
     this.vehicles.spawn('apex-gt', 18, 4, HALF_PI);
     this.vehicles.spawn('stallion', 18, 10, HALF_PI);
@@ -149,7 +166,32 @@ class OperationZeroApp {
     this.weather = new WeatherSystem(this.scene, this.camera, this.world, this.activeTierName);
     this.world.weather = this.weather;
     this.zombies.sense = this.weather.sense;
+    this.weather.vehicles = this.vehicles;   // cars get wet (darker, glossier) in the rain
+    this.weather.people = () => [this.hero?.rootGroup, this.goku?.group, this.apex?.group, ...this.zombies.zombies.map((z) => z.root), ...(this.zombies.civilians || []).map((c) => c.root || c.group || (c.human && c.human.group))].filter(Boolean);   // people get wet too
     this.weather.grade = this.postProcessing.cinemaPass.uniforms;
+    // GOKU chat (type C H A T, or tap the G pin); page 1 GOKU, page 2 APEX
+    // townsfolk: people who walk the streets by day and lock themselves into their houses at night; zombies take the night (ZombieSystem)
+    this.townsfolk = new Townsfolk({ scene: this.scene, physics: this.physics, hero: this.hero, weather: this.weather, zombies: this.zombies, getCity: () => this.world.city, assetLoader: this.assetLoader, max: this.activeTierName === 'LOW' ? 3 : this.activeTierName === 'MEDIUM' ? 5 : 7 });
+    this.zombies.weather = this.weather;
+    this.gokuChat = new GokuChat({ goku: this.goku, apex: this.apex, weather: this.weather, input: this.input, hero: this.hero, combat: this.combat });
+    // GOKU and APEX talk to each other (bubbles + both chat pages) and inspect what is around the hero
+    this.partnerTalk = new PartnerTalk({ goku: this.goku, apex: this.apex, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, vehicles: this.vehicles, getCity: () => this.world.city, chat: this.gokuChat });
+    // story: cash, the antidote loop (samples, crates, lab, cure), missions, daily work of the partners; the brain behind the chat; the journal HUD
+    this.wallet = new Wallet();
+    this.worldItems = new WorldItems({ scene: this.scene, physics: this.physics, hero: this.hero });
+    this.features = {};   // set true by the gun shop / garage when they exist (the chat tells the truth about them)
+    this.armory = null;
+    this.story = new Story({ scene: this.scene, physics: this.physics, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, goku: this.goku, apex: this.apex, wallet: this.wallet, items: this.worldItems, getCity: () => this.world.city, interactionSystem: this.interactionSystem, spawn: this.world.city && this.world.city.index && this.world.city.index.spawn });
+    // gun shop: the ARMORY building near the spawn opens it (E); cash from the wallet, unlocks from the missions
+    this.gunShop = new GunShop({ loadout: this.loadout, wallet: this.wallet, combat: this.combat, story: this.story });
+    this.armory = new Armory({ scene: this.scene, physics: this.physics, hero: this.hero, items: this.worldItems, story: this.story, getCity: () => this.world.city, spawn: this.world.city && this.world.city.index ? this.world.city.index.spawn : null });
+    this.armory.shop = this.gunShop; this.story.armory = this.armory; this.features.gunShop = true;
+    this.story.talk = this.partnerTalk; this.townsfolk.story = this.story; this.zombies.onDeath = (z) => this.story.onZombieDeath(z);
+    this.partnerBrain = new PartnerBrain({ story: this.story, talk: this.partnerTalk, goku: this.goku, apex: this.apex, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, vehicles: this.vehicles, combat: this.combat, wallet: this.wallet, features: this.features, getCity: () => this.world.city, getStats: () => { const i = this.renderer.instance.info; return { calls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries }; } });
+    this.gokuChat.brain = this.partnerBrain; this.gokuChat.talk = this.partnerTalk;
+    this.partnerBrain.onSelfTicket = (t) => this.gokuChat.queueInbox('goku', t.text, t);   // tickets found by the self-test also go to the inbox the real GOKU reads
+    this.journal = new Journal({ story: this.story, wallet: this.wallet, weather: this.weather, townsfolk: this.townsfolk, brain: this.partnerBrain });
+    this.story.ui = this.journal;
 
     this.settingsMenu = new SettingsMenu(
       this.activeTierName,
@@ -247,7 +289,7 @@ class OperationZeroApp {
     p.zombie = p.infect = p.vehicle = p.stow = false;
 
     step.handbrake = s.handbrake;
-    if (this.testChecklist.visible || this.settingsMenu.visible) {
+    if (this.testChecklist.visible || this.settingsMenu.visible || (this.gunShop && this.gunShop.open)) {
       // menus pause gameplay input (character stands still, no accidental shots)
       step.moveX = step.moveY = 0;
       step.sprint = step.fire = step.aim = step.handbrake = false;
@@ -257,6 +299,7 @@ class OperationZeroApp {
     this.combat.update(fixedDt, step);
     this.hero.update(fixedDt, step, this.cameraController.yaw);
     this.vehicles.applyPose(fixedDt);
+    if (step.interactJustPressed && this.story && this.story.interact()) step.interactJustPressed = false;   // lab / cure / talk use the E press first
     this.interactionSystem.update(fixedDt, this.hero.position, this.cameraController.yaw, step);
     this.zombies.update(fixedDt);
     this.physics.step();
@@ -269,10 +312,18 @@ class OperationZeroApp {
 
     if (this.input.consumeJustPressed('F2')) this.testChecklist.toggle();
     if (this.input.consumeJustPressed('F3')) this.debugOverlay.toggle();
-    if (this.goku && this.input.consumeJustPressed('KeyO')) this.goku.setEnabled(!this.goku.enabled);
+    if (this.goku && this.input.consumeJustPressed('KeyO')) { this.goku.setEnabled(!this.goku.enabled); this.apex?.setEnabled(this.goku.enabled); }
     if (this.goku && this.input.consumeJustPressed('KeyK')) { const order = ['follow', 'explore', 'hold']; this.goku.command({ type: order[(order.indexOf(this.goku.mode) + 1) % order.length] }); }
     if (this.input.consumeJustPressed('F1')) document.body.classList.toggle('dev-hud');
     if (this.input.consumeJustPressed('KeyM')) this.toggleMap3D();
+    { // weapons: 1-6 pick a slot, [ and ] cycle, L = fire mode (not while typing in a box or inside the shop)
+      const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+      const wk = this.input;
+      for (let i = 1; i <= 6; i++) { const k = wk.consumeJustPressed('Digit' + i); if (k && !typing && !this.gunShop.open) this.combat.requestSlot(i - 1); }
+      if (wk.consumeJustPressed('BracketRight') && !this.gunShop.open) this.combat.cycleWeapon(1);
+      if (wk.consumeJustPressed('BracketLeft') && !this.gunShop.open) this.combat.cycleWeapon(-1);
+      if (wk.consumeJustPressed('KeyL') && !typing && !this.gunShop.open) this.combat.cycleFireMode();
+    }
     if (this.map3d?.on) { // map open: the hero stands still, mouse drags the map
       s.moveX = 0; s.moveY = 0; s.lookX = 0; s.lookY = 0; s.fire = false; s.aim = false; s.sprint = false;
       for (const k of Object.keys(s)) if (k.endsWith('JustPressed')) s[k] = false;
@@ -306,6 +357,8 @@ class OperationZeroApp {
     this.combat.updateFrame(dt);
     this.zombies.updateFrame(dt);
     this.goku?.update(dt);
+    this.apex?.update(dt);
+    this.townsfolk?.update(dt); this.partnerTalk?.update(dt); this.story?.update(dt); this.partnerBrain?.update(dt); this.journal?.update(dt);
     this.cameraController.update(
       dt,
       s,
@@ -382,6 +435,6 @@ class OperationZeroApp {
 }
 
 // start now if the page already finished parsing (modules with top-level await run after DOMContentLoaded)
-const startApp = async () => { const gate = await passGate(); window.__ozOnline = gate; window.__opzero = new OperationZeroApp(); if (new URLSearchParams(location.search).has('oz_debug')) installOzDebug(window.__opzero); }; // handy for debugging in the console
+const startApp = async () => { const gate = await passGate(); window.__ozOnline = gate; window.__opzero = new OperationZeroApp(); window.__OZ_GUN_DATA = OZ_WEAPONS; if (new URLSearchParams(location.search).has('oz_debug')) installOzDebug(window.__opzero); }; // handy for debugging in the console
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', startApp);
 else startApp();

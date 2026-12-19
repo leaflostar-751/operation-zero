@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AnimationController } from './AnimationController.js';
 import { FootIKSolver } from './FootIKSolver.js';
 import { buildHumanoid, OUTFIT_IDS, OUTFITS } from './CharacterBuilder.js';
+import { realLocomotionClips } from './ModelSkin.js';
 import { rotateBoneAboutAxis } from './TwoBoneIK.js';
 import { assetUrl } from '../utils/assetUrl.js';
 
@@ -153,7 +154,7 @@ export class CharacterController {
     if (modelRoot) {
       this.assetLoader.applyCharacterPBRMaterials(modelRoot);
     } else {
-      const built = buildHumanoid({ outfit: this.outfitId, seed: 1 });
+      const built = buildHumanoid({ outfit: this.outfitId, seed: 1, role: 'hero' });
       this.assetLoader.applyCharacterPBRMaterials(built.group);
       modelRoot = built.group;
       this.bones = built.bones;
@@ -170,14 +171,20 @@ export class CharacterController {
 
     this.animController = new AnimationController(this.modelRoot, this.bones);
     const synthesizedClips = AnimationController.createSynthesizedMixamoClips(this.bones);
+    const real = realLocomotionClips(this.bones);          // real motion-captured idle / walk / run baked onto the game skeleton (null if the file is missing)
+    const refSpeeds = {};
 
     const missing = [];
     for (const spec of ANIM_SPECS) {
       const candidatePaths = spec.files.map((f) => assetUrl(`/assets/characters/animations/${f}`));
       const loadedClip = await this.assetLoader.loadAnimationClip(candidatePaths, spec.state);
       if (!loadedClip) missing.push(spec.state);
-      this.animController.registerClip(spec.state, loadedClip || synthesizedClips[spec.state], spec.once);
+      const realClip = !loadedClip && real && real.clips[spec.state];
+      if (realClip && real.speeds[spec.state]) refSpeeds[spec.state] = real.speeds[spec.state];
+      this.animController.registerClip(spec.state, loadedClip || realClip || synthesizedClips[spec.state], spec.once);
     }
+    this.animController.refSpeeds = refSpeeds;
+    this.realMotion = !!(real && Object.keys(real.clips).length);
     if (missing.length) {
       console.info('[Hero] animation files not found, using built-in motion for:', missing.join(', '));
       if (!this.usingFallbackRig) {
@@ -581,7 +588,7 @@ export class CharacterController {
     if (!this.usingFallbackRig || !OUTFITS[id]) return false;
     this.outfitId = id;
     const old = this.modelHolder;
-    const built = buildHumanoid({ outfit: id, seed: OUTFIT_IDS.indexOf(id) + 1 });
+    const built = buildHumanoid({ outfit: id, seed: OUTFIT_IDS.indexOf(id) + 1, role: 'hero' });
     this.assetLoader.applyCharacterPBRMaterials(built.group);
     this.rootGroup.remove(old);
     this.humanoid = built;
@@ -594,8 +601,7 @@ export class CharacterController {
     this.modelHolder.visible = !wasFp;
 
     this.animController = new AnimationController(this.modelRoot, this.bones);
-    const clips = AnimationController.createSynthesizedMixamoClips(this.bones);
-    for (const spec of ANIM_SPECS) this.animController.registerClip(spec.state, clips[spec.state], spec.once);
+    AnimationController.registerAll(this.animController, this.bones, ANIM_SPECS, realLocomotionClips(this.bones));
     this.animController.transitionTo('idle', 0.01);
     this.rootGroup.updateMatrixWorld(true);
     const v = new THREE.Vector3();
