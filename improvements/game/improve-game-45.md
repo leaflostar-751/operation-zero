@@ -1,6 +1,14 @@
-# Improve game 44 — improvements 1 to 44 (cumulative)
+# Improve game 45 — improvements 1 to 45 (cumulative)
 
-This file replaces "Improve game 43". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 44". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 45 — Chat export: sab sawal, jawab aur masle ek jagah copy karke Claude ko bhejna
+- Date: 2026-12-19
+- Status: PASS
+- Changed: src/ui/GokuChat.js,src/ai/PartnerBrain.js,src/style.css,tests/chat_tasks.mjs
+- Evidence: SIMULATED (software GL, v2 map): tests/chat_tasks.mjs 22 checks PASS incl. export (questions, answers, tickets, sentences the chat did not understand marked, text 1.8 KB). The chat lives only in the player's browser, so the real GOKU (Claude) could not see it before; now typing export (or the export chip) shows a copyable text.
+- Commit/tag: -
+- Not verified: Real phone clipboard (falls back to select-and-copy by hand). The chat still cannot reach Claude by itself: needs the online server or the player pasting the export.
 
 ## Improvement 44 — Chat: kaam karna (dikhao, le chalo), asli duniya se muqabla, ek hi BUG format, khud-jaanch, lal bindi
 - Date: 2026-12-19

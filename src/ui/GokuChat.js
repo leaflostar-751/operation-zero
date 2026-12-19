@@ -54,12 +54,15 @@ export class GokuChat {
           <div class="gc-blurb" style="--c:${WHO[w].color}">${esc(WHO[w].blurb)}</div>
           ${w === 'goku' ? '<div class="gc-feed" id="gc-feed"></div>' : ''}
           <div class="gc-log" id="gc-log-${w}"></div>
-          <div class="gc-chips">${(w === 'goku' ? ['report', 'masle', 'lab dikhao', 'gaadi dikhao', 'follow', 'explore', 'hold', 'come', 'kaam kya hai', 'antidote', 'night', 'day', 'help'] : ['report', 'zombie dikhao', 'banda dikhao', 'follow', 'hold', 'come', 'antidote', 'lab kahan hai', 'help']).map((c) => `<button type="button" data-cmd="${c}">${c}</button>`).join('')}</div>
+          <div class="gc-chips">${(w === 'goku' ? ['report', 'masle', 'lab dikhao', 'gaadi dikhao', 'follow', 'explore', 'hold', 'come', 'kaam kya hai', 'antidote', 'night', 'day', 'export', 'help'] : ['report', 'zombie dikhao', 'banda dikhao', 'follow', 'hold', 'come', 'antidote', 'lab kahan hai', 'help']).map((c) => `<button type="button" data-cmd="${c}">${c}</button>`).join('')}</div>
           <form class="gc-form" data-who="${w}"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="240" placeholder="${WHO[w].name} ko likho..." enterkeyhint="send"><button type="submit">Bhejo</button></form>
         </section>`).join('')}
-      </div></div>`;
+      </div></div>
+      <div class="gc-export" hidden><div class="gc-export-note">Yeh poori chat + masle hain. "Copy" dabao aur Claude ke chat mein paste karo.</div><textarea readonly spellcheck="false"></textarea><div class="gc-export-btns"><button type="button" class="gc-copy">Copy</button><button type="button" class="gc-export-x">Band</button></div></div>`;
     document.body.appendChild(p); this.panel = p; this.track = p.querySelector('.gc-track');
     p.querySelector('.gc-x').addEventListener('click', () => this.hide());
+    p.querySelector('.gc-export-x').addEventListener('click', () => { p.querySelector('.gc-export').hidden = true; });
+    p.querySelector('.gc-copy').addEventListener('click', () => this.copyExport());
     p.querySelectorAll('.gc-nav').forEach((b) => b.addEventListener('click', () => this.go(this.page + Number(b.dataset.nav))));
     p.querySelectorAll('.gc-chips button').forEach((b) => b.addEventListener('click', () => { const who = b.closest('.gc-page').dataset.who; this.submit(who, b.dataset.cmd); }));
     p.querySelectorAll('.gc-form').forEach((f) => {
@@ -168,6 +171,7 @@ export class GokuChat {
   }
 
   submit(w, text) {
+    if (/^(export|copy|nakal|chat copy|chat export|save chat)$/i.test(text.trim())) { this.showExport(); return; }
     this.say(w, 'me', text);
     let reply = null;
     try { reply = this.runCommand(w, text); } catch (e) { reply = 'Command chalate waqt galti: ' + (e && e.message); }
@@ -180,6 +184,40 @@ export class GokuChat {
     }
     this.queueInbox(w, text, null);
     this.say(w, 'them', `Likh liya (inbox #${this.inbox.length}). Yeh command nahi hai; asli GOKU online hone par padhega.`);
+  }
+
+  /** everything the player asked + what came back + open tickets, as plain text to paste to the real GOKU (Claude).
+   *  The chat lives only in this browser, so this is the way it reaches Claude. */
+  buildExport() {
+    const L = []; const cut = (t, n) => { t = String(t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+    const when = this.weather ? `${String(Math.floor(this.weather.hour)).padStart(2, '0')}:${String(Math.floor((this.weather.hour % 1) * 60)).padStart(2, '0')}` : '?';
+    L.push(`OPERATION ZERO chat export | game time ${when} | ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`);
+    let unclear = 0, nQ = 0;
+    for (const w of ['goku', 'apex']) {
+      const log = this.chat[w] || []; L.push('', `== ${WHO[w].name} page: tumhare sawal aur jawab ==`);
+      for (let i = 0; i < log.length; i++) {
+        if (log[i].from !== 'me') continue; nQ++;
+        const a = []; for (let j = i + 1; j < log.length && log[j].from !== 'me' && a.length < 3; j++) a.push(cut(log[j].text, 180));
+        const bad = a.some((x) => /Poori tarah samajh nahi paya|samajh nahi/i.test(x)); if (bad) unclear++;
+        L.push(`Q${bad ? ' [SAMAJH NAHI AAYA]' : ''}: ${cut(log[i].text, 240)}`); for (const x of a) L.push('   A: ' + x);
+      }
+    }
+    L.push('', `== Kul ${nQ} sawal, ${unclear} samajh nahi aaye ==`);
+    const tk = (this.brain && this.brain.tickets) || [];
+    L.push('', `== Masle / tickets (${tk.length}) ==`);
+    for (const t of tk.slice(-40)) L.push(`#${t.id} [${(t.severity || '-').toUpperCase()}] ${t.area || t.subject}${t.unclear ? ' [samajh nahi aaya]' : ''} ${t.status}: ${cut(t.text, 160)}${t.measured ? ` | naapa ${cut(t.measured, 80)}` : ''}${t.expected ? ` | asli ${cut(t.expected, 60)}` : ''}${t.pos ? ` @ ${t.pos.x},${t.pos.z}` : ''}`);
+    const st = this.brain && this.brain.selfStats; if (st) L.push('', `== Khud-jaanch: ${st.runs} baar, ${st.found} masle mile, ${st.healed} khud theek, aakhri baar ${st.lastChecked} cheezein ==`);
+    return L.join('\n');
+  }
+  showExport() {
+    const box = this.panel.querySelector('.gc-export'); const ta = box.querySelector('textarea'); ta.value = this.buildExport(); box.hidden = false; ta.scrollTop = 0;
+    box.querySelector('.gc-export-note').textContent = 'Yeh poori chat + masle hain. "Copy" dabao aur Claude ke chat mein paste karo.';
+  }
+  copyExport() {
+    const box = this.panel.querySelector('.gc-export'), ta = box.querySelector('textarea'), note = box.querySelector('.gc-export-note');
+    const done = (ok) => { note.textContent = ok ? 'Copy ho gaya. Ab Claude ke chat mein paste karo.' : 'Copy nahi hua: text par dabao, sab select karo aur khud copy karo.'; };
+    const fallback = () => { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch (_) { done(false); } };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), fallback); else fallback(); } catch (_) { fallback(); }
   }
 
   /** the partners speak one after another (bubble above their head + both chat pages) */

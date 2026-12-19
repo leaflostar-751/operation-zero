@@ -2,6 +2,13 @@
   "about": "GOKU / Claude ke asli kaam ki list. Har entry git history se hai.",
   "entries": [
     {
+      "id": "OZ-048",
+      "date": "2026-12-19",
+      "status": "bana, software graphics par test hua",
+      "title": "Chat export: apni poori chat Claude ko bhejo",
+      "detail": "Chat mein \"export\" likho (ya export wala button dabao). Tumhare sare sawal, GOKU/APEX ke jawab aur masle ek text mein aate hain, jo samajh nahi aaya uspe [SAMAJH NAHI AAYA] likha hota hai. Copy dabao aur Claude ke chat mein paste karo, wahi dekh kar sab theek hoga."
+    },
+    {
       "id": "OZ-047",
       "date": "2026-12-19",
       "status": "bana, software graphics par test hua",

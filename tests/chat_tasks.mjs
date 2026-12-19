@@ -79,6 +79,15 @@ await page.waitForTimeout(9000);
 const chatTxt = await page.evaluate(() => window.__opzero.gokuChat.chat.goku.map((m) => m.text).join('\n'));
 check('chat window shows the BUG block', /BUG #\d+/.test(chatTxt) && /Naapa:/.test(chatTxt) && /Asli duniya:/.test(chatTxt), chatTxt.slice(0, 400));
 await page.screenshot({ path: OUT + '/chat_report.png' });
+// 10) export: everything he asked + answers + tickets as text to paste to Claude; a sentence the brain did not get is marked
+await page.evaluate(() => { const a = window.__opzero; a.gokuChat.submit('goku', 'zxqv blorp nonsense kuch'); });
+await page.waitForTimeout(6000);
+await page.evaluate(() => { window.__opzero.gokuChat.submit('goku', 'export'); });
+const ex = await page.evaluate(() => { const box = document.querySelector('#gc-panel .gc-export'); const ta = box.querySelector('textarea'); return { visible: !box.hidden, text: ta.value }; });
+check('export opens with questions, answers and tickets', ex.visible && /tumhare sawal aur jawab/.test(ex.text) && /Q: report/.test(ex.text) && /== Masle \/ tickets/.test(ex.text), ex.text.slice(0, 300));
+check('export marks the sentence the chat did not understand', /Q \[SAMAJH NAHI AAYA\]: zxqv blorp/.test(ex.text) && /Kul \d+ sawal, [1-9]\d* samajh nahi aaye/.test(ex.text), ex.text.split('\n').filter((l) => /SAMAJH|Kul/.test(l)).slice(0, 3));
+check('export text is not too long to paste (< 9000 chars)', ex.text.length < 9000, { len: ex.text.length });
+await page.screenshot({ path: OUT + '/chat_export.png' });
 await page.evaluate(() => { window.__OZ_GUN_DATA.p9.magSize = 15; const a = window.__opzero; a.gokuChat.hide(); });
 check('no page errors', errs.length === 0, errs.slice(0, 3));
 const failed = results.filter((x) => !x.ok); console.log(failed.length ? `RESULT: ${failed.length} FAILED` : 'RESULT: ALL PASS');

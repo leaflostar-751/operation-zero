@@ -183,7 +183,7 @@ export class PartnerBrain {
     // questions answered from state
     if (has('question') || subj.length) { const a = this.answer(me, other, t, subj, say); if (a) return { lines: L }; }
     // fallback: honest, keep the sentence, ask one thing
-    ticket = this.ticket(raw, subj[0] || 'general', '', 'queued'); this.last = { kind: 'note', subject: subj[0] || 'general', ticket: ticket.id };
+    ticket = this.ticket(raw, subj[0] || 'general', '', 'queued', { unclear: true, area: 'chat' }); this.last = { kind: 'note', subject: subj[0] || 'general', ticket: ticket.id };
     say(me, `Poori tarah samajh nahi paya, par likh liya (ticket #${ticket.id}). Asli GOKU (Claude) isse padhega.`);
     say(other, `Mujhe lagta hai tu ${subj.length ? subj.join('/') + ' ki baat kar raha hai' : 'kuch aur kehna chahta hai'}. Kya yeh masla hai, kaam hai ya sawal?`);
     return { lines: L, ticket };
