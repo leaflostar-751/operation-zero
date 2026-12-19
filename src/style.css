@@ -647,3 +647,9 @@ body.shop-open #player-hud, body.shop-open #gc-pin, body.shop-open #gc-panel, bo
 #gc-panel .gc-export-btns { display: flex; gap: 8px; }
 #gc-panel .gc-export-btns button { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 14px; cursor: pointer; }
 #gc-panel .gc-export-btns .gc-copy { background: #38bdf8; color: #04141f; border-color: #38bdf8; font-weight: 600; }
+
+/* the game switches text selection off everywhere; the chat (messages + export text) must be selectable and copyable */
+#gc-panel, #gc-panel .gc-msg, #gc-panel textarea, #gc-panel input { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+#gc-panel button { user-select: none; -webkit-user-select: none; }
+#gc-panel .gc-export-btns { flex-wrap: wrap; }
+#gc-panel .gc-export-btns button { flex: 1 1 30%; }

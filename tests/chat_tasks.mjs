@@ -87,6 +87,9 @@ const ex = await page.evaluate(() => { const box = document.querySelector('#gc-p
 check('export opens with questions, answers and tickets', ex.visible && /tumhare sawal aur jawab/.test(ex.text) && /Q: report/.test(ex.text) && /== Masle \/ tickets/.test(ex.text), ex.text.slice(0, 300));
 check('export marks the sentence the chat did not understand', /Q \[SAMAJH NAHI AAYA\]: zxqv blorp/.test(ex.text) && /Kul \d+ sawal, [1-9]\d* samajh nahi aaye/.test(ex.text), ex.text.split('\n').filter((l) => /SAMAJH|Kul/.test(l)).slice(0, 3));
 check('export text is not too long to paste (< 9000 chars)', ex.text.length < 9000, { len: ex.text.length });
+const sel = await page.evaluate(() => { const ta = document.querySelector('#gc-panel .gc-export textarea'); document.querySelector('#gc-panel .gc-selall').click(); const m = document.querySelector('#gc-panel .gc-msg'); return { ta: getComputedStyle(ta).userSelect, msg: getComputedStyle(m).userSelect, selLen: ta.selectionEnd - ta.selectionStart, len: ta.value.length }; });
+check('export text and chat messages can be selected (game turns selection off globally)', sel.ta === 'text' && sel.msg === 'text', sel);
+check('"Sab select" selects the whole export', sel.selLen === sel.len && sel.len > 100, sel);
 await page.screenshot({ path: OUT + '/chat_export.png' });
 await page.evaluate(() => { window.__OZ_GUN_DATA.p9.magSize = 15; const a = window.__opzero; a.gokuChat.hide(); });
 check('no page errors', errs.length === 0, errs.slice(0, 3));

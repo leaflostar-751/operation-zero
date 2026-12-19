@@ -58,11 +58,13 @@ export class GokuChat {
           <form class="gc-form" data-who="${w}"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="240" placeholder="${WHO[w].name} ko likho..." enterkeyhint="send"><button type="submit">Bhejo</button></form>
         </section>`).join('')}
       </div></div>
-      <div class="gc-export" hidden><div class="gc-export-note">Yeh poori chat + masle hain. "Copy" dabao aur Claude ke chat mein paste karo.</div><textarea readonly spellcheck="false"></textarea><div class="gc-export-btns"><button type="button" class="gc-copy">Copy</button><button type="button" class="gc-export-x">Band</button></div></div>`;
+      <div class="gc-export" hidden><div class="gc-export-note">Yeh poori chat + masle hain. "Copy" dabao aur Claude ke chat mein paste karo.</div><textarea readonly spellcheck="false"></textarea><div class="gc-export-btns"><button type="button" class="gc-copy">Copy</button><button type="button" class="gc-selall">Sab select</button><button type="button" class="gc-export-x">Band</button></div></div>`;
     document.body.appendChild(p); this.panel = p; this.track = p.querySelector('.gc-track');
     p.querySelector('.gc-x').addEventListener('click', () => this.hide());
     p.querySelector('.gc-export-x').addEventListener('click', () => { p.querySelector('.gc-export').hidden = true; });
     p.querySelector('.gc-copy').addEventListener('click', () => this.copyExport());
+    p.querySelector('.gc-selall').addEventListener('click', () => this.selectExport());
+    { const ta = p.querySelector('.gc-export textarea'); for (const ev of ['keydown', 'keyup', 'keypress']) ta.addEventListener(ev, (e) => e.stopPropagation()); ta.addEventListener('focus', () => { try { ta.setSelectionRange(0, ta.value.length); } catch (_) { /* ignore */ } }); }
     p.querySelectorAll('.gc-nav').forEach((b) => b.addEventListener('click', () => this.go(this.page + Number(b.dataset.nav))));
     p.querySelectorAll('.gc-chips button').forEach((b) => b.addEventListener('click', () => { const who = b.closest('.gc-page').dataset.who; this.submit(who, b.dataset.cmd); }));
     p.querySelectorAll('.gc-form').forEach((f) => {
@@ -213,10 +215,15 @@ export class GokuChat {
     const box = this.panel.querySelector('.gc-export'); const ta = box.querySelector('textarea'); ta.value = this.buildExport(); box.hidden = false; ta.scrollTop = 0;
     box.querySelector('.gc-export-note').textContent = 'Yeh poori chat + masle hain. "Copy" dabao aur Claude ke chat mein paste karo.';
   }
+  selectExport() {
+    const box = this.panel.querySelector('.gc-export'), ta = box.querySelector('textarea'), note = box.querySelector('.gc-export-note');
+    ta.readOnly = false; ta.focus(); try { ta.setSelectionRange(0, ta.value.length); ta.select(); } catch (_) { /* ignore */ } ta.readOnly = true;
+    note.textContent = 'Sab select ho gaya. Ab text par dabaye rakho (phone) ya Ctrl+C dabao, phir "Copy" / "Paste" chuno.';
+  }
   copyExport() {
     const box = this.panel.querySelector('.gc-export'), ta = box.querySelector('textarea'), note = box.querySelector('.gc-export-note');
     const done = (ok) => { note.textContent = ok ? 'Copy ho gaya. Ab Claude ke chat mein paste karo.' : 'Copy nahi hua: text par dabao, sab select karo aur khud copy karo.'; };
-    const fallback = () => { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch (_) { done(false); } };
+    const fallback = () => { try { ta.readOnly = false; ta.focus(); ta.setSelectionRange(0, ta.value.length); ta.select(); const ok = document.execCommand('copy'); ta.readOnly = true; done(ok); } catch (_) { ta.readOnly = true; done(false); } };
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), fallback); else fallback(); } catch (_) { fallback(); }
   }
 
