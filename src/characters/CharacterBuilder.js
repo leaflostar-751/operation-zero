@@ -875,6 +875,7 @@ function buildModelHumanoid(group, B, { outfit, zombie, seed, female, tone, def,
     setNear(near) { api.setShadow(near); api._near = near; }
   };
   for (const k of Object.keys(B)) B[k].userData.rest = B[k].quaternion.clone();
+  if (B.Hips) B.Hips.userData.restPos = B.Hips.position.clone();
   api.setInfection(zombie ? 1 : 0);
   return api;
 }
@@ -945,6 +946,7 @@ export function buildHumanoid({ outfit = 'operator', zombie = false, seed = 1, s
 
   // remember rest pose for procedural animators
   for (const k of Object.keys(B)) B[k].userData.rest = B[k].quaternion.clone();
+  if (B.Hips) B.Hips.userData.restPos = B.Hips.position.clone();
   group.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;

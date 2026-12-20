@@ -125,6 +125,15 @@ export class Townsfolk {
     return list.find((q) => Math.hypot(q.x - hp.x, q.z - hp.z) < 100 && this.doorUsable(q) && !this.npcs.some((o) => o !== n && o.home && o.home.id === q.id)) || null;
   }
 
+  /** a house was blown up / pulled down: whoever lived there is outside again and looks for another home */
+  onHouseLost(id) {
+    for (const n of this.npcs) {
+      if (!n.home || n.home.id !== id) continue;
+      const h = n.home; n.home = null; n.route = null; n.path = null;
+      if (n.inside) { n.inside = false; n.group.visible = this.enabled; n.pos.x = h.doorX; n.pos.z = h.doorZ; }
+      n.state = 'pause'; n.waitT = 1.5;
+    }
+  }
   doorUsable(q) { if (q._ok === undefined) q._ok = q.route.every((p) => this.nav.freeAt(p.x, p.z, 0.4)); return q._ok; }
 
   nearestZombie(n) {

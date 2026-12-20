@@ -157,6 +157,8 @@ export class CityV2 {
     this.group = new THREE.Group(); this.group.name = 'cityV2'; scene.add(this.group);
     this.tiles = new Map(); this.pending = new Set(); this.chunks = new Map(); this.jobs = []; this.queued = new Set();
     this.roads = []; this.canal = { w: 60, sp: [] }; this.minor = []; this.bounds = null; this.stats = { buildings: 0, solids: 0 };
+    this.changes = new Map(); this.worldVersion = 0;   // demolished / redesigned houses (kept in the browser, so they stay changed after a reload)
+    try { const o = JSON.parse(localStorage.getItem('oz_world_changes_v1') || '{}'); for (const k of Object.keys(o)) this.changes.set(k, o[k]); } catch (_) { /* storage may be blocked */ }
     this._t = 0; this._tt = 0; this._tf = { x: 1e9, z: 1e9 };
     // weather / temperature inputs shared with the shaders (set by WeatherSystem through setClimate): wind sways the trees, wetness darkens and glosses every surface
     this.env = { uTime: { value: 0 }, uWind: { value: 0.25 }, uWinOn: { value: 0 }, uWinGlow: { value: 1.25 } }; this._wet = 0; this._wetMats = [];
@@ -341,7 +343,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     this.chunks.set(k, { solids, entries: null, cx: (ix + 0.5) * TILE, cz: (iz + 0.5) * TILE, hash });
     t.hash = hash;
     if (rb) t.road = this._roadMesh(rb);
-    this.tiles.set(k, t);
+    this.tiles.set(k, t); this._applyChanges(t);
     this._tf.x = this._tf.z = 1e9;   // a tile that arrives while the player stands still must get its trees / lamps / parked cars at once (found by GOKU: after a teleport the new tile stayed bare until the player moved 4 m)
   }
 
@@ -377,6 +379,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     if (lod === 0) {
       const list = [], m = new THREE.Matrix4(), e = new THREE.Euler();
       for (const bi of cell.bs) {
+        if (t.dead && t.dead.has(bi)) continue;
         const b = t.b[bi], type = this.types[b[6]];
         const g = buildHouse(type, { seed: b[7], lod: 0, w: b[3], d: b[4], floors: b[5], col: this._wall(type, b[7]), plot: !b[8] });
         m.compose(new THREE.Vector3(b[0], 0, b[1]), new THREE.Quaternion().setFromEuler(e.set(0, b[2], 0)), new THREE.Vector3(1, 1, 1)); g.applyMatrix4(m);
@@ -386,7 +389,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
       return g;
     }
     const out = new Out();
-    for (const bi of cell.bs) { const b = t.b[bi], type = this.types[b[6]]; simpleHouse(out, b, lod, type, this._wall(type, b[7]), this._roofHex(b[7])); }
+    for (const bi of cell.bs) { if (t.dead && t.dead.has(bi)) continue; const b = t.b[bi], type = this.types[b[6]]; simpleHouse(out, b, lod, type, this._wall(type, b[7]), this._roofHex(b[7])); }
     return out.P.length ? out.geometry() : null;
   }
 
@@ -560,6 +563,7 @@ float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
       const t = this.tiles.get(key(ix + a, iz + b)); if (!t) continue;
       for (let i = 0; i < t.b.length; i++) {
+        if (t.dead && t.dead.has(i)) continue;
         const q = t.b[i], type = this.types[q[6]]; if (type === 'farm_shed' || type === 'grey_structure') continue;
         const d = Math.hypot(q[0] - x, q[1] - z); if (d > r) continue;
         const ry = q[2], w = q[3], dd = q[4], hd = dd / 2, sn = Math.sin(ry), cs = Math.cos(ry);
@@ -574,6 +578,58 @@ float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     }
     return out.sort((p, q) => p.dist - q.dist);
   }
+
+  /* ------------------------------------------------------------ demolish / redesign (a house can be blown up or rebuilt while the game runs) */
+  _house(id) { const [k, i] = String(id).split(':'); const t = this.tiles.get(k); if (!t) return null; const bi = +i, b = t.b[bi]; return b ? { t, bi, b } : null; }
+  _heightOf(b) { const type = this.types[b[6]]; return HEIGHT_FLOORS(type, b[5]) + (PITCHED.has(type) ? 1.6 : 0); }
+  _findBodySolid(t, b) { const ch = this.chunks.get(t.k); return ch ? ch.solids.find((sd) => Math.abs(sd[0] - b[0]) < 1e-6 && Math.abs(sd[2] - b[1]) < 1e-6 && Math.abs(sd[3] - b[3] / 2) < 1e-6 && Math.abs(sd[5] - b[4] / 2) < 1e-6 && sd[1] > 0.5) : null; }
+  _dropBodySolid(t, b) {
+    const ch = this.chunks.get(t.k), sd = this._findBodySolid(t, b); if (!ch || !sd) return false;
+    ch.solids.splice(ch.solids.indexOf(sd), 1); for (const l of t.hash.values()) { const i = l.indexOf(sd); if (i >= 0) l.splice(i, 1); }
+    if (ch.entries) { for (const e of ch.entries) this.physics.removeEntry(e); ch.entries = null; }     // update() makes the colliders again from the shorter list
+    return true;
+  }
+  _addBodySolid(t, b) {
+    const ch = this.chunks.get(t.k); if (!ch) return; const H = this._heightOf(b), sd = [b[0], H / 2, b[1], b[3] / 2, H / 2, b[4] / 2, b[2]]; ch.solids.push(sd);
+    const rad = Math.hypot(b[3], b[4]) / 2 + 2.6;
+    for (let i = Math.floor((b[0] - rad) / 12); i <= Math.floor((b[0] + rad) / 12); i++) for (let j = Math.floor((b[1] - rad) / 12); j <= Math.floor((b[1] + rad) / 12); j++) { const hk = i + ',' + j; let l = t.hash.get(hk); if (!l) t.hash.set(hk, (l = [])); l.push(sd); }
+    if (ch.entries) { for (const e of ch.entries) this.physics.removeEntry(e); ch.entries = null; }
+  }
+  _rebuildCellOf(t, bi) {
+    for (const c of t.cells.values()) if (c.bs.includes(bi)) {
+      if (c.lod < 0) return; this._demN = (this._demN || 0) + 1; const jk = t.k + '|dem' + this._demN; this.queued.add(jk); this.jobs.unshift({ t, cell: c, lod: c.lod, jk, d: 0 }); return;
+    }
+  }
+  /** blow a house up: it leaves the picture and the collision list at once; returns what the effects need (centre, size, height) */
+  demolish(id) {
+    const h = this._house(id); if (!h || (h.t.dead && h.t.dead.has(h.bi))) return null; const { t, bi, b } = h;
+    const info = { id, x: b[0], z: b[1], yaw: b[2], w: b[3], d: b[4], floors: b[5], type: this.types[b[6]], height: this._heightOf(b) };
+    (t.dead || (t.dead = new Set())).add(bi); this._dropBodySolid(t, b); this._rebuildCellOf(t, bi); this.worldVersion = (this.worldVersion || 0) + 1;
+    this.changes.set(id, { dead: true }); this._saveChanges();
+    return info;
+  }
+  /** give a destroyed (or standing) house a new look: other floor count, colour and roof */
+  redesign(id) {
+    const h = this._house(id); if (!h) return null; const { t, bi, b } = h, wasDead = !!(t.dead && t.dead.has(bi));
+    if (!wasDead) this._dropBodySolid(t, b);
+    const old = { floors: b[5], seed: b[7] }, r = Math.random();
+    b[5] = Math.max(1, Math.min(4, b[5] + (r < 0.4 ? 1 : r < 0.75 ? -1 : 0))); b[7] = (Math.imul(b[7] | 0, 7919) + 104729 + Math.floor(Math.random() * 90000)) % 1000003;
+    if (t.dead) t.dead.delete(bi); this._addBodySolid(t, b); this._rebuildCellOf(t, bi); this.worldVersion = (this.worldVersion || 0) + 1;
+    this.changes.set(id, { floors: b[5], seed: b[7] }); this._saveChanges();
+    return { id, x: b[0], z: b[1], yaw: b[2], w: b[3], d: b[4], floors: b[5], type: this.types[b[6]], height: this._heightOf(b), was: old };
+  }
+  _saveChanges() { try { const o = {}; for (const [k, v] of this.changes) o[k] = v; localStorage.setItem('oz_world_changes_v1', JSON.stringify(o)); } catch (_) { /* ignore */ } }
+  /** a tile that streams in again gets its earlier changes back */
+  _applyChanges(t) {
+    if (!this.changes.size) return; const pre = t.k + ':';
+    for (const [id, c] of this.changes) {
+      if (!id.startsWith(pre)) continue; const bi = +id.slice(pre.length), b = t.b[bi]; if (!b) continue;
+      this._dropBodySolid(t, b);
+      if (c.dead) { (t.dead || (t.dead = new Set())).add(bi); continue; }
+      if (c.floors) b[5] = c.floors; if (c.seed) b[7] = c.seed; this._addBodySolid(t, b);
+    }
+  }
+  isDestroyed(id) { const h = this._house(id); return !!(h && h.t.dead && h.t.dead.has(h.bi)); }
 
   /* ------------------------------------------------------------ per frame */
   /** Flat ground/road surfaces mirror the sky at grazing angles (asphalt looked like the tan horizon). Give them their own, weaker

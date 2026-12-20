@@ -18,6 +18,7 @@ import { SettingsMenu } from './ui/SettingsMenu.js';
 import { TestChecklist } from './ui/TestChecklist.js';
 import { Minimap } from './ui/Minimap.js';
 import { installOzDebug } from './debug/OzDebug.js';
+import { Workout } from './game/Workout.js';
 import { GokuPartner, installGokuApi } from './ai/GokuPartner.js';
 import { GokuChat } from './ui/GokuChat.js';
 import { Townsfolk } from './ai/Townsfolk.js';
@@ -173,6 +174,7 @@ class OperationZeroApp {
     // townsfolk: people who walk the streets by day and lock themselves into their houses at night; zombies take the night (ZombieSystem)
     this.townsfolk = new Townsfolk({ scene: this.scene, physics: this.physics, hero: this.hero, weather: this.weather, zombies: this.zombies, getCity: () => this.world.city, assetLoader: this.assetLoader, max: this.activeTierName === 'LOW' ? 3 : this.activeTierName === 'MEDIUM' ? 5 : 7 });
     this.zombies.weather = this.weather;
+    this.workout = new Workout({ scene: this.scene, hero: this.hero, combat: this.combat, goku: this.goku, apex: this.apex, zombies: this.zombies, vehicles: this.vehicles });
     this.gokuChat = new GokuChat({ goku: this.goku, apex: this.apex, weather: this.weather, input: this.input, hero: this.hero, combat: this.combat });
     // GOKU and APEX talk to each other (bubbles + both chat pages) and inspect what is around the hero
     this.partnerTalk = new PartnerTalk({ goku: this.goku, apex: this.apex, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, vehicles: this.vehicles, getCity: () => this.world.city, chat: this.gokuChat });
@@ -289,6 +291,7 @@ class OperationZeroApp {
     p.zombie = p.infect = p.vehicle = p.stow = false;
 
     step.handbrake = s.handbrake;
+    if (this.workout) this.workout.fixedStep(step);
     if (this.testChecklist.visible || this.settingsMenu.visible || (this.gunShop && this.gunShop.open)) {
       // menus pause gameplay input (character stands still, no accidental shots)
       step.moveX = step.moveY = 0;
@@ -355,6 +358,7 @@ class OperationZeroApp {
     }
     this.hero.applyInterpolation(alpha);
     this.combat.updateFrame(dt);
+    this.workout?.frame(dt);
     this.zombies.updateFrame(dt);
     this.goku?.update(dt);
     this.apex?.update(dt);
