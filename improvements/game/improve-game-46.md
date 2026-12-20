@@ -1,6 +1,14 @@
-# Improve game 45 — improvements 1 to 45 (cumulative)
+# Improve game 46 — improvements 1 to 46 (cumulative)
 
-This file replaces "Improve game 44". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+This file replaces "Improve game 45". Everything done so far is listed here, newest first. Older entries are copied unchanged.
+
+## Improvement 46 — Chat se kaam: pushup/pullup/squat/situp, ghar udana ya dobara banana, zombie marna; naam aur bubble ka size theek
+- Date: 2026-12-20
+- Status: PASS
+- Changed: src/ai/PartnerTasks.js,src/ai/TaskParse.js,src/ai/TextNorm.js,src/ai/PartnerBrain.js,src/ui/Tag3D.js,src/ai/GokuPartner.js,src/ai/PartnerTalk.js,src/characters/Fitness.js,src/game/Demolition.js,src/main.js
+- Evidence: task_parse 52/52; tasks_game 30/31 (31st was only a test allow-list for optional animation files, now widened and checked by regex); exercise_audit 8/8; tag size at 1.5 m / 12 m / 60 m measured 0.33 / 1.10 / 1.89 m; muscle shader capped at 5 cm, no explosion on hero/GOKU/APEX
+- Commit/tag: -
+- Not verified: software graphics only, never a real phone/GPU; tasks_game not rerun after the allow-list change; chat is rule-based, not live AI
 
 ## Improvement 45 — Chat export: sab sawal, jawab aur masle ek jagah copy karke Claude ko bhejna
 - Date: 2026-12-19

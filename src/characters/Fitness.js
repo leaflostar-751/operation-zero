@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 export const GROUPS = ['chest', 'arms', 'shoulders', 'back', 'legs', 'core'];
 const CAP = { chest: 0.26, arms: 0.30, shoulders: 0.22, back: 0.20, legs: 0.24, core: 0.12 };   // maximum extra width (fraction)
+const MAX_OUT = 0.05;   // the surface never moves more than 5 cm out, whatever the numbers say
 const K = 600;                                                                                      // weighted reps for 63% of the cap
 const KEY = 'oz_fitness_v1_';
 
@@ -34,10 +35,20 @@ export class Fitness {
   applyTo(model) {
     if (!model || !model.root) return false;
     if (!this._patched) this._patch(model);
+    const M = new THREE.Matrix4(), sc = new THREE.Vector3();
     for (const e of this._entries) {
-      const arr = e.mat.userData.muscle; if (!arr) continue;
+      const arr = e.mat.userData.muscle; if (!arr) continue; const mesh = e.mesh, sk = mesh.skeleton;
+      mesh.updateWorldMatrix(true, true);
       for (let i = 0; i < arr.length; i++) arr[i] = 0;
-      e.mesh.skeleton.bones.forEach((b, i) => { if (i < arr.length) arr[i] = this.amountFor(b.name) / e.worldScale; });
+      sk.bones.forEach((b, i) => {
+        if (i >= arr.length) return;
+        const want = Math.min(MAX_OUT, this.amountFor(b.name)); if (want <= 0) return;
+        // metres of the world per ONE unit of the vertex data of this mesh, for this bone. Models differ (one is in metres, one in centimetres, the
+        // skeleton can carry the scale ...), so it is read from the real skinning matrices: world = meshWorld * bindInverse * boneWorld * boneInverse * bind
+        M.copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(b.matrixWorld).multiply(sk.boneInverses[i]).multiply(mesh.bindMatrix);
+        sc.setFromMatrixScale(M); const k = Math.max(1e-6, (sc.x + sc.y + sc.z) / 3);
+        arr[i] = want / k; e.k = k;
+      });
     }
     return true;
   }
@@ -71,7 +82,7 @@ export class Fitness {
         };
         m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|muscle1';
         m.needsUpdate = true;
-        this._entries.push({ mesh: o, mat: m, worldScale: Math.max(1e-4, ws.x) });
+        this._entries.push({ mesh: o, mat: m, k: 1 });
       }
     });
   }

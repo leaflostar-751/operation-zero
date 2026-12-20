@@ -202,7 +202,7 @@ export class Story {
     const hp = this.hero.position, z = this.nearestZombie(14);
     // APEX: goes to the lab while the antidote is cooking (and nothing is attacking)
     if (this.apex && this.apex.ready && this.apex.enabled) {
-      const want = this.s.synth && this.lab && !z;
+      const want = this.s.synth && this.lab && !z && this.apex.mode !== 'exercise' && this.apex.mode !== 'hunt' && !(this.busyPartner && this.busyPartner('apex'));
       if (want && this.dist2lab(this.apex.pos) > 6 && this.apex.mode !== 'goto') this.apex.command({ type: 'goto', x: this.lab.doorX, z: this.lab.doorZ });
       else if (!want && this.apex.mode === 'goto' && this._apexLab) this.apex.command({ type: 'follow' });
       this._apexLab = want;
@@ -216,7 +216,7 @@ export class Story {
       this.heroIdleT = moving || z ? 0 : this.heroIdleT + dt;
       const needs = this.tasks.goku.some((t) => !t.done && (t.kind === 'meters' || t.kind === 'inspections'));
       if (this.gokuPatrolT > 0) { this.gokuPatrolT -= dt; if (this.gokuPatrolT <= 0 || z || Math.hypot(this.goku.pos.x - (this._patrol?.x ?? 0), this.goku.pos.z - (this._patrol?.z ?? 0)) < 3) { this.gokuPatrolT = 0; this.goku.command({ type: 'follow' }); } }
-      else if (needs && this.heroIdleT > 8 && this.goku.mode === 'follow') {
+      else if (needs && this.heroIdleT > 8 && this.goku.mode === 'follow' && !(this.busyPartner && this.busyPartner('goku'))) {
         const a = Math.random() * Math.PI * 2, d = 25 + Math.random() * 25, c = this.city(); const x = hp.x + Math.sin(a) * d, zz = hp.z + Math.cos(a) * d;
         if (!(c && c.hitsBuilding && c.hitsBuilding(x, zz))) { this._patrol = { x, z: zz }; this.gokuPatrolT = 40; this.goku.command({ type: 'goto', x, z: zz }); this.heroIdleT = 0; }
       }

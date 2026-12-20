@@ -4,6 +4,7 @@
 //   - inspection every ~20 s: houses that overlap each other (map data), townsfolk that cannot reach their door, tyres that do not touch
 //     the road. A finding is spoken, written to GOKU's notes (red dot) once, with the position.
 // Honest limits: the lines are written in advance (not a live AI); the findings are real measurements of the running game.
+import { keepReadable } from '../ui/Tag3D.js';
 import * as THREE from 'three';
 import { phaseOf } from '../world/DayPhase.js';
 
@@ -49,7 +50,7 @@ export class PartnerTalk {
     g.beginPath(); g.moveTo(x0 + r, y0); g.arcTo(x0 + w0, y0, x0 + w0, y0 + h, r); g.arcTo(x0 + w0, y0 + h, x0, y0 + h, r); g.arcTo(x0, y0 + h, x0, y0, r); g.arcTo(x0, y0, x0 + w0, y0, r); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.textBaseline = 'top'; lines.forEach((l, i) => g.fillText(l, x0 + 18, y0 + 12 + i * 32));
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sprite.scale.set(2.6, 0.8125, 1); sprite.position.y = 2.95; sprite.renderOrder = 999;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sprite.scale.set(2.6, 0.8125, 1); sprite.position.y = 2.95; sprite.renderOrder = 999; keepReadable(sprite);
     p.group.add(sprite); this.bubbles[w] = { sprite, t: 3.2 + text.length * 0.045 };
   }
 

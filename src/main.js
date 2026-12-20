@@ -19,6 +19,8 @@ import { TestChecklist } from './ui/TestChecklist.js';
 import { Minimap } from './ui/Minimap.js';
 import { installOzDebug } from './debug/OzDebug.js';
 import { Workout } from './game/Workout.js';
+import { Demolition } from './game/Demolition.js';
+import { PartnerTasks } from './ai/PartnerTasks.js';
 import { GokuPartner, installGokuApi } from './ai/GokuPartner.js';
 import { GokuChat } from './ui/GokuChat.js';
 import { Townsfolk } from './ai/Townsfolk.js';
@@ -190,6 +192,9 @@ class OperationZeroApp {
     this.armory.shop = this.gunShop; this.story.armory = this.armory; this.features.gunShop = true;
     this.story.talk = this.partnerTalk; this.townsfolk.story = this.story; this.zombies.onDeath = (z) => this.story.onZombieDeath(z);
     this.partnerBrain = new PartnerBrain({ story: this.story, talk: this.partnerTalk, goku: this.goku, apex: this.apex, hero: this.hero, weather: this.weather, zombies: this.zombies, townsfolk: this.townsfolk, vehicles: this.vehicles, combat: this.combat, wallet: this.wallet, features: this.features, getCity: () => this.world.city, getStats: () => { const i = this.renderer.instance.info; return { calls: i.render.calls, triangles: i.render.triangles, textures: i.memory.textures, geometries: i.memory.geometries }; } });
+    this.demolition = new Demolition({ scene: this.scene, getCity: () => this.world.city, ground: (x, z) => this.story.items.groundAt(x, z, this.hero.position.y), hero: this.hero, goku: this.goku, apex: this.apex, zombies: this.zombies, cameraController: this.cameraController, townsfolk: this.townsfolk });
+    this.partnerTasks = new PartnerTasks({ talk: this.partnerTalk, goku: this.goku, apex: this.apex, hero: this.hero, zombies: this.zombies, workout: this.workout, demolition: this.demolition, getCity: () => this.world.city, cameraController: this.cameraController, weather: this.weather, vehicles: this.vehicles }).attach();
+    this.partnerBrain.tasks = this.partnerTasks; this.story.busyPartner = (w) => this.partnerTasks.busyPartner(w);
     this.gokuChat.brain = this.partnerBrain; this.gokuChat.talk = this.partnerTalk;
     this.partnerBrain.onSelfTicket = (t) => this.gokuChat.queueInbox('goku', t.text, t);   // tickets found by the self-test also go to the inbox the real GOKU reads
     this.journal = new Journal({ story: this.story, wallet: this.wallet, weather: this.weather, townsfolk: this.townsfolk, brain: this.partnerBrain });
@@ -362,7 +367,7 @@ class OperationZeroApp {
     this.zombies.updateFrame(dt);
     this.goku?.update(dt);
     this.apex?.update(dt);
-    this.townsfolk?.update(dt); this.partnerTalk?.update(dt); this.story?.update(dt); this.partnerBrain?.update(dt); this.journal?.update(dt);
+    this.townsfolk?.update(dt); this.partnerTalk?.update(dt); this.story?.update(dt); this.partnerBrain?.update(dt); this.journal?.update(dt); this.partnerTasks?.tick(dt); this.demolition?.update(dt);
     this.cameraController.update(
       dt,
       s,

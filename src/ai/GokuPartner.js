@@ -6,6 +6,7 @@
 // Navigation: walks straight when the way is clear, otherwise follows an A* path around walls/buildings (NavGrid).
 // Honest limits (v1.1): invulnerable, melee only, no vehicles of its own. The real GOKU agent (Windows) is not in the browser;
 // it talks to this partner through window.__OZ_GOKU (status / notes / command).
+import { keepReadable } from '../ui/Tag3D.js';
 import * as THREE from 'three';
 import { buildHumanoid } from '../characters/CharacterBuilder.js';
 import { AnimationController } from '../characters/AnimationController.js';
@@ -49,7 +50,7 @@ export class GokuPartner {
     g.font = '700 38px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(8,16,24,0.55)'; g.fillRect(60, 8, 136, 48);
     g.fillStyle = this.tagColor; g.fillText(this.name, 128, 46);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); this.tag.scale.set(1.1, 0.28, 1); this.tag.position.y = 2.15; this.tag.renderOrder = 998;
+    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); this.tag.scale.set(1.1, 0.28, 1); this.tag.position.y = 2.15; this.tag.renderOrder = 998; keepReadable(this.tag);
     this.group.add(this.tag);
     this.placeNearHero();
     this.ready = true;
@@ -144,7 +145,7 @@ export class GokuPartner {
   // ------------------------------------------------------------------ command API (used by the real GOKU)
   command(c = {}) {
     if (c.type === 'follow' || c.type === 'explore' || c.type === 'hold') { if (this.exerciser && this.exerciser.active) this.exerciser.stop(); this.mode = c.type; this.waypoint = null; this.resetNav(); }
-    else if (c.type === 'goto' && Number.isFinite(c.x) && Number.isFinite(c.z)) { this.mode = 'goto'; this.waypoint = { x: c.x, z: c.z }; this.resetNav(); }
+    else if (c.type === 'goto' && Number.isFinite(c.x) && Number.isFinite(c.z)) { if (this.exerciser && this.exerciser.active) this.exerciser.stop(); this.mode = 'goto'; this.waypoint = { x: c.x, z: c.z }; this.resetNav(); }
     else if (c.type === 'exercise' && this.exerciser) {
       if (this.mode !== 'exercise') this.modeBefore = this.mode;
       this.mode = 'exercise'; this.waypoint = null; this.resetNav(); this.speed = 0;

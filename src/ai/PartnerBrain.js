@@ -12,8 +12,7 @@ import { RECIPE, ING } from '../game/Story.js';
 import { audit, formatFinding, vehicleCompare, personCompare } from './RealityCheck.js';
 
 const K = 'oz_tickets_v1';
-const DEV = { 'बग': 'bug', 'गेम': 'game', 'ज़ॉम्बी': 'zombie', 'जॉम्बी': 'zombie', 'ज़ोम्बी': 'zombie', 'गाड़ी': 'gaadi', 'सही': 'sahi', 'नहीं': 'nahi', 'ठीक': 'theek', 'कर': 'kar', 'क्या': 'kya', 'कैसे': 'kaise', 'चैट': 'chat', 'गन': 'gun', 'दिन': 'din', 'रात': 'raat', 'मिशन': 'mission', 'लैब': 'lab', 'एंटीडोट': 'antidote' };
-const norm = (s) => { let t = String(s).toLowerCase(); for (const k in DEV) t = t.split(k).join(' ' + DEV[k] + ' '); return t.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9?\s]/g, ' ').replace(/\s+/g, ' ').trim(); };
+import { norm } from './TextNorm.js';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const hhmm = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 const NAME = { goku: 'GOKU', apex: 'APEX' };
@@ -24,7 +23,7 @@ const RX = {
   identity: /(kaun ho|kon ho|tum kaun|aap kaun|who are you|apna naam|tum kya ho|kya kar sakte|kya kar sakti|what can you|kya kya kar|abilit|tum kaise kaam)/,
   status: /(kya kar rahe|kya kar rahi|kia kar rahe|kya chal raha|aaj ka kaam|kaam kya|task|plan|status|halat|progress|kitna hua|kahan tak|kya kiya)/,
   frustrated: /(bakwas|faltu|bekar|bekaar|time waste|useless|kuch nahi hua|kuch bhi nahi|kuch bhi sahi nahi|sab kharab|sab galat|pasand nahi|nahi acha|nahi achha|ghatiya|kaam nahi kar)/,
-  bug: /(glitch|bug|masla|masle|problem|issue|atk|atak|atka|atki|stuck|nahi chal|nahi chalta|nahi chalti|nahi ho raha|nahi hota|nahi dikh|crash|hang|freeze|ghus|ghuss|hawa me|hawa mein|flicker|float|ajeeb|ajib|galat|kharab|toot|broken|error|bhag nahi|ulta|clip|through|phans|phasa|sahi nahi|theek nahi|thik nahi|weird|lag)/,
+  bug: /(glitch|bug|masla|masle|problem|issue|atk|atak|atka|atki|stuck|nahi chal|nahi chalta|nahi chalti|nahi ho raha|nahi hota|nahi dikh|crash|hang|freeze|ghus|ghuss|hawa me|hawa mein|flicker|float|ajeeb|ajib|galat|kharab|toot|broken|error|bhag nahi|ulta|clip|through|phans|phasa|sahi nahi|theek nahi|thik nahi|weird|\blag\b|laggy|lagging)/,
   assign: /(kar do|karo|kar de|bana do|banao|bana de|add kar|add karo|dhoondo|dhundo|nikalo|nikal|laga do|lagao|improve|behtar|behter|sahi kar|theek kar|thik kar|ready kar|shuru kar|start|implement|chahiye|chahie|chaiye|dena|de do|kaam do|assign)/,
   question: /(\?|\bkya\b|\bkyun\b|\bkyu\b|\bkaise\b|\bkese\b|\bkab\b|\bkahan\b|\bkaha\b|\bkidhar\b|\bkitne\b|\bkitna\b|\bkitni\b|\bkaun\b|\bkonsa\b|\bwhich\b|\bwhat\b|\bwhere\b|\bwhen\b|\bhow\b|\bwhy\b)/,
   antidote: /(antidote|ilaaj|ilaj|dawa\b|dawai|cure|vaccine|vaccin|normal kar|insaan ban|theek ho)/,
@@ -153,6 +152,12 @@ export class PartnerBrain {
     if (has('thanks') && t.split(' ').length <= 8) { say(me, pick(['Shukriya! Khule masle: ' + this.tickets.filter((x) => x.status !== 'done').length + '.', 'Khushi hui. Ab agla kaam batao.'])); say(other, pick(['Dhyaan rakhna, kaam abhi baaqi hai.', 'Hum jo naapte hain wo hi likhte hain, tareef nahi.'])); return { lines: L }; }
     if (has('identity')) { this.identity(me, say); return { lines: L }; }
     if (has('frustrated')) { return this.frustrated(me, other, say, L); }
+    // orders: pushups, hunting zombies, bombing / rebuilding a house, stop, "what are you doing" -> real actions (PartnerTasks.js)
+    if (this.tasks) {
+      try {
+        if (this.tasks.handle(t, me, say, has('bug')) && !has('bug')) { this.last = { kind: 'task', subject: 'general' }; return { lines: L }; }
+      } catch (e) { say(me, 'Is kaam mein masla aa gaya: ' + (e && e.message)); return { lines: L }; }
+    }
     // things the partners can really DO in the game
     if (has('show')) { const r = this.showTarget(me, other, t, say, L, has('bug') || has('report')); if (r) return r; }
     if (has('report') && (!has('bug') || t.split(' ').length <= 4)) return this.realityReport(me, other, say, L, subj);

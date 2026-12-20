@@ -25,6 +25,9 @@ export class Demolition {
   emit(ev) { try { this.onEvent && this.onEvent(ev); } catch (e) { console.warn('[Demolition]', e); } }
   partner(who) { return who === 'apex' ? this.apex : this.goku; }
   busy(id) { return this.jobs.some((j) => j.house.id === id); }
+  /** a partner's job can still be called off before the fuse is lit / the old house is pulled down; returns how many were cancelled */
+  cancel(who) { let n = 0; for (const j of this.jobs.slice()) { if (j.who === who && (j.phase === 'walk' || j.phase === 'plant')) { this.finish(j); n++; } } return n; }
+  jobOf(who) { return this.jobs.find((j) => j.who === who) || null; }
 
   request(kind, house, who = 'goku') {
     if (!house || this.busy(house.id)) return null;
@@ -84,10 +87,10 @@ export class Demolition {
 
   // ---------------------------------------------------------------------------------------------------------- the bomb
   makeBomb(h) {
-    const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.28), new THREE.MeshStandardMaterial({ color: 0x3b4a3a, roughness: 0.7 }));
+    const g = new THREE.Group(); g.name = 'oz_bomb'; const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.28), new THREE.MeshStandardMaterial({ color: 0x3b4a3a, roughness: 0.7 }));
     body.position.y = 0.12; g.add(body); const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2200 })); led.position.set(0.12, 0.26, 0); g.add(led);
     for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0xb02a1a })); s.position.set(-0.12 + i * 0.12, 0.3, -0.05); g.add(s); }
-    const sprite = textSprite(String(FUSE)); sprite.position.y = 1.5; g.add(sprite);
+    const sprite = textSprite(String(FUSE)); sprite.position.y = 1.5; sprite.material.sizeAttenuation = false; sprite.scale.set(0.2, 0.075, 1); g.add(sprite);   // constant size on screen: the number must be readable from 40 m away
     const door = { x: h.doorX ?? h.x, z: h.doorZ ?? h.z }; const y = this.ground(door.x, door.z);
     g.position.set(door.x, y || 0, door.z); this.scene.add(g);
     return { group: g, led, sprite, lastSec: -1, pos: g.position };

@@ -17,6 +17,18 @@ export function makeTag(text, { color = '#ffffff', border = null, width = 2.4, f
   g.fillStyle = color; g.textBaseline = 'top'; lines.forEach((l, i) => g.fillText(l, x0 + 18, y0 + 13 + i * lh));
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(width, width * 192 / W, 1); s.renderOrder = 999; s.userData.tag = true;
+  keepReadable(s);
   return s;
+}
+/** Keeps a floating sprite readable: shrinks it when the camera is closer than 5 m, grows it (up to 2.2x) beyond 35 m.
+ *  Call after the sprite's base scale is set. */
+export function keepReadable(sprite) {
+  const bw = sprite.scale.x, bh = sprite.scale.y, p = new THREE.Vector3();
+  sprite.onBeforeRender = function (_r, _s, camera) {
+    this.getWorldPosition(p); const d = p.distanceTo(camera.position);
+    const k = d < 5 ? Math.max(0.25, d / 5) : d > 35 ? Math.min(2.2, d / 35) : 1;
+    if (Math.abs(this.scale.x - bw * k) > 1e-4) { this.scale.set(bw * k, bh * k, 1); this.updateMatrixWorld(true); }
+  };
+  return sprite;
 }
 export function disposeTag(s) { if (!s) return; if (s.parent) s.parent.remove(s); if (s.material) { if (s.material.map) s.material.map.dispose(); s.material.dispose(); } }
