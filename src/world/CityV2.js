@@ -70,7 +70,7 @@ const TREE_SWAY = `
     transformed.x += sin(a) * amp + sin(a * 2.3 + ph) * amp * 0.3; transformed.z += cos(a * 0.81 + 1.7) * amp * 0.7; }`;
 const MEDIAN_H = 0.16;   // median grass top: yo + 0.15 in map_plan/v2/road_mesh.py
 const WALLED = { crest_modern: 2.6, crest_classic: 1.2, bungalow: 1.5 };   // plot compound wall + gate (x of the gate centre from the house's left edge)
-/** flat-roof clutter every Pakistani roof has: 1-2 black water tanks, stair head (mumty) on tall blocks */
+/** flat-roof clutter that local roofs have: 1-2 black water tanks, stair head (mumty) on tall blocks */
 function roofFeatures(L, b, type, w, d, H, nf, wall, pitched) {
   if (pitched || type === 'grey_structure') return;
   const seed = b[7], tk = lin(rgb(0x1f2733)), hw = w / 2, hd = d / 2, r = (k) => hashI(seed * 13 + k);

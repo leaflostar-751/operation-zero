@@ -20,7 +20,7 @@ export const WEATHER_PRESETS = {
 };
 const ORDER = Object.keys(WEATHER_PRESETS);
 
-/** Gujranwala-like air temperature (deg C): night low / afternoon high per season (typical monthly extremes) */
+/** Hot-plains air temperature (deg C): night low / afternoon high per season (typical monthly extremes) */
 export const CLIMATE = {
   winter: { label: 'Winter', lo: 5, hi: 19 },
   spring: { label: 'Spring', lo: 16, hi: 30 },

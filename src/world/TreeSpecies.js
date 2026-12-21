@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { collect, M4, clump, limb, tube, rng, hash3, leafCards } from './TreeKit.js';
 
 /**
- * Regional tree species (Punjab / Gujranwala belt). Every species = ONE merged, vertex-coloured geometry
+ * Regional tree species (fictional-map belt). Every species = ONE merged, vertex-coloured geometry
  * (same format as Trees.js, drawn as InstancedMesh). lod 0 = near (~0.4-1.6k tris), lod 1 = far (~4x lighter).
  * Original shapes built from primitives; heights are real-world metres so they sit correctly next to houses.
  */
@@ -88,7 +88,7 @@ export function makeSpeciesGeos(lod = 0, opts = {}) {
   CARDS = !!opts.cards && !LO;
   const rnd = (s) => rng(s);
 
-  // ---------------- neem: short thick trunk, wide dark dome
+  // ---------------- neem: short thick trunk, wide dark rounded crown
   {
     const t = collect(), r = rnd(11);
     trunk(t, [[0, -0.2, 0], [0.05, 1.0, 0.03], [0.1, 2.0, 0], [0.12, 2.9, -0.05]], [0.66, 0.48, 0.4, 0.36], LO ? 6 : 9, barkFn(0.075, 0.18, 0.15, 0.06));
@@ -218,7 +218,7 @@ export function makeSpeciesGeos(lod = 0, opts = {}) {
     for (let k = 0; k < (LO ? 3 : 8); k++) { const a = r() * 6.28, d = 1.5 + r() * 4; t.push(limb([0, -3.6, 0], 0.03, 0.025, 3), M4(Math.cos(a) * d, 7.2, Math.sin(a) * d), barkFn(0.08, 0.12, 0.3), true); }
     out.banyan = t.build();
   }
-  // ---------------- mango: dense glossy dome
+  // ---------------- mango: dense glossy rounded crown
   {
     const t = collect(), r = rnd(81);
     trunk(t, [[0, -0.2, 0], [0.05, 0.9, 0], [0.12, 1.8, 0.05]], [0.55, 0.45, 0.4], LO ? 6 : 9, barkFn(0.06, 0.2, 0.12, 0.05));

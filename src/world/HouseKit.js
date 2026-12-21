@@ -421,7 +421,7 @@ T.farm_shed = (b, o) => {
 };
 
 /** Haystack / wheat-straw stack */
-T.haystack = (b, o) => {      // rectangular stack of straw bales (pyramid), NOT round: no dome-like shape anywhere
+T.haystack = (b, o) => {      // rectangular stack of straw bales (pyramid), NOT round: no rounded-cap shape anywhere
   const r = b.r, bw = 0.9, bh = 0.46, bd = 0.46, nx = 5, nz = 3;
   for (let l = 0; l < 6; l++) {
     const cx = nx - Math.floor(l * 0.8), cz = Math.max(1, nz - Math.floor(l * 0.5));
