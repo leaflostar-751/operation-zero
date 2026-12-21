@@ -1,3 +1,4 @@
+import { applyWetness } from '../world/Wetness.js';
 import * as THREE from 'three';
 import { MAP_BOUNDS } from '../world/CityData.js';
 import { buildVehicle, VEHICLE_INFO } from './VehicleModels.js';
@@ -267,7 +268,15 @@ export class VehicleSystem {
   spawn(type, x, z, yaw = 0, color) {
     const v = new Vehicle(this, type, x, z, yaw, color);
     this.vehicles.push(v);
+    if (this._wet > 0.004) applyWetness(v.group, this._wet);
     return v;
+  }
+
+  /** WeatherSystem calls this every frame; work happens only when the wetness changed */
+  setWetness(wet) {
+    if (Math.abs(wet - (this._wet || 0)) < 0.004) return;
+    this._wet = wet;
+    for (const v of this.vehicles) applyWetness(v.group, wet);
   }
 
   /** Remove a vehicle completely (scene, collider, geometry) - no leaks on despawn. */
@@ -299,10 +308,11 @@ export class VehicleSystem {
   }
 
   getPrompt() {
-    if (this.mode === 'driving') return this.active.speed < 3 ? `Exit ${this.active.info.name} (Y)` : null;
+    const key = (typeof document !== 'undefined' && document.body.classList.contains('touch')) ? 'tap CAR' : 'Y';
+    if (this.mode === 'driving') return this.active.speed < 3 ? `Exit ${this.active.info.name} (${key})` : null;
     if (this.mode !== 'foot') return null;
     const v = this.nearest();
-    return v ? `Enter ${v.info.name} (Y)` : null;
+    return v ? `Enter ${v.info.name} (${key})` : null;
   }
 
   // ------------------------------------------------------------------ fixed step
@@ -313,6 +323,7 @@ export class VehicleSystem {
     this.input.steer = step.moveX;
     this.input.hand = !!step.handbrake;
     this.input.nitro = !!step.sprint;
+    if (typeof document !== 'undefined') document.body.classList.toggle('driving', this.mode !== 'foot');   // phone layout swaps the buttons
 
     for (const v of this.vehicles) {
       v.lastImpact = 0;
@@ -570,6 +581,11 @@ export class VehicleSystem {
     this.mode = 'entering';
     this.t = 0;
     this.enterStart.copy(h.position);
+    this.duck = 0; this.sitBlend = 0; this.gripBlend = 0; this.footA = null; this.footB = null;
+    {   // where the hips will be once seated, so the hero sinks to exactly that height (no pop when he attaches to the seat)
+      const sw = v.model.seat.getWorldPosition(new THREE.Vector3());
+      this.hipsSeatY = sw.y + (v.bike ? 0.02 : 0.1);
+    }
     h.setExternalControl(true);
     h.setFirstPerson(false);
     this.cameraController.mode = 'THIRD_PERSON';
@@ -591,8 +607,9 @@ export class VehicleSystem {
       if (Math.hypot(dx, dz) > 0.1) h.yaw = Math.atan2(dx, dz);
       this.walkAnim(dt, Math.min(2.2, Math.hypot(dx, dz) / walkT));
     } else {
-      // turn to face the vehicle and sink into the seat
-      const k = smooth(clamp((this.t - walkT) / 0.8, 0, 1));
+      // turn to face along the vehicle, duck under the roof line and sink into the seat
+      const u = clamp((this.t - walkT) / 0.9, 0, 1);
+      const k = smooth(u);
       h.position.copy(door);
       const seatW = v.model.seat.getWorldPosition(this._v);
       const sit = this._v2.set(seatW.x, 0, seatW.z);
@@ -600,7 +617,9 @@ export class VehicleSystem {
       h.yaw += wrap(v.yaw - h.yaw) * Math.min(1, dt * 9);
       this.walkAnim(dt, 0);
       this.sitBlend = k;
-      if (this.t >= walkT + 0.8) {
+      this.duck = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), 0.7);   // bends over while crossing the door line, straightens when seated
+      if (!this.footA) this.captureFeet(true);
+      if (this.t >= walkT + 0.9) {
         this.finishEnter();
         return;
       }
@@ -630,7 +649,7 @@ export class VehicleSystem {
     const h = this.hero;
     const v = this.active;
     this.mode = 'driving';
-    this.sitBlend = 1;
+    this.sitBlend = 1; this.duck = 0; this.gripBlend = 0; this.footA = null;
     // parent the rider to the vehicle so everything stays rigidly attached
     v.group.attach(h.rootGroup);
     const seat = v.model.seat;
@@ -663,10 +682,15 @@ export class VehicleSystem {
     const v = this.active;
     this.scene.attach(h.rootGroup);
     h.hideCollider = false;
-    this.exitStart = h.rootGroup.position.clone();
-    this.exitStart.y = 0;
+    this.exitStart = h.rootGroup.position.clone();   // keeps the real (seated) height: it is eased down to the ground, never snapped
     this.exitEnd = this.findExitPoint(v);
+    this.exitYaw0 = v.yaw;
+    this.exitYaw1 = Math.atan2(this.exitEnd.x - this.exitStart.x, this.exitEnd.z - this.exitStart.z);   // face where he is walking
+    if (Math.hypot(this.exitEnd.x - this.exitStart.x, this.exitEnd.z - this.exitStart.z) < 0.2) this.exitYaw1 = v.yaw + Math.PI / 2;
+    this.hipsSeatY = v.model.seat.getWorldPosition(new THREE.Vector3()).y + (v.bike ? 0.02 : 0.1);
+    this.sitBlend = 1; this.duck = 0;
     h.yaw = h.rootGroup.rotation.y = v.yaw;
+    this.captureFeet(false);
     this.stepBrake = true;
   }
 
@@ -706,33 +730,82 @@ export class VehicleSystem {
     const h = this.hero;
     const v = this.active;
     this.t += dt;
-    const k = smooth(clamp(this.t / 0.7, 0, 1));
+    const u = clamp(this.t / 0.9, 0, 1);
+    const k = smooth(u);
     h.position.lerpVectors(this.exitStart, this.exitEnd, k);
-    h.position.y = 0;
-    h.yaw = v.yaw + (Math.PI / 2) * k;
+    h.position.y = this.exitStart.y * (1 - smooth(clamp(u * 1.6, 0, 1)));   // root eased down to the ground
+    h.yaw = this.exitYaw0 + wrap(this.exitYaw1 - this.exitYaw0) * k;
     h.rootGroup.position.copy(h.position);
     h.rootGroup.rotation.set(0, h.yaw, 0);
     h.rootGroup.updateMatrixWorld(true);
     this.walkAnim(dt, k < 1 ? 1.2 : 0);
-    // restore the free-standing rest pose gradually
-    h.bones.Hips.position.y += (0.96 - h.bones.Hips.position.y) * Math.min(1, dt * 12);
+    this.sitBlend = 1 - k;                                                   // hips rise from the seat to standing height
+    this.duck = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), 0.7);   // ducks out under the roof line, straightens outside
     v.driver = false;
-    if (this.t >= 0.7) {
+    if (this.t >= 0.9) {
       h.setExternalControl(false);
       h.teleportTo(h.position.x, 0, h.position.z, h.yaw);
       h.animController?.transitionTo('idle', 0.15);
       this.mode = 'foot';
-      this.active = null;
+      this.active = null; this.footA = null;
       this.cameraController.yaw = h.yaw + Math.PI;
     }
     h.prevPosition.copy(h.position);
     h.renderPosition.copy(h.position);
   }
 
+  /** Remember where the feet are now (and where they should end up) so the legs can fold with the hips instead of sinking into the ground. */
+  captureFeet(entering) {
+    const h = this.hero, b = h.bones, v = this.active;
+    h.rootGroup.updateMatrixWorld(true);
+    const A = { L: b.LeftFoot.getWorldPosition(new THREE.Vector3()), R: b.RightFoot.getWorldPosition(new THREE.Vector3()) };
+    const B = { L: new THREE.Vector3(), R: new THREE.Vector3() };
+    v.group.updateMatrixWorld(true);
+    const m = v.model;
+    if (entering) {
+      const L = (v.bike ? m.pegs.L : m.pedalPoints.rest), R = (v.bike ? m.pegs.R : m.pedalPoints.accel);
+      L.getWorldPosition(B.L); R.getWorldPosition(B.R);
+      this.footA = A; this.footB = B;
+    } else {
+      // leaving: from the pedals to the ground at the exit point, one foot either side of the line he walks on
+      const e = this.exitEnd, yaw = this.exitYaw1, sx = Math.cos(yaw) * 0.1, sz = -Math.sin(yaw) * 0.1;
+      B.L.set(e.x + sx, 0.04, e.z + sz); B.R.set(e.x - sx, 0.04, e.z - sz);
+      this.footA = A; this.footB = B;
+    }
+  }
+
+  /** Two-bone IK for both legs from where they were to where they must be: the knees fold as the hips sink or rise. */
+  foldLegs(v) {
+    if (!this.footA || !this.footB) return;
+    const h = this.hero, b = h.bones;
+    const k = this.mode === 'entering' ? smooth(clamp(this.sitBlend, 0, 1)) : smooth(clamp(1 - (this.sitBlend ?? 0), 0, 1));
+    const T = new THREE.Vector3(), yaw = h.yaw;
+    const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    for (const [sd, up, mid, foot, key] of [[1, b.LeftUpLeg, b.LeftLeg, b.LeftFoot, 'L'], [-1, b.RightUpLeg, b.RightLeg, b.RightFoot, 'R']]) {
+      T.lerpVectors(this.footA[key], this.footB[key], k);
+      const pole = fwd.clone().multiplyScalar(0.8).addScaledVector(UP, 0.25).addScaledVector(side, -sd * 0.15);
+      solveTwoBone(up, mid, foot, T, pole, 1);
+    }
+  }
+
+  /** If the head is inside the car's footprint it must stay under the roof: drop the hips by whatever it overshoots. */
+  clearRoof(v) {
+    const h = this.hero, b = h.bones;
+    if (v.bike || !b.Head || !b.Hips) return;   // a bike has no roof
+    h.rootGroup.updateMatrixWorld(true); v.group.updateMatrixWorld(true);
+    const hp = b.Head.getWorldPosition(this._v3);
+    const l = v.group.worldToLocal(hp.clone());
+    const roof = 2 * v.he.y;
+    if (Math.abs(l.x) < v.he.x && Math.abs(l.z) < v.he.z) {
+      const over = hp.y + 0.13 - (roof - 0.05);
+      if (over > 0) { b.Hips.position.y -= over; h.rootGroup.updateMatrixWorld(true); }
+    }
+  }
+
   // ------------------------------------------------------------------ rider pose
   /** Call after hero.update each fixed step (a no-op when not riding). */
   applyPose(dt) {
-    void dt;
     const v = this.active;
     if (!v) return;
     const h = this.hero;
@@ -740,12 +813,19 @@ export class VehicleSystem {
     if (!b || !b.Hips) return;
     const m = v.model;
 
-    if (this.mode === 'entering' && this.t >= 0.9) {
-      // lower the hips into the seat while the legs fold
-      const k = this.sitBlend || 0;
-      b.Hips.position.y = 0.96 - 0.4 * k;
+    if ((this.mode === 'entering' && this.t >= 0.9) || this.mode === 'exiting') {
+      // sink into / rise out of the seat; bend over so the head stays under the roof while crossing the door line
+      const k = this.sitBlend || 0, d = this.duck || 0;
+      // entering: the root stays on the ground and the hips sink to seat height; exiting: the root is eased down instead, hips stay at 0.96
+      b.Hips.position.y = this.mode === 'entering' ? 0.96 + ((this.hipsSeatY ?? 0.5) - 0.96) * k : 0.96;
+      setRot(b.Spine, 0.62 * d, 0, 0);
+      setRot(b.Spine1, 0.5 * d, 0, 0);
+      setRot(b.Neck, -0.2 * d, 0, 0);
+      this.clearRoof(v);
+      this.foldLegs(v);
     }
     if (this.mode !== 'driving') return;
+    this.gripBlend = Math.min(1, (this.gripBlend ?? 1) + dt / 0.3);   // arms and legs ease onto the wheel and pedals instead of snapping
 
     h.rootGroup.updateMatrixWorld(true);
     const bike = v.bike;
@@ -770,6 +850,8 @@ export class VehicleSystem {
     const poleKnee = (sd) => worldFwd.clone().multiplyScalar(0.8).addScaledVector(UP, 0.2).addScaledVector(side, sd * 0.5);
     const poleElbow = (sd) => side.clone().multiplyScalar(sd * 0.9).addScaledVector(UP, -0.6);
 
+    if (!bike) this.clearRoof(v);   // a low car: sink into the seat instead of putting the head through the roof
+    const gb = this.gripBlend ?? 1;
     if (bike) {
       m.pegs.L.getWorldPosition(T);
       solveTwoBone(b.LeftUpLeg, b.LeftLeg, b.LeftFoot, T, poleKnee(1), 1);
@@ -789,9 +871,9 @@ export class VehicleSystem {
     // hands on the wheel / bars
     if (m.steeringWheel) m.steeringWheel.rotation.z = (v.steer / 0.5) * 2.4;
     m.handL.getWorldPosition(T);
-    solveTwoBone(b.LeftArm, b.LeftForeArm, b.LeftHand, T, poleElbow(1), 1);
+    solveTwoBone(b.LeftArm, b.LeftForeArm, b.LeftHand, T, poleElbow(1), gb);
     m.handR.getWorldPosition(T);
-    solveTwoBone(b.RightArm, b.RightForeArm, b.RightHand, T, poleElbow(-1), 1);
+    solveTwoBone(b.RightArm, b.RightForeArm, b.RightHand, T, poleElbow(-1), gb);
     // feet flat-ish
     rotateBoneAboutAxis(b.LeftFoot, new THREE.Vector3().copy(side).negate(), -0.25);
     rotateBoneAboutAxis(b.RightFoot, new THREE.Vector3().copy(side).negate(), -0.25);

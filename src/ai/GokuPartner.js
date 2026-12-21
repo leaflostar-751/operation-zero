@@ -6,9 +6,11 @@
 // Navigation: walks straight when the way is clear, otherwise follows an A* path around walls/buildings (NavGrid).
 // Honest limits (v1.1): invulnerable, melee only, no vehicles of its own. The real GOKU agent (Windows) is not in the browser;
 // it talks to this partner through window.__OZ_GOKU (status / notes / command).
+import { keepReadable } from '../ui/Tag3D.js';
 import * as THREE from 'three';
 import { buildHumanoid } from '../characters/CharacterBuilder.js';
 import { AnimationController } from '../characters/AnimationController.js';
+import { realLocomotionClips } from '../characters/ModelSkin.js';
 import { NavGrid } from './NavGrid.js';
 
 const STATES = [['idle', false], ['walk', false], ['run', false], ['sprint', false], ['jump', true], ['fall', false], ['land', true], ['crouch', false], ['crouch-walk', false], ['turn', false]];
@@ -18,8 +20,9 @@ const TAU = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
 export class GokuPartner {
-  constructor({ scene, physics, hero, zombies, vehicles, getCity, assetLoader }) {
-    Object.assign(this, { scene, physics, hero, zombies, vehicles, getCity, assetLoader });
+  /** name/role/slot make a second partner possible (APEX): same brain, own model, walks on the other side of the hero */
+  constructor({ scene, physics, hero, zombies, vehicles, getCity, assetLoader, name = 'GOKU', role = 'goku', outfit = 'survivor', slot = 2.4, tagColor = '#7cf0b4', logNotes = true }) {
+    Object.assign(this, { scene, physics, hero, zombies, vehicles, getCity, assetLoader, name, role, outfit, slot, tagColor, logNotes });
     this.enabled = true; this.mode = 'follow'; this.ready = false;
     this.pos = new THREE.Vector3(2, 0, 6); this.yaw = 0; this.speed = 0; this.yawRate = 0;
     this.target = null; this.attackCd = 0; this.attackT = 0; this.hitDone = false;
@@ -31,33 +34,33 @@ export class GokuPartner {
     this.heroSpd = 0; this._hpx = NaN; this._hpz = NaN;
     this.nav = null; this.pathBest = Infinity; this.path = []; this.pathGoal = null; this.planT = 0; this.planCd = 0; this.noPathT = 0;
     this.stats.plans = 0; this.stats.planMs = 0; this.stats.giveUps = 0;
-    try { this.notesList = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]').slice(-300); this.notesList.forEach((n) => this.noteSeen.add(n.key)); } catch (_) { /* storage may be blocked */ }
+    if (logNotes) try { this.notesList = JSON.parse(localStorage.getItem(NOTE_KEY) || '[]').slice(-300); this.notesList.forEach((n) => this.noteSeen.add(n.key)); } catch (_) { /* storage may be blocked */ }
   }
 
   async init() {
-    const built = buildHumanoid({ outfit: 'survivor', seed: 7 });
+    const built = buildHumanoid({ outfit: this.outfit, seed: 7, role: this.role });
     this.assetLoader.applyCharacterPBRMaterials(built.group);
     this.human = built; this.bones = built.bones;
     this.group = new THREE.Group(); this.group.add(built.group); this.scene.add(this.group);
     this.anim = new AnimationController(built.group, built.bones);
-    const clips = AnimationController.createSynthesizedMixamoClips(built.bones);
-    for (const [s, once] of STATES) this.anim.registerClip(s, clips[s], once);
+    AnimationController.registerAll(this.anim, built.bones, STATES.map(([state, once]) => ({ state, once })), realLocomotionClips(built.bones));
     this.anim.transitionTo('idle', 0.01);
     // name tag
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
     g.font = '700 38px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(8,16,24,0.55)'; g.fillRect(60, 8, 136, 48);
-    g.fillStyle = '#7cf0b4'; g.fillText('GOKU', 128, 46);
+    g.fillStyle = this.tagColor; g.fillText(this.name, 128, 46);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); this.tag.scale.set(1.1, 0.28, 1); this.tag.position.y = 2.15; this.tag.renderOrder = 998;
+    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); this.tag.scale.set(1.1, 0.28, 1); this.tag.position.y = 2.15; this.tag.renderOrder = 998; keepReadable(this.tag);
     this.group.add(this.tag);
     this.placeNearHero();
     this.ready = true;
     // chip shown only in the developer HUD (F1)
-    this.chip = document.createElement('div'); this.chip.id = 'goku-chip'; document.body.appendChild(this.chip);
+    if (this.logNotes) { this.chip = document.createElement('div'); this.chip.id = 'goku-chip'; document.body.appendChild(this.chip); }
   }
 
   // ------------------------------------------------------------------ notes
   note(type, detail, pos = this.pos) {
+    if (!this.logNotes) return;   // only GOKU keeps the glitch notes
     const key = `${type}:${Math.round(pos.x / 6)}:${Math.round(pos.z / 6)}`;
     const now = performance.now();
     if (this.noteSeen.has(key) || now - (this.lastNoteAt[type] || -1e9) < 3000) return;
@@ -69,7 +72,7 @@ export class GokuPartner {
 
   // ------------------------------------------------------------------ helpers
   placeNearHero() {
-    const h = this.hero.position, a = this.hero.yaw + 2.4;
+    const h = this.hero.position, a = this.hero.yaw + this.slot;
     this.pos.set(h.x + Math.sin(a) * 2.5, 0, h.z + Math.cos(a) * 2.5); this.speed = 0; this.groundSnap(true); this.resetNav();
   }
   groundSnap(force = false) {
@@ -127,6 +130,12 @@ export class GokuPartner {
     if (this.noPathT > 6) return { x: tx, z: tz, giveUp: true };
     return this.path.length ? this.path[0] : { x: tx, z: tz };
   }
+  /** the nearest living zombie within r metres of the partner (any distance from the hero), for hunting */
+  nearestZombieAny(r) {
+    let best = null, bd = r; const list = (this.zombies && this.zombies.zombies) || [];
+    for (const z of list) { if (!z.pos || z.state === 'dead' || z.remove || z.t < 0) continue; const d = Math.hypot(z.pos.x - this.pos.x, z.pos.z - this.pos.z); if (d < bd) { bd = d; best = z; } }
+    return best;
+  }
   nearestZombie() {
     let best = null, bd = 18; const list = (this.zombies && this.zombies.zombies) || [];
     for (const z of list) { if (!z.pos || z.state === 'dead') continue; const d = Math.hypot(z.pos.x - this.pos.x, z.pos.z - this.pos.z); if (d < bd && Math.hypot(z.pos.x - this.hero.position.x, z.pos.z - this.hero.position.z) < 26) { bd = d; best = z; } }
@@ -135,8 +144,18 @@ export class GokuPartner {
 
   // ------------------------------------------------------------------ command API (used by the real GOKU)
   command(c = {}) {
-    if (c.type === 'follow' || c.type === 'explore' || c.type === 'hold') { this.mode = c.type; this.waypoint = null; this.resetNav(); }
-    else if (c.type === 'goto' && Number.isFinite(c.x) && Number.isFinite(c.z)) { this.mode = 'goto'; this.waypoint = { x: c.x, z: c.z }; this.resetNav(); }
+    if (c.type === 'follow' || c.type === 'explore' || c.type === 'hold') { if (this.exerciser && this.exerciser.active) this.exerciser.stop(); this.mode = c.type; this.waypoint = null; this.resetNav(); }
+    else if (c.type === 'goto' && Number.isFinite(c.x) && Number.isFinite(c.z)) { if (this.exerciser && this.exerciser.active) this.exerciser.stop(); this.mode = 'goto'; this.waypoint = { x: c.x, z: c.z }; this.resetNav(); }
+    else if (c.type === 'exercise' && this.exerciser) {
+      if (this.mode !== 'exercise') this.modeBefore = this.mode;
+      this.mode = 'exercise'; this.waypoint = null; this.resetNav(); this.speed = 0;
+      if (!this.exerciser.start(c.kind, c.reps || 10)) { this.mode = this.modeBefore || 'follow'; return { ok: false, error: 'unknown exercise' }; }
+    } else if (c.type === 'stopExercise' && this.exerciser) { this.exerciser.stop(); }
+    else if (c.type === 'hunt') {
+      if (this.exerciser && this.exerciser.active) this.exerciser.stop();
+      if (this.mode !== 'hunt') this.modeBefore = this.mode === 'exercise' ? (this.modeBefore || 'follow') : this.mode;
+      this.mode = 'hunt'; this.waypoint = null; this.resetNav(); this.huntKills = 0; this.huntT = 0; this.huntRadius = c.radius || 90; this.huntMax = c.seconds || 150;
+    }
     else if (c.type === 'enable') this.setEnabled(!!c.value);
     else return { ok: false, error: 'unknown command' };
     return { ok: true, mode: this.mode };
@@ -160,17 +179,33 @@ export class GokuPartner {
     if (inCar) { this.group.visible = false; this.pos.set(hp.x, hp.y, hp.z); this.wasInCar = true; return; }
     if (this.wasInCar) { this.wasInCar = false; this.group.visible = true; this.placeNearHero(); }
 
+    // ---- exercising: stands in place, stops by itself when a zombie comes close
+    if (this.mode === 'exercise') {
+      const ex = this.exerciser;
+      if (!ex || !ex.active) { this.mode = this.modeBefore || 'follow'; }
+      else if (!ex.ending && !(this.workout && this.workout.noInterrupt)) {
+        const zl = this.zombies && this.zombies.zombies ? this.zombies.zombies : [];
+        for (const z of zl) { if (!z.pos || z.state === 'dead') continue; if (Math.hypot(z.pos.x - this.pos.x, z.pos.z - this.pos.z) < 11) { ex.stop(); this.workout && this.workout.emit({ type: 'interrupted', who: this.role, kind: ex.kind, n: ex.reps }); break; } }
+      }
+    }
     // ---- decide where to go
     let tx = this.pos.x, tz = this.pos.z, want = 0, attack = false, zt = null;
     if (this.attackCd > 0) this.attackCd -= dt;
     const dHero = Math.hypot(hp.x - this.pos.x, hp.z - this.pos.z);
-    if (this.mode === 'follow') {
+    if (this.mode === 'hunt') {
+      this.huntT += dt; zt = this.nearestZombieAny(this.huntRadius);
+      if (!zt || this.huntT > this.huntMax) { const kills = this.huntKills, why = zt ? 'time' : 'none'; this.mode = this.modeBefore && this.modeBefore !== 'hunt' ? this.modeBefore : 'follow'; this.onHuntEnd && this.onHuntEnd(this, kills, why); }
+      else {
+        tx = zt.pos.x; tz = zt.pos.z; const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
+        if (d < 1.7) { attack = true; want = 0; } else want = 5.6;
+      }
+    } else if (this.mode === 'follow') {
       zt = this.nearestZombie();
       if (zt) {
         tx = zt.pos.x; tz = zt.pos.z; const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
         if (d < 1.7) { attack = true; want = 0; } else want = 4.3;
       } else {
-        const a = hero.yaw + 2.4; tx = hp.x + Math.sin(a) * 3.2; tz = hp.z + Math.cos(a) * 3.2; const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
+        const a = hero.yaw + this.slot; tx = hp.x + Math.sin(a) * 3.2; tz = hp.z + Math.cos(a) * 3.2; const d = Math.hypot(tx - this.pos.x, tz - this.pos.z);
         // match the hero's pace and close the gap smoothly (hero run 4.2, sprint 6.8 m/s)
         want = d < 0.8 ? 0 : Math.min(7.4, Math.max(1.7, this.heroSpd + (d - 2.5) * 1.1));
       }
@@ -185,7 +220,7 @@ export class GokuPartner {
 
     // ---- steer (with a detour when stuck against something)
     let gx = tx, gz = tz;
-    if (!attack && this.mode !== 'hold') { const st = this.pathStep(tx, tz, dt); gx = st.x; gz = st.z; if (st.giveUp) { if (this.mode === 'follow') { this.stats.teleports++; this.note('partner_teleport', 'no walkable path to the hero for 6 s, teleported'); this.placeNearHero(); } else { this.stats.giveUps++; this.note('partner_gave_up', 'no walkable path to the target, picked a new one'); this.waypoint = null; } this.path.length = 0; this.noPathT = 0; } }
+    if (!attack && this.mode !== 'hold' && this.mode !== 'exercise') { const st = this.pathStep(tx, tz, dt); gx = st.x; gz = st.z; if (st.giveUp) { if (this.mode === 'follow') { this.stats.teleports++; this.note('partner_teleport', 'no walkable path to the hero for 6 s, teleported'); this.placeNearHero(); } else { this.stats.giveUps++; this.note('partner_gave_up', 'no walkable path to the target, picked a new one'); this.waypoint = null; } this.path.length = 0; this.noPathT = 0; } }
     let dx = gx - this.pos.x, dz = gz - this.pos.z; const dist = Math.hypot(dx, dz);
     let desiredYaw = dist > 0.05 ? Math.atan2(dx, dz) : this.yaw;
     if (attack && zt) desiredYaw = Math.atan2(zt.pos.x - this.pos.x, zt.pos.z - this.pos.z);
@@ -223,12 +258,14 @@ export class GokuPartner {
         this.hitDone = true; this.stats.zombieHits++;
         const dir = new THREE.Vector3(zt.pos.x - this.pos.x, 0, zt.pos.z - this.pos.z).normalize();
         zt.onHit(24, dir, new THREE.Vector3(zt.pos.x, 1.2, zt.pos.z), 'melee');
+        if (zt.state === 'dead') { this.stats.kills = (this.stats.kills || 0) + 1; if (this.mode === 'hunt') this.huntKills++; this.onKill && this.onKill(this, this.huntKills); }
       }
     }
 
     // ---- pose
     this.group.position.copy(this.pos); this.group.rotation.y = this.yaw;
     this.anim.update(dt, { horizontalSpeed: realSpeed, airTime: 0, verticalVelocity: 0, isCrouching: false, isSprinting: this.speed > 5.2, justJumped: false, yawDelta: this.yawRate * dt, forwardSpeed: realSpeed });
+    if (this.exerciser && this.exerciser.active) { this.exerciser.update(dt); this.exerciser.apply(); this.attackT = 0; }
     if (this.attackT > 0) { // simple strike: right arm swings forward and down
       const k = Math.sin(Math.min(1, (0.5 - this.attackT) / 0.5) * Math.PI);
       this.bones.RightArm.rotateX(-1.6 * k); this.bones.RightForeArm.rotateX(-0.5 * k); this.bones.Spine.rotateY(-0.25 * k);

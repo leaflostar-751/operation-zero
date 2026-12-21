@@ -16,7 +16,7 @@ Usage (stdlib only, Python 3.8+):
   python goku_upgrade.py --old "C:\\path\\to\\GOKU" --new "C:\\path\\to\\GOKU_StageF35.zip"          # shows the plan
   python goku_upgrade.py --old "C:\\path\\to\\GOKU" --new "C:\\path\\to\\GOKU_StageF35.zip" --apply  # does it
 """
-import argparse, datetime, fnmatch, hashlib, io, os, shutil, sys, zipfile
+import argparse, datetime, fnmatch, hashlib, io, os, re, shutil, sys, zipfile
 
 # learning data: add-only (never overwritten, never deleted)
 KEEP_DIRS = {"memory", "knowledge", "data", "state", "training", "retired", "repos_inbox", "user-data"}
@@ -26,6 +26,16 @@ SKIP_DIRS = {"logs", "reports", "backups", "evidence", "scratch", "_to_delete", 
 KEEP_ROOT = ["execution_traces.jsonl*", "ZERO_DEFECT_LEDGER*.json", "ledger_status.json", "apps_profiles.json", "*.old.json"]
 SKIP_ROOT = ["fails*.json", "full*.txt", "full*.xml", "led*.txt", "led*.xml", "both.json", "clusters.json", "eye_results_100.json", "bare_audit_summary.txt",
              "test_relative_summary.txt", "only_sandbox.json", "test.txt", "MANIFEST_SHA256.json"]
+
+
+# files that the OPERATION ZERO add-on (tools/goku-f35/install_oz_addon.py) puts into GOKU. They are not "obsolete", and the one block the add-on adds to
+# brain/task_agent.py must not make that file look "changed" (otherwise every upgrade would replace it, make a backup and the add-on would re-add the block).
+ADDON_FILES = {"brain/oz_qa.py", "config/oz.json"}
+_OZ_HOOK = re.compile(rb"# OZ-ADDON hook \(OPERATION ZERO skill\) - do not remove\r?\n.*?return f\"\[oz\] ruk gaya:[^\n]*\n", re.S)
+
+
+def without_addon(rel, data):
+    return _OZ_HOOK.sub(b"", data) if rel == "brain/task_agent.py" else data
 
 
 def sha(b):
@@ -83,7 +93,7 @@ def plan(old, src):
         new = src.read(rel)
         if not os.path.isfile(dst):
             rows.append(("ADD", rel, kind)); continue
-        same = sha(open(dst, "rb").read()) == sha(new)
+        same = sha(without_addon(rel, open(dst, "rb").read())) == sha(new)
         if same:
             rows.append(("SAME", rel, kind))
         elif kind == "code" or (kind == "config" and rel.endswith(".py")):
@@ -100,7 +110,7 @@ def obsolete(old, src):
         ds[:] = [d for d in ds if d not in SKIP_DIRS and d not in KEEP_DIRS and d != "__pycache__"] if rel_dir == "." else [d for d in ds if d != "__pycache__"]
         for f in fs:
             rel = f if rel_dir == "." else rel_dir + "/" + f
-            if classify(rel) == "code" and rel not in src.files:
+            if classify(rel) == "code" and rel not in src.files and rel not in ADDON_FILES:
                 out.append(rel)
     return sorted(out)
 

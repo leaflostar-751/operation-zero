@@ -1,0 +1,127 @@
+{
+ "about": "GOKU weather-audit memory: one entry per run, never rewritten.",
+ "runs": [
+  {
+   "date": "2026-12-05T15:21:15.306Z",
+   "label": "first weather audit (temperature model + wet + sway)",
+   "commit": "4c91a8e",
+   "verdicts": {
+    "daylightBrightness": "PASS",
+    "daylightContrast": "PASS",
+    "nightPlayable": "PASS",
+    "visibility": "PASS",
+    "weatherDiffersFromClear": "PASS",
+    "tempRange": "PASS",
+    "tempDailyCycle": "PASS",
+    "rainCools": "PASS",
+    "temperatureChangesLook": "PASS",
+    "wet:walls+roofs": "PASS",
+    "wet:roads": "PASS",
+    "wet:ground": "PASS",
+    "wet:vehicles": "PASS",
+    "wet:people": "FAIL",
+    "wet:props/other": "WARN",
+    "wind:trees": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "cells": 36,
+    "minDayLuma": 93.5,
+    "minNightLuma": 10.9,
+    "minVisibilityM": 123
+   }
+  },
+  {
+   "date": "2026-12-05T15:27:27.218Z",
+   "label": "weather audit 2 (wet strengths per surface, night check)",
+   "commit": "4c91a8e",
+   "verdicts": {
+    "daylightBrightness": "PASS",
+    "daylightContrast": "PASS",
+    "nightPlayable": "WARN",
+    "visibility": "PASS",
+    "weatherDiffersFromClear": "PASS",
+    "tempRange": "PASS",
+    "tempDailyCycle": "PASS",
+    "rainCools": "PASS",
+    "temperatureChangesLook": "PASS",
+    "wet:walls+roofs": "PASS",
+    "wet:roads": "PASS",
+    "wet:ground": "PASS",
+    "wet:vehicles": "PASS",
+    "wet:people": "FAIL",
+    "wet:props/other": "FAIL",
+    "wind:trees": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "cells": 36,
+    "minDayLuma": 92.5,
+    "minNightLuma": 10.9,
+    "minVisibilityM": 123
+   }
+  },
+  {
+   "date": "2026-12-06T02:18:14.272Z",
+   "label": "final lap OZ-033",
+   "commit": "d780211",
+   "verdicts": {
+    "daylightBrightness": "PASS",
+    "daylightContrast": "PASS",
+    "nightPlayable": "WARN",
+    "visibility": "PASS",
+    "weatherDiffersFromClear": "PASS",
+    "tempRange": "PASS",
+    "tempDailyCycle": "PASS",
+    "rainCools": "PASS",
+    "temperatureChangesLook": "PASS",
+    "nightLamps": "PASS",
+    "wet:walls+roofs": "PASS",
+    "wet:roads": "PASS",
+    "wet:ground": "PASS",
+    "wet:vehicles": "PASS",
+    "wet:people": "FAIL",
+    "wet:props/other": "WARN",
+    "wind:trees": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "cells": 36,
+    "minDayLuma": 92.2,
+    "minNightLuma": 11.4,
+    "minVisibilityM": 123
+   }
+  },
+  {
+   "date": "2026-12-06T13:19:06.336Z",
+   "label": "GOKU F35 oz",
+   "commit": "8a4cde7",
+   "verdicts": {
+    "daylightBrightness": "PASS",
+    "daylightContrast": "PASS",
+    "nightPlayable": "WARN",
+    "visibility": "PASS",
+    "weatherDiffersFromClear": "PASS",
+    "tempRange": "PASS",
+    "tempDailyCycle": "PASS",
+    "rainCools": "PASS",
+    "temperatureChangesLook": "PASS",
+    "nightLamps": "PASS",
+    "wet:walls+roofs": "PASS",
+    "wet:roads": "PASS",
+    "wet:ground": "PASS",
+    "wet:vehicles": "PASS",
+    "wet:people": "FAIL",
+    "wet:props/other": "WARN",
+    "wind:trees": "PASS",
+    "consoleErrors": "PASS"
+   },
+   "key": {
+    "cells": 36,
+    "minDayLuma": 92.4,
+    "minNightLuma": 11.3,
+    "minVisibilityM": 123
+   }
+  }
+ ]
+}

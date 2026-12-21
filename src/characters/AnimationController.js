@@ -156,6 +156,7 @@ export class AnimationController {
       forwardSpeed = horizontalSpeed
     } = info;
 
+    this.restoreCleanPose();
     if (this.landTimer > 0) this.landTimer -= dt;
 
     const airborne = justJumped || airTime > 0.12;
@@ -196,7 +197,7 @@ export class AnimationController {
 
     // Speed-matched playback so feet never skate
     if (this.currentAction) {
-      const ref = (AnimationController.synthesized && AnimationController.SYNTH_SPEEDS[this.currentState]) || AUTHORED_SPEEDS[this.currentState];
+      const ref = (this.refSpeeds && this.refSpeeds[this.currentState]) || (AnimationController.synthesized && AnimationController.SYNTH_SPEEDS[this.currentState]) || AUTHORED_SPEEDS[this.currentState];
       if (ref) {
         const matched = THREE.MathUtils.clamp(horizontalSpeed / ref, 0.55, 1.75);
         // moving backwards relative to the body: play the walk/run clip in reverse so the legs
@@ -210,6 +211,25 @@ export class AnimationController {
     }
 
     this.mixer.update(dt);
+    this.captureCleanPose();
+  }
+
+  /**
+   * THE 'CURLED-UP HERO' FIX. Three.js only writes a bone when the clip value CHANGED since its last write. Constant tracks
+   * (crouch spine, idle legs ...) are therefore written once and never again, while foot IK, the weapon pose and the pickup pose
+   * rotate the same bones after the mixer every frame: the extra rotation piled up (measured: spine 99 degrees after 2 s of crouching).
+   * So: remember the pose the mixer left, and put it back at the start of the next frame, before the mixer runs.
+   */
+  captureCleanPose() {
+    if (!this._clean) {
+      this._clean = [];
+      for (const b of new Set(Object.values(this.bones || {}))) if (b && b.isObject3D) this._clean.push({ b, q: new THREE.Quaternion(), p: b === this.bones.Hips ? new THREE.Vector3() : null });
+    }
+    for (const c of this._clean) { c.q.copy(c.b.quaternion); if (c.p) c.p.copy(c.b.position); }
+  }
+  restoreCleanPose() {
+    if (!this._clean) return;
+    for (const c of this._clean) { c.b.quaternion.copy(c.q); if (c.p) c.b.position.copy(c.p); }
   }
 
   /**
@@ -412,3 +432,20 @@ export class AnimationController {
 }
 AnimationController.SYNTH_SPEEDS = {};
 AnimationController.synthesized = false;
+
+/**
+ * Registers every state on `anim`: real Mixamo locomotion (idle / walk / run / sprint, baked onto the game skeleton) when the soldier file
+ * is loaded, the built-in procedural clips for everything else (jump, fall, land, crouch, turn ...) and for everything when it is not.
+ */
+AnimationController.registerAll = function registerAll(anim, bones, specs, real) {
+  const synth = AnimationController.createSynthesizedMixamoClips(bones);
+  const speeds = {};
+  for (const spec of specs) {
+    const r = real && real.clips[spec.state];
+    anim.registerClip(spec.state, r || synth[spec.state], spec.once);
+    if (r && real.speeds[spec.state]) speeds[spec.state] = real.speeds[spec.state];
+  }
+  anim.refSpeeds = speeds;
+  return !!(real && Object.keys(real.clips).length);
+};
+

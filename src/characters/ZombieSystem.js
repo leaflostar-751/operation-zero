@@ -1,6 +1,7 @@
 import { MAP_BOUNDS } from '../world/CityData.js';
 import * as THREE from 'three';
 import { buildHumanoid, characterShadowRange } from './CharacterBuilder.js';
+import { nightLevel } from '../world/DayPhase.js';
 
 const TAU = Math.PI * 2;
 const _e = new THREE.Euler();
@@ -88,6 +89,7 @@ class Zombie {
     this.fallDir = dir && dir.z < 0 ? -1 : 1;
     this.sys.kills += 1;
     this.sys.combat.kills += 1;
+    if (this.sys.onDeath) { try { this.sys.onDeath(this); } catch (_) { /* a listener must never break the zombie */ } }
     // free the collider and the combat target now: a corpse must neither block, be shot, nor be punched,
     // and must not leak physics bodies / target entries while it lies there
     if (this.phys) this.sys.physics.removeEntry(this.phys);
@@ -574,6 +576,34 @@ export class ZombieSystem {
     this.hurtT = 0;
     this.respawnT = 0;
     this.maxZombies = 14;
+    this.weather = null;            // set by main: the night brings zombies, the day takes them away
+    this.nightT = 2; this.nightStats = { spawned: 0, removed: 0 };
+  }
+
+  /** NIGHT LIFE (fixed step): from 18:30 on, zombies keep coming out of the dark 30-55 m from the hero (up to ~9 extra at full night);
+   *  in daylight the ones that came with the night are taken away once they are far from him. Zombies that were placed by hand stay. */
+  updateNight(dt) {
+    const w = this.weather; if (!w) return;
+    const lvl = nightLevel(w.hour);
+    const want = Math.round(lvl * 9);
+    this.maxZombies = 14 + Math.round(lvl * 6);
+    const mine = this.zombies.filter((q) => q.night && q.state !== 'dead' && !q.remove);
+    this.nightT -= dt;
+    if (this.nightT <= 0) {
+      this.nightT = lvl > 0.7 ? 3 : 6;
+      if (mine.length < want) {
+        const h = this.hero.position;
+        for (let k = 0; k < 10; k++) {
+          const a = Math.random() * TAU, d = 30 + Math.random() * 25;
+          const x = clampX(h.x + Math.sin(a) * d), z = clampZ(h.z + Math.cos(a) * d);
+          if (this.city?.hitsBuilding?.(x, z)) continue;
+          const zb = this.spawnZombie(x, z, { runner: Math.random() < 0.15 });
+          if (zb) { zb.night = true; zb.wanderYaw = Math.atan2(h.x - x, h.z - z); zb.wanderGo = true; zb.wanderT = 6; this.nightStats.spawned++; }
+          break;
+        }
+      }
+    }
+    if (lvl < 0.05) for (const z of mine) { const d = Math.hypot(z.pos.x - this.hero.position.x, z.pos.z - this.hero.position.z); if (d > 45 && z.state !== 'attack') { z.remove = true; this.nightStats.removed++; } }
   }
 
   spawnZombie(x, z, opts = {}) {
@@ -656,6 +686,7 @@ export class ZombieSystem {
     this.time += dt;
     for (const z of this.zombies) z.update(dt);
     for (const c of this.civilians) if (!c.removed) c.update(dt);
+    this.updateNight(dt);
 
     if (this.respawnT > 0) {
       this.respawnT -= dt;
@@ -663,9 +694,8 @@ export class ZombieSystem {
         const h = this.hero;
         h.health = h.maxHealth;
         h.teleportTo(0, 0, 4, 0);
-        this.combat.ammo = 30;
-        this.combat.reserve = 120;
-        this.combat.reloadT = -1;
+        if (this.combat.refillAll) this.combat.refillAll();
+        else { this.combat.ammo = 30; this.combat.reserve = 120; this.combat.reloadT = -1; }
         this.combat.melee = null;
       }
     }
