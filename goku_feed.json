@@ -1,0 +1,110 @@
+{
+  "about": "GOKU / Claude ke asli kaam ki list. Har entry git history se hai.",
+  "entries": [
+    {
+      "id": "OZ-049",
+      "date": "2026-12-20",
+      "status": "bana, software graphics par test hua",
+      "title": "Chat se pushup, ghar udana, zombie marna",
+      "detail": "Chat mein likho: \"pushups laga pullups laga\", \"ye wala ghar redesign kar, ye wala bomb se uda\", \"pehle zombies mar do\". GOKU aur APEX ginti ke saath karte hain, bomb se pehle apni doori batate hain, zombie aaye to pehle usse nipatte hain. Naam aur bubble ab kareeb se screen nahi bharte."
+    },
+    {
+      "id": "OZ-048",
+      "date": "2026-12-19",
+      "status": "bana, software graphics par test hua",
+      "title": "Chat export: apni poori chat Claude ko bhejo",
+      "detail": "Chat mein \"export\" likho (ya export wala button dabao). Tumhare sare sawal, GOKU/APEX ke jawab aur masle ek text mein aate hain, jo samajh nahi aaya uspe [SAMAJH NAHI AAYA] likha hota hai. Copy dabao aur Claude ke chat mein paste karo, wahi dekh kar sab theek hoga."
+    },
+    {
+      "id": "OZ-047",
+      "date": "2026-12-19",
+      "status": "bana, software graphics par test hua",
+      "title": "Chat ab kaam karta hai: dikhao, report, masle, khud-jaanch",
+      "detail": "Chat mein \"lab dikhao\" ya \"gaadi dikhao\" likho: neeli roshni asli jagah par lagti hai aur GOKU wahan chalta hai. \"report\" likho: game ki 80 cheezein asli duniya se milti hain (insaan ka qad, gaadi ki lambai aur speed, banduk ka reload aur nishana, log aur zombie ki raftaar, FPS) aur jo range se bahar ho wo BUG block mein aata hai: naapa, asli duniya, farq, kaise theek. GOKU khud bhi game shuru hone par, subah aur shaam ko jaanch karta hai, naya masla milte hi pin par laal bindi aati hai. Chat live AI nahi hai, code theek asli GOKU (Claude) karta hai."
+    },
+    {
+      "id": "OZ-046",
+      "date": "2026-12-19",
+      "status": "bana, software graphics par test hua",
+      "title": "Gaadi mein baithna aur utarna theek kiya",
+      "detail": "11 gaadiyon mein 3 tarah se baithne/utarne par 33 test: sir chhat se nikalna, pair zameen ke neeche jana aur utarte waqt jhatka, sab theek. Darwaza kholne ka animation nahi hai kyunki gaadi ek hi mesh hai; uske liye asli gaadi ke model chahiye."
+    },
+    {
+      "id": "OZ-045",
+      "date": "2026-12-19",
+      "status": "bana, software graphics par test hua",
+      "title": "Banduk ki dukaan, asli nishana, dono haath banduk par",
+      "detail": "6 banduk, 5 jagah attachment (optic, muzzle, barrel, underbarrel, magazine), armory mein E dabao. Goli ab asli jaisi: har banduk ka apna failao (MOA), goli wahin lagti hai jahan crosshair hai, shotgun ka pattern asli jitna. Dono haath banduk par theek, 86 poses mein koi masla nahi. Banduk ke model abhi code se bane hain; asli GLB model lagane se zyada detail aayegi."
+    },
+    {
+      "id": "OZ-044",
+      "date": "2026-12-15",
+      "status": "bana, software graphics par test hua",
+      "title": "Smart chat, antidote story, missions, roz badalte NPC kaam, lambe din",
+      "detail": "Chat mein likho to GOKU/APEX samajh kar jawab dete hain, masla naap kar ticket banate hain aur aapas mein baat karte hain. Zombie se namoona, 3 crates, lab mein APEX antidote banati hai, E dabane par zombie wapas insaan. 7 missions, Journal (J), har din logon ka alag kaam, din 20 real minute ka. Chat live AI nahi hai, rules se chalta hai."
+    },
+    {
+      "id": "OZ-043",
+      "date": "2026-12-13",
+      "status": "bana, software graphics par test hua",
+      "title": "Din mein log, raat mein zombies; GOKU aur APEX aapas mein baat karte hain",
+      "detail": "Din mein NPC sadak par chalte hain, shaam ko apne ghar ka darwaza dhoondh kar andar jate hain, raat ko zombies aate hain, subah log wapas nikalte hain. GOKU aur APEX sir ke upar bubble mein aur dono chat pages mein baat karte hain; GOKU khud naap kar masle likhta hai (jaise ek doosre se takrate ghar). Asli GPU/phone par abhi test nahi hua."
+    },
+    {
+      "id": "OZ-041a",
+      "date": "2026-12-12",
+      "status": "bana, software graphics par test hua",
+      "title": "Asli characters ab game mein default",
+      "detail": "Hero = suit wala insaan, GOKU = soldier, APEX = larki (naya partner). Purane code-wale log sirf tab aate hain jab asli model files na milen ya ?chars=off ho. Asli GPU / phone par abhi test nahi hua."
+    },
+    {
+      "id": "OZ-041b",
+      "date": "2026-12-12",
+      "status": "bana",
+      "title": "GOKU chat box + pin",
+      "detail": "C H A T likho ya pin dabao. 2 page: GOKU, APEX. Abhi live AI nahi: commands (follow, hold, night...) karta hai, baaqi likha hua inbox mein save hota hai."
+    },
+    {
+      "id": "OZ-040",
+      "date": "2026-12-10",
+      "status": "bana, preview mein",
+      "title": "Professional insaan models game ke skeleton par",
+      "detail": "Mixamo / Ready Player Me ke models game ke chalne, bhaagne aur hathiyaar wale skeleton ko follow karte hain."
+    },
+    {
+      "id": "OZ-039",
+      "date": "2026-12-09",
+      "status": "bana, emulated phone par test",
+      "title": "Phone mode: CAR button aur HUD theek",
+      "detail": "Gaadi mein baithne ka CAR button, chalate waqt BRAKE/NITRO, aur screen par cheezen ek doosre ke upar nahi."
+    },
+    {
+      "id": "OZ-037",
+      "date": "2026-12-07",
+      "status": "bana, CI se pass",
+      "title": "Plot ki deewarein solid, collider audit",
+      "detail": "Deewaron ke aar-paar chalna band; collider_audit ab har run mein chalta hai."
+    },
+    {
+      "id": "OZ-036",
+      "date": "2026-12-07",
+      "status": "bana",
+      "title": "Baarish mein log geele hote hain",
+      "detail": "Baarish mein logon ka rang gehra aur chamakdar hota hai."
+    },
+    {
+      "id": "OZ-035",
+      "date": "2026-12-07",
+      "status": "bana, naap ke saath",
+      "title": "Raat ko khidkiyon mein roshni",
+      "detail": "Naye map ki raat pehle se roshan, khidkiyan jalti hain."
+    },
+    {
+      "id": "OZ-033",
+      "date": "2026-12-05",
+      "status": "bana",
+      "title": "Hawa mein khade darakht zameen par",
+      "detail": "Imaaraton ke andar ke darakht 600 se 0; aapas mein takrate dhaanche 1847 se 1."
+    }
+  ]
+}

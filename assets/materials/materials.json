@@ -1,0 +1,46 @@
+{
+ "size": 512,
+ "materials": {
+  "asphalt_new": {
+   "tile": 3.0,
+   "note": "fresh road asphalt: fine aggregate",
+   "albedo": 0.2186046689748764
+  },
+  "asphalt_worn": {
+   "tile": 4.0,
+   "note": "faded asphalt: cracks, a repair patch, oil stain",
+   "albedo": 0.33627238869667053
+  },
+  "concrete_pale": {
+   "tile": 4.0,
+   "note": "pale concrete slab with joints (Crestview roads, kerbs)",
+   "albedo": 0.6242674250172228
+  },
+  "gravel": {
+   "tile": 2.0,
+   "note": "gravel shoulder / track",
+   "albedo": 0.41380366794240886
+  },
+  "dirt": {
+   "tile": 3.0,
+   "note": "dirt road / farm ground",
+   "albedo": 0.3286810005218885
+  },
+  "paving": {
+   "tile": 1.2,
+   "note": "interlocking brick footpath",
+   "albedo": 0.41502758860588074
+  },
+  "grass": {
+   "tile": 2.0,
+   "note": "grass / planted median, with dry patches",
+   "albedo": 0.3207782208919525
+  },
+  "plaster": {
+   "tile": 2.0,
+   "note": "neutral stucco, tinted per house; vertical grime streaks",
+   "tint": true,
+   "albedo": 0.8521559834480286
+  }
+ }
+}
