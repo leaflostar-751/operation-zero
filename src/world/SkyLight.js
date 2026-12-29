@@ -1,7 +1,7 @@
 // Real-sky ambient light (image-based lighting) that follows the game clock.
 // Five CC0 Poly Haven HDRIs (public/assets/hdri/ibl/*.exr, ~0.7 MB in total) are blended on the GPU for the current hour,
 // turned into a PMREM and used as scene.environment. Only ambient light and reflections come from them: the visible sky is the
-// weather system's own dome, and the sun/moon are still the directional light (the bright sun disc inside each HDRI is clipped,
+// weather system's own sky layer, and the sun/moon are still the directional light (the bright sun disc inside each HDRI is clipped,
 // otherwise the sun would light the scene twice). Each HDRI is turned so its own sun sits in the game's sun direction.
 // If any file is missing, init() returns false and the game keeps its old procedural environment.
 import * as THREE from 'three';
