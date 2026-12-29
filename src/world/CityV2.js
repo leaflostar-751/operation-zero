@@ -150,6 +150,16 @@ function mergeGeos(list) {
   g.computeBoundingSphere(); return g;
 }
 
+
+const OZ_PERTURB = `
+vec3 ozPerturb(vec3 vpos, vec3 N, vec2 uv, vec3 mn, float k) {
+  vec3 q0 = dFdx(vpos), q1 = dFdy(vpos); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
+  vec3 q1p = cross(q1, N), q0p = cross(N, q0);
+  vec3 T = q1p * s0.x + q0p * s1.x, B = q1p * s0.y + q0p * s1.y;
+  float det = max(dot(T, T), dot(B, B)); float sc = det == 0.0 ? 0.0 : inversesqrt(det);
+  return normalize(T * (mn.x * k * sc) + B * (mn.y * k * sc) + N * mn.z);
+}`;
+
 export class CityV2 {
   constructor(scene, physics, tierConfig, renderer) {
     this.scene = scene; this.physics = physics; this.tier = tierConfig; this.renderer = renderer;
@@ -161,7 +171,7 @@ export class CityV2 {
     try { const o = JSON.parse(localStorage.getItem('oz_world_changes_v1') || '{}'); for (const k of Object.keys(o)) this.changes.set(k, o[k]); } catch (_) { /* storage may be blocked */ }
     this._t = 0; this._tt = 0; this._tf = { x: 1e9, z: 1e9 };
     // weather / temperature inputs shared with the shaders (set by WeatherSystem through setClimate): wind sways the trees, wetness darkens and glosses every surface
-    this.env = { uTime: { value: 0 }, uWind: { value: 0.25 }, uWinOn: { value: 0 }, uWinGlow: { value: 1.25 } }; this._wet = 0; this._wetMats = [];
+    this.env = { uTime: { value: 0 }, uWind: { value: 0.25 }, uWinOn: { value: 0 }, uWinGlow: { value: 1.25 }, uPbr: { value: ({ LOW: 0, MEDIUM: 0.7 })[tierConfig?.name] ?? 1 } }; this._wet = 0; this._wetMats = [];
     this.treeGeos = null;
   }
 
@@ -177,12 +187,13 @@ export class CityV2 {
     this.lib = await loadMaterialLibrary(assetUrl('/assets/materials/'), { anisotropy: Math.min(8, this.renderer.capabilities.getMaxAnisotropy()) });
     this._buildGround(); this._buildMaterials(); this._buildTreePool(); this.props = new PropPools(this.group); this._buildParks();
     this.houseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
-    const plaster = this.lib.get('plaster').map;   // world-space (triplanar) plaster grain over the vertex colours: walls stop looking like flat paint
+    const plasterMat = this.lib.get('plaster'), plaster = plasterMat.map, plasterN = plasterMat.normalMap;   // world-space (triplanar) plaster grain over the vertex colours: walls stop looking like flat paint
     this.houseMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uPlaster = { value: plaster }; sh.uniforms.uWinOn = this.env.uWinOn; sh.uniforms.uWinGlow = this.env.uWinGlow;   // shared objects: WeatherSystem -> setWindows() moves them
+      sh.uniforms.uPlaster = { value: plaster }; sh.uniforms.uPlasterN = { value: plasterN }; sh.uniforms.uPbr = this.env.uPbr; sh.uniforms.uWinOn = this.env.uWinOn; sh.uniforms.uWinGlow = this.env.uWinGlow;   // shared objects: WeatherSystem -> setWindows() moves them
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn; attribute float aLit; varying float vLit;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal; vLit = aLit;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uPlaster; varying vec3 vWp; varying vec3 vWn; varying float vLit; uniform float uWinOn, uWinGlow;
+uniform sampler2D uPlaster; uniform sampler2D uPlasterN; uniform float uPbr; varying vec3 vWp; varying vec3 vWn; varying float vLit; uniform float uWinOn, uWinGlow;
+${OZ_PERTURB}
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -194,7 +205,19 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   float st = vn(vec2((vWp.x + vWp.z) * 2.3, vWp.y * 0.18)), st2 = vn(vec2((vWp.x - vWp.z) * 0.45, vWp.y * 0.5));
   float splash = 1.0 - 0.38 * smoothstep(1.2, 0.0, vWp.y);
   grain *= mix(1.0, (0.84 + 0.22 * st) * (0.88 + 0.16 * st2) * splash, wall);
-  diffuseColor.rgb *= grain;`)
+  diffuseColor.rgb *= grain;
+  // OZ-050 PBR: micro-relief from the plaster normal map (3 planes), cavity darkening and rougher cavities; fades out with distance
+  float pk = uPbr * (1.0 - smoothstep(40.0, 110.0, length(vViewPosition)));
+  vec3 nA = texture2D(uPlasterN, vWp.zy / 2.0).xyz * 2.0 - 1.0, nB = texture2D(uPlasterN, vWp.xz / 2.0).xyz * 2.0 - 1.0, nC = texture2D(uPlasterN, vWp.xy / 2.0).xyz * 2.0 - 1.0;
+  float slope = length(nA.xy) * bw.x + length(nB.xy) * bw.y + length(nC.xy) * bw.z;
+  diffuseColor.rgb *= 1.0 - pk * 0.20 * smoothstep(0.35, 1.0, slope) * wall;`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor = clamp(roughnessFactor - pk * (0.12 * (1.0 - smoothstep(0.35, 1.0, slope)) - 0.04), 0.45, 1.0);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (pk > 0.01) {
+    vec3 vp = -vViewPosition;
+    normal = normalize(ozPerturb(vp, normal, vWp.zy / 2.0, nA, 0.5 * pk) * bw.x + ozPerturb(vp, normal, vWp.xz / 2.0, nB, 0.5 * pk) * bw.y + ozPerturb(vp, normal, vWp.xy / 2.0, nC, 0.5 * pk) * bw.z);
+  }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { // night windows: each pane has its own switch-on threshold (vLit); it glows when the share of lit windows (uWinOn) has passed it. Colour: tungsten to warm white, per pane.
     float on = step(0.002, vLit) * step(vLit, uWinOn);
@@ -235,10 +258,11 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     const mat = new THREE.MeshStandardMaterial({ map: dirt.map, roughness: 1, metalness: 0, color: 0xffffff });
     mat.userData.noShare = true; this.groundMat = mat;
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uGrass = { value: grass.map }; sh.uniforms.uSplat = { value: splat }; sh.uniforms.uSO = { value: new THREE.Vector4(I.x0, I.z0, I.w, I.h) };
+      sh.uniforms.uGrass = { value: grass.map }; sh.uniforms.uDirtN = { value: dirt.normalMap }; sh.uniforms.uGrassN = { value: grass.normalMap }; sh.uniforms.uPbr = this.env.uPbr; sh.uniforms.uSplat = { value: splat }; sh.uniforms.uSO = { value: new THREE.Vector4(I.x0, I.z0, I.w, I.h) };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uGrass; uniform sampler2D uSplat; uniform vec4 uSO; varying vec3 vWp;
+uniform sampler2D uGrass; uniform sampler2D uSplat; uniform vec4 uSO; varying vec3 vWp; uniform sampler2D uDirtN; uniform sampler2D uGrassN; uniform float uPbr;
+${OZ_PERTURB}
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <map_fragment>', `
@@ -257,7 +281,15 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   vec3 lush = vec3(0.80, 0.96, 0.80), dry = vec3(1.10, 1.02, 0.82);
   vec3 vary = mix(lush, dry, smoothstep(0.34, 0.70, pa));
   diffuseColor.rgb *= mix(vec3(0.93 + 0.14 * pa), vary * (0.82 + 0.34 * pa), gr);
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 0.62) * vec3(1.04, 1.0, 0.88), gr);   // dusty lawn, not neon`);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 0.62) * vec3(1.04, 1.0, 0.88), gr);   // dusty lawn, not neon`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { // OZ-050 PBR: ground micro-relief (dirt / grass normal maps by the painted splat), fades out with distance
+    float pkG = uPbr * (1.0 - smoothstep(30.0, 90.0, length(vViewPosition)));
+    if (pkG > 0.01) { vec2 nuv = vWp.xz / 2.5; vec3 gn = mix(texture2D(uDirtN, nuv).xyz, texture2D(uGrassN, nuv).xyz, gr) * 2.0 - 1.0;
+      normal = ozPerturb(-vViewPosition, normal, nuv, gn, 0.55 * pkG); }
+  }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor = clamp(roughnessFactor - 0.10 * (1.0 - gr) * (1.0 - smoothstep(30.0, 90.0, length(vViewPosition))), 0.6, 1.0);`);
     };
     // A single 14 km plane has huge triangles: their float32 depth interpolation error is centimetres, so the ground leaked over roads
     // (4 cm apart) at low camera angles. Use a 100 m grid patch that follows the camera instead (shader works in world coordinates).
