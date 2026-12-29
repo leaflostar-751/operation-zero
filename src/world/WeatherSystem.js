@@ -317,10 +317,15 @@ export class WeatherSystem {
     u.uCloud.value = st.cloud; u.uDay.value = day; u.uNight.value = night; u.uTime.value = this.time; u.uFlash.value = flick * 0.6; u.uWind.value = st.wind;
     this.sky.position.copy(this.camera.position);
 
+    // twilight glow: 1 at the horizon, gone once the sun is high or well below it (sky light still reaches the ground at dusk)
+    const glow = Math.exp(-(((e + 0.04) / 0.16) ** 2)) * (1 - st.cloud * 0.5);
+    this.twilightGlow = glow;
+    this.scene.userData.twilightGlow = glow;
+
     // sun / moon light
     const sun = this.world.sunLight;
     if (sun) {
-      const sunI = 2.8 * smooth(0, 0.25, e) * (0.25 + 0.75 * st.light);
+      const sunI = 2.8 * smooth(-0.01, 0.14, e) * (0.25 + 0.75 * st.light);   // low sun is strong: sunrise/sunset light the ground (was ramping up only after 14 deg)
       const moonI = 0.9 * smooth(0, 0.3, -e) * (0.62 + 0.38 * (1 - st.cloud));   // overcast night: cloud hides the moon but reflects the city's glow, so it dims less
       sun.intensity = Math.max(sunI, moonI);
       const dirSrc = e > 0 ? this._sunDir : this._moonDir;
@@ -335,10 +340,17 @@ export class WeatherSystem {
     if (hemi) {
       hemi.color.copy(this._zenith).lerp(this._tmpB.setRGB(1, 1, 1), 0.35);
       hemi.groundColor.copy(this._horizon).multiplyScalar(0.35);
-      hemi.intensity = (0.36 + 0.12 * day) * (0.55 + 0.45 * st.light + (0.15 - 0.15 * st.light) * (1 - day)) + flick * 2.2;   // at night a storm sky dims the fill less (city glow on cloud)   // night floor 0.2 -> 0.36 (GOKU weather_audit: 5 of 6 night pictures were under mean luma 20); daytime value unchanged
+      hemi.intensity = (0.36 + 0.12 * day) * (0.55 + 0.45 * st.light + (0.15 - 0.15 * st.light) * (1 - day)) + flick * 2.2 + 0.5 * glow;   // at night a storm sky dims the fill less (city glow on cloud)   // night floor 0.2 -> 0.36 (GOKU weather_audit: 5 of 6 night pictures were under mean luma 20); daytime value unchanged
     }
     const tierEnv = this.world.tierConfig?.envMapIntensity ?? 1;
-    this.scene.environmentIntensity = tierEnv * (0.26 + 0.74 * smooth(-0.2, 0.3, e)) * (0.45 + 0.55 * st.light) + flick * 0.8;
+    const sl = this.world.skyLight;
+    if (sl?.ready) {
+      sl.update(h, this._sunDir, snap);
+      // the real sky maps already get darker at dusk and at night, so only a light extra dimming is needed here
+      this.scene.environmentIntensity = tierEnv * (0.62 + 0.38 * smooth(-0.2, 0.3, e)) * (0.5 + 0.5 * st.light) * (1 + 0.8 * glow) + flick * 0.8;
+    } else {
+      this.scene.environmentIntensity = tierEnv * (0.26 + 0.74 * smooth(-0.2, 0.3, e)) * (0.45 + 0.55 * st.light) + flick * 0.8;
+    }
 
     // fog follows the horizon colour; thicker in bad weather and at night
     const fog = this.scene.fog;

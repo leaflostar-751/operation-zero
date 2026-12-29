@@ -635,7 +635,7 @@ float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
   /** Flat ground/road surfaces mirror the sky at grazing angles (asphalt looked like the tan horizon). Give them their own, weaker
    *  environment response: material.envMap + envMapIntensity follow scene.environmentIntensity (weather/night) * 0.35. */
   _tuneEnv() {
-    const sc = this.scene; if (!sc.environment) return; const k = (sc.environmentIntensity ?? 1) * 0.35;
+    const sc = this.scene; if (!sc.environment) return; const k = (sc.environmentIntensity ?? 1) * (0.35 + 0.5 * (sc.userData.twilightGlow || 0));
     const list = [this.groundMat, ...Object.values(this.roadMat || {})];
     for (const m of list) { if (!m) continue; if (m.envMap !== sc.environment) { m.envMap = sc.environment; m.needsUpdate = true; } m.envMapIntensity = k; }
   }

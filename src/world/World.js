@@ -1,3 +1,4 @@
+import { SkyLight } from './SkyLight.js';
 import * as THREE from 'three';
 import { Scenery } from './Scenery.js';
 import { City } from './City.js';
@@ -43,6 +44,11 @@ export class World {
     this.scene.environment = envRT.texture;
     this.scene.environmentIntensity = this.tierConfig.envMapIntensity;
     pmremGenerator.dispose();
+    // Real-sky ambient light that follows the clock (falls back to the procedural environment above if its files are missing)
+    try {
+      this.skyLight = new SkyLight(this.renderer.instance, this.scene, this.assetLoader);
+      if (await this.skyLight.init(10, this._dir)) this.usingSkyLight = true; else this.skyLight = null;
+    } catch (e) { console.warn('[SkyLight] init failed', e); this.skyLight = null; }
 
     // 2. Sun with soft shadows that follow the hero (texel-snapped, see updateSun)
     this.sunLight = new THREE.DirectionalLight(0xfff4e0, 2.8);
