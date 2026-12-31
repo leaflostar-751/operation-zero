@@ -220,7 +220,14 @@ class Zombie {
       }
     }
     if (this.phys) this.phys.body.setNextKinematicTranslation({ x: this.pos.x, y: 0.9, z: this.pos.z });
-    this.phase += dt * (1.6 + this.moveSpeed * (this.runner ? 2.1 : 3.4));
+    // FOOT LOCK for the shamble: a planted foot must travel backwards at exactly the body speed. The thigh sweeps +-A, so the step rate is
+    // pi*v / (2*A*legLength). (The old rate was a guess and every foot slid 60-140 cm/s: zombies glided.)
+    this.stepPhase(dt);
+  }
+
+  stepPhase(dt) {
+    const A = (this.runner ? 0.75 : 0.42) * clamp01(this.moveSpeed / (this.runner ? 3 : 1.4));
+    this.phase += dt * (A > 0.04 ? Math.min(12, (Math.PI * this.moveSpeed) / (2 * A * 0.9)) : 1.6);
   }
 
   // ---------------------------------------------------------------------- per frame pose
@@ -265,10 +272,13 @@ class Zombie {
     const stride = (this.runner ? 0.75 : 0.42) * walk;
     const dragL = L > 0 ? 0.55 : 1;
     const dragR = L > 0 ? 1 : 0.55;
-    setRot(b.LeftUpLeg, -s * stride * dragL + 0.02, 0, 0.03);
-    setRot(b.RightUpLeg, s * stride * dragR + 0.02, 0, -0.03);
-    setRot(b.LeftLeg, Math.max(0, s) * 0.55 * walk * dragL + (L > 0 ? 0.15 * walk : 0.04), 0, 0);
-    setRot(b.RightLeg, Math.max(0, -s) * 0.55 * walk * dragR + (L > 0 ? 0.04 : 0.15 * walk), 0, 0);
+    // stance = the foot sweeps back at a CONSTANT speed (so it can stand still on the ground), swing = it lifts and comes forward again
+    const gait = (ph) => { const u = ((ph % TAU) + TAU) % TAU; return u < Math.PI ? { g: 1 - (2 * u) / Math.PI, lift: 0 } : { g: -1 + 2 * smooth((u - Math.PI) / Math.PI), lift: Math.sin(u - Math.PI) }; };
+    const gl = gait(this.phase), gr = gait(this.phase + Math.PI);
+    setRot(b.LeftUpLeg, -gl.g * stride * dragL + 0.02, 0, 0.03);
+    setRot(b.RightUpLeg, -gr.g * stride * dragR + 0.02, 0, -0.03);
+    setRot(b.LeftLeg, gl.lift * 0.55 * walk * dragL + (L > 0 ? 0.15 * walk : 0.04), 0, 0);
+    setRot(b.RightLeg, gr.lift * 0.55 * walk * dragR + (L > 0 ? 0.04 : 0.15 * walk), 0, 0);
     setRot(b.LeftFoot, 0.0, 0, 0);
     setRot(b.RightFoot, 0.0, 0, 0);
 

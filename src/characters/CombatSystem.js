@@ -1,3 +1,5 @@
+import { meleeChain } from './MotionPolish.js';
+import { feel } from '../core/CameraFeel.js';
 import * as THREE from 'three';
 import { buildGun } from './GunModels.js';
 import { Loadout, WEAPONS, falloff } from '../game/Guns.js';
@@ -605,6 +607,7 @@ export class CombatSystem {
       this.flashLight.intensity = 14 * st.flash;
     }
     this.audio.shot(st);
+    feel.shot(st);
     if (!shell) this.ejectCasing('brass');
 
     // recoil
@@ -887,14 +890,22 @@ export class CombatSystem {
     const u = m.t / m.dur;
     const bell = Math.sin(Math.PI * Math.min(1, u));
     t.v1.copy(t.side).negate();
+    const ch = meleeChain(m.type, u);
+    const dirSign = m.hand === 0 ? 1 : -1; // right punch twists left-to-right
+    // pelvis first; the legs counter-turn so the feet stay planted (the push comes from the ground)
+    if (b.Hips && ch.hips) {
+      rotateBoneAboutAxis(b.Hips, UP, ch.hips * dirSign);
+      if (b.LeftUpLeg) rotateBoneAboutAxis(b.LeftUpLeg, UP, -ch.hips * dirSign);
+      if (b.RightUpLeg) rotateBoneAboutAxis(b.RightUpLeg, UP, -ch.hips * dirSign);
+    }
     if (m.type === 'punch') {
-      const dirSign = m.hand === 0 ? 1 : -1; // right punch twists left-to-right
-      rotateBoneAboutAxis(b.Spine, UP, 0.35 * bell * dirSign);
-      rotateBoneAboutAxis(b.Spine1, UP, 0.3 * bell * dirSign);
-      rotateBoneAboutAxis(b.Spine1, t.v1, 0.1 * bell);
+      rotateBoneAboutAxis(b.Spine, UP, ch.spine * dirSign);
+      rotateBoneAboutAxis(b.Spine1, UP, ch.spine1 * dirSign);
+      if (b.Neck) rotateBoneAboutAxis(b.Neck, UP, ch.neck * dirSign);
+      rotateBoneAboutAxis(b.Spine1, t.v1, ch.pitch);
     } else {
-      rotateBoneAboutAxis(b.Spine, t.v1, -0.28 * bell);
-      rotateBoneAboutAxis(b.Spine1, t.v1, -0.2 * bell);
+      rotateBoneAboutAxis(b.Spine, t.v1, ch.lean);
+      rotateBoneAboutAxis(b.Spine1, t.v1, ch.lean1);
     }
   }
 

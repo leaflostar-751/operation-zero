@@ -184,6 +184,7 @@ export class CharacterController {
       this.animController.registerClip(spec.state, loadedClip || realClip || synthesizedClips[spec.state], spec.once);
     }
     this.animController.refSpeeds = refSpeeds;
+    this.animController.calibrate();      // measured foot-lock speeds for the clips that were just registered
     this.realMotion = !!(real && Object.keys(real.clips).length);
     if (missing.length) {
       console.info('[Hero] animation files not found, using built-in motion for:', missing.join(', '));
@@ -440,18 +441,34 @@ export class CharacterController {
     this.velocity.z += (moveDir.z * targetSpeed - this.velocity.z) * blend;
 
     let justJumped = false;
-    if (inputState.jumpJustPressed && this.isGrounded) {
+    // JUMP ANTICIPATION: the knees bend first (0.11 s standing, 0.06 s on the move), THEN the legs push off. Stamina is paid on the key press.
+    if (inputState.jumpJustPressed && this.isGrounded && !(this.jumpPrepT > 0)) {
       if (this.isCrouching) {
         this.setCrouchState(false);
       } else if (this.stamina >= 12) {
-        this.verticalVelocity = 5.4;
-        this.isGrounded = false;
-        justJumped = true;
+        this.jumpPrepT = 1e-4;
+        this.jumpPrepDur = this.smoothedSpeed > 3 ? 0.06 : 0.11;
         this.stamina = Math.max(0, this.stamina - 12);
       }
     }
+    let jumpPrep = 0;
+    if (this.jumpPrepT > 0) {
+      this.jumpPrepT += dt;
+      jumpPrep = Math.min(1, this.jumpPrepT / this.jumpPrepDur);
+      if (!this.isGrounded) { this.jumpPrepT = 0; jumpPrep = 0; }          // the ground went away during the wind-up: no jump
+      else if (this.jumpPrepT >= this.jumpPrepDur) {
+        this.verticalVelocity = 5.4;
+        this.isGrounded = false;
+        justJumped = true;
+        this.jumping = true;
+        this.jumpPrepT = 0; jumpPrep = 0;
+      }
+    }
+    this._jumpPrep = jumpPrep;
 
-    this.verticalVelocity -= 14.5 * dt;
+    // HANG TIME: near the top of a jump gravity is a little weaker, so the body hangs there for a moment before it comes down
+    const hang = this.jumping && Math.abs(this.verticalVelocity) < 1.6 ? 0.55 : 1;
+    this.verticalVelocity -= 14.5 * hang * dt;
     if (this.verticalVelocity < -22) this.verticalVelocity = -22;
 
     const vyPrev = this.verticalVelocity;
@@ -472,6 +489,7 @@ export class CharacterController {
       this.verticalVelocity = -0.5;
     }
     this.airTime = this.isGrounded ? 0 : this.airTime + dt;
+    if (this.isGrounded) this.jumping = false;
 
     const centerOffset = this.activeHalfHeight + this.capsuleRadius;
     const cur = this.rigidBody.translation();
@@ -536,6 +554,8 @@ export class CharacterController {
         isCrouching: this.isCrouching,
         isSprinting: this.isSprinting,
         justJumped,
+        jumpPrep: this._jumpPrep || 0,
+        yawRate: (() => { let d = this.yaw - (this._yawPrev ?? this.yaw); while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; this._yawPrev = this.yaw; return d / Math.max(dt, 1e-4); })(),
         yawDelta,
         // signed speed along the facing direction: negative = moving backwards relative to the body
         forwardSpeed: this.velocity.x * Math.sin(this.yaw) + this.velocity.z * Math.cos(this.yaw)

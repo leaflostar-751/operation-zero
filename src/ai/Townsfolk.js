@@ -256,7 +256,7 @@ export class Townsfolk {
       if (n.say) { n.say.t -= dt; if (n.say.t <= 0) { disposeTag(n.say.sprite); n.say = null; n.tag = null; n.tagText = ''; } }
       this.updateTag(n, far);
       const sp = n.speed;
-      n.anim.update(dt, { horizontalSpeed: sp, airTime: 0, verticalVelocity: 0, isCrouching: false, isSprinting: sp > 5.2, justJumped: false, yawDelta: n.yawRate, forwardSpeed: sp });
+      n.anim.update(dt, { horizontalSpeed: sp, airTime: 0, verticalVelocity: 0, isCrouching: false, isSprinting: sp > 5.2, justJumped: false, yawRate: n.yawRate / Math.max(dt, 1e-4), yawDelta: n.yawRate, forwardSpeed: sp });
     }
   }
 

@@ -1,3 +1,4 @@
+import { feel } from './core/CameraFeel.js';
 import * as THREE from 'three';
 import { QUALITY_TIERS, detectDefaultQualityTier } from './core/QualityConfig.js';
 import { Renderer } from './core/Renderer.js';
@@ -359,6 +360,7 @@ class OperationZeroApp {
 
     if (this.hero.landImpact) {
       this.cameraController.kick = Math.max(this.cameraController.kick || 0, this.hero.landImpact);
+      feel.land(this.hero.landImpact);
       this.hero.landImpact = 0;
     }
     this.hero.applyInterpolation(alpha);
@@ -392,7 +394,16 @@ class OperationZeroApp {
       this.updatePlayerHUD();
     }
 
+    { // camera feel (shake / FOV kick / bob): put on just before drawing, taken off right after
+      const h = this.hero, vs = this.vehicles;
+      const hp = h.health;
+      if (this._lastHp !== undefined && hp < this._lastHp - 0.5 && hp > 0) feel.hurt(this._lastHp - hp);
+      this._lastHp = hp;
+      feel.update(dt, { speed: Math.hypot(h.velocity.x, h.velocity.z), sprint: h.isSprinting, grounded: h.isGrounded, inVehicle: !!(vs && vs.mode !== 'foot'), aim: !!this.combat.aiming, firstPerson: this.cameraController.mode === 'FIRST_PERSON' });
+      if (!this.map3d?.on && !this.debugCam) feel.apply(this.camera);
+    }
     this.postProcessing.render(dt, elapsed);
+    feel.restore(this.camera);
     this.debugOverlay.update(dt);
   }
 

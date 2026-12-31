@@ -1,3 +1,4 @@
+import { feel } from '../core/CameraFeel.js';
 import { applyWetness } from '../world/Wetness.js';
 import * as THREE from 'three';
 import { MAP_BOUNDS } from '../world/CityData.js';
@@ -343,7 +344,7 @@ export class VehicleSystem {
     if (av && this.mode === 'driving' && av.lastImpact > (av.bike ? 9 : 19)) {
       // hard crash: damage, and a bike throws the rider off
       hero.health = Math.max(1, hero.health - av.lastImpact * (av.bike ? 2.2 : 1.1));
-      this.sys_shake = 1.0;
+      this.sys_shake = 1.0; feel.crash(av.lastImpact);
       if (av.bike || av.lastImpact > 26) this.beginExit(true);
     }
 
@@ -515,7 +516,7 @@ export class VehicleSystem {
           if (vin > 6 && v.collisionCooldown <= 0) {
             v.collisionCooldown = 0.3;
             this.combat.audio.thud();
-            this.sys_shake = 0.25 + Math.min(0.6, vin / 25);
+            this.sys_shake = 0.25 + Math.min(0.6, vin / 25); feel.crash(vin);
           }
         }
       }
@@ -569,7 +570,7 @@ export class VehicleSystem {
         const wx = nx * cs + nz * sn, wz = -nx * sn + nz * cs; // normal local -> world
         v.pos.x += wx * pen; v.pos.z += wz * pen; px += wx * pen; pz += wz * pen;
         const vin = v.vel.x * wx + v.vel.z * wz;
-        if (vin < 0) { v.vel.x -= wx * vin * 1.25; v.vel.z -= wz * vin * 1.25; v.speed *= 0.6; if (-vin > 5 && v.collisionCooldown <= 0) { v.collisionCooldown = 0.3; v.lastImpact = Math.max(v.lastImpact || 0, -vin); v.health = Math.max(0, v.health - (-vin - 5) * 1.6); this.combat.audio.thud(); this.sys_shake = 0.25 + Math.min(0.6, -vin / 25); } }
+        if (vin < 0) { v.vel.x -= wx * vin * 1.25; v.vel.z -= wz * vin * 1.25; v.speed *= 0.6; if (-vin > 5 && v.collisionCooldown <= 0) { v.collisionCooldown = 0.3; v.lastImpact = Math.max(v.lastImpact || 0, -vin); v.health = Math.max(0, v.health - (-vin - 5) * 1.6); this.combat.audio.thud(); this.sys_shake = 0.25 + Math.min(0.6, -vin / 25); feel.crash(-vin); } }
       }
     }
   }

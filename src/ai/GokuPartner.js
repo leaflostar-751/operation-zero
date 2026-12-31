@@ -264,7 +264,7 @@ export class GokuPartner {
 
     // ---- pose
     this.group.position.copy(this.pos); this.group.rotation.y = this.yaw;
-    this.anim.update(dt, { horizontalSpeed: realSpeed, airTime: 0, verticalVelocity: 0, isCrouching: false, isSprinting: this.speed > 5.2, justJumped: false, yawDelta: this.yawRate * dt, forwardSpeed: realSpeed });
+    this.anim.update(dt, { horizontalSpeed: realSpeed, airTime: 0, verticalVelocity: 0, isCrouching: false, isSprinting: this.speed > 5.2, justJumped: false, yawRate: this.yawRate, yawDelta: this.yawRate * dt, forwardSpeed: realSpeed });
     if (this.exerciser && this.exerciser.active) { this.exerciser.update(dt); this.exerciser.apply(); this.attackT = 0; }
     if (this.attackT > 0) { // simple strike: right arm swings forward and down
       const k = Math.sin(Math.min(1, (0.5 - this.attackT) / 0.5) * Math.PI);

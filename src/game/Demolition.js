@@ -3,6 +3,7 @@
 //   phases (bomb)    : walk -> plant -> fuse (8 s, beeps, everybody leaves) -> boom (flash, shockwave, debris, smoke, rubble; the house leaves the world)
 //   phases (redesign): walk -> pull down (dust) -> build (fence + rising frame + progress sign, 24 s) -> done (dust, new house)
 // The world change is real: CityV2.demolish()/redesign() remove or replace the house mesh AND its collision, and are kept in the browser.
+import { feel } from '../core/CameraFeel.js';
 import * as THREE from 'three';
 
 const FUSE = 8, BUILD = 24;
@@ -119,6 +120,7 @@ export class Demolition {
     const hd = Math.hypot(this.hero.position.x - x, this.hero.position.z - z); let hurt = 0;
     if (hd < 22 && this.zombies && this.zombies.hurtHero) { hurt = Math.round(70 * Math.pow(1 - hd / 22, 1.2)); if (hurt > 0) this.zombies.hurtHero(hurt, null); }
     if (this.cameraController) this.cameraController.kick = Math.max(this.cameraController.kick || 0, 0.9 * Math.max(0, 1 - hd / 45));
+    feel.blast(hd, 1);
     this.emit({ type: 'boom', house: h, who: j.who, killed, hurt, heroDist: Math.round(hd), destroyed: !!info });
   }
   boom(x, y, z, H, size) {
