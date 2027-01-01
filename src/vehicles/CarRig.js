@@ -9,7 +9,7 @@ import { MeshBuilder } from '../world/HouseKit.js';
  * - wheels are separate meshes (spin + Ackermann steer), tyres + rims + discs
  * - glass is a real transparent material, so the interior (seats, dashboard, steering wheel) is visible through the windows
  * - tail lamps / headlamps are their own emissive materials (brake light + headlight glow)
- * - right-hand drive (Pakistan): driver on the vehicle's right (-x), door on the right.
+ * - right-hand drive (local traffic rule): driver on the vehicle's right (-x), door on the right.
  */
 export const RIG_INFO = {
   hatch: { name: 'City Hatch', kind: 'car', blurb: 'Small family hatchback' },

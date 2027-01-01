@@ -1,0 +1,361 @@
+{
+ "date": "2026-12-06T13:15:36.430Z",
+ "label": "GOKU F35 oz",
+ "counts": {
+  "buildings": 17358,
+  "trees": 42643,
+  "arterialRoads": 29,
+  "speciesUsed": 17,
+  "typesUsed": 9
+ },
+ "verdicts": [
+  {
+   "id": "buildingOverlap",
+   "status": "PASS",
+   "text": "0 overlapping pairs (0 deeper than 1 m)"
+  },
+  {
+   "id": "buildingOnRoad",
+   "status": "PASS",
+   "text": "0 buildings reach into an arterial carriageway"
+  },
+  {
+   "id": "buildingTouchingKerb",
+   "status": "PASS",
+   "text": "0 buildings within 1 m of the kerb"
+  },
+  {
+   "id": "buildingInCanal",
+   "status": "PASS",
+   "text": "0 buildings in the canal"
+  },
+  {
+   "id": "buildingInPark",
+   "status": "PASS",
+   "text": "0 in parks, 0 in water"
+  },
+  {
+   "id": "treeOnRoad",
+   "status": "PASS",
+   "text": "0 trees stand in an arterial carriageway"
+  },
+  {
+   "id": "treeInsideBuilding",
+   "status": "PASS",
+   "text": "0 trees inside a building footprint"
+  },
+  {
+   "id": "treeInCanal",
+   "status": "PASS",
+   "text": "0 trees standing in the canal water"
+  },
+  {
+   "id": "treeOnPlotWall",
+   "status": "PASS",
+   "text": "0 trees stand on a compound wall line"
+  },
+  {
+   "id": "treeInEntrance",
+   "status": "PASS",
+   "text": "0 trees stand in a house entrance / gate approach"
+  },
+  {
+   "id": "treeInParkFeature",
+   "status": "PASS",
+   "text": "0 trees stand in a fountain / on a park path, plaza, bench or lamp spot {}"
+  },
+  {
+   "id": "treeInPondWater",
+   "status": "PASS",
+   "text": "0 trees stand in pond water"
+  },
+  {
+   "id": "plotWallOnRoad",
+   "status": "PASS",
+   "text": "0 compound walls reach into an arterial carriageway"
+  },
+  {
+   "id": "houseInsidePlotWall",
+   "status": "PASS",
+   "text": "0 house footprints cut through a neighbour's compound wall"
+  },
+  {
+   "id": "treesOnSameSpot",
+   "status": "PASS",
+   "text": "0 tree pairs closer than 50 cm"
+  },
+  {
+   "id": "alignmentRoads",
+   "status": "WARN",
+   "text": "69.4% of buildings near an arterial are within 10 deg of its direction"
+  },
+  {
+   "id": "alignmentBlocks",
+   "status": "PASS",
+   "text": "94.4% are within 10 deg of their nearest neighbour"
+  },
+  {
+   "id": "emptiness",
+   "status": "WARN",
+   "text": "34% of built-up 50 m cells hold nothing (bare ground)"
+  }
+ ],
+ "key": {
+  "overlapPairs": 0,
+  "onRoad": 0,
+  "kerb": 0,
+  "treeOnRoad": 0,
+  "treeInBuilding": 0,
+  "sameSpot": 0,
+  "treeOnPlotWall": 0,
+  "treeInEntrance": 0,
+  "plotWallOnRoad": 0,
+  "houseInPlotWall": 0,
+  "roadAlign10": 69.4,
+  "blockAlign10": 94.4,
+  "barePct": 34
+ },
+ "findings": {
+  "buildingOverlap": {
+   "byTypePair": {},
+   "pairs": 0,
+   "buildingsInvolved": 0,
+   "deeper_than_1m": 0,
+   "worst": []
+  },
+  "buildingOnRoad": {
+   "count": 0,
+   "worst": []
+  },
+  "buildingTouchingKerb": {
+   "count": 0,
+   "note": "footprint within 1 m of the carriageway edge",
+   "worst": []
+  },
+  "buildingInCanal": {
+   "count": 0,
+   "worst": []
+  },
+  "buildingInPark": {
+   "count": 0,
+   "worst": []
+  },
+  "buildingInWater": {
+   "count": 0,
+   "worst": []
+  },
+  "setback": {
+   "measured": 1733,
+   "medianFromKerbM": 24.6,
+   "under3m": 5,
+   "over25m": 854
+  },
+  "treeOnRoad": {
+   "count": 0,
+   "worst": []
+  },
+  "treeInsideBuilding": {
+   "count": 0,
+   "worst": []
+  },
+  "treeInCanal": {
+   "count": 0,
+   "worst": []
+  },
+  "treesOnSameSpot": {
+   "count": 0,
+   "worst": []
+  },
+  "treeOnPlotWall": {
+   "count": 0,
+   "worst": [],
+   "note": "tree trunk within 60 cm of a compound wall line (houses: 2167 walled)"
+  },
+  "treeInEntrance": {
+   "count": 0,
+   "worst": [],
+   "note": "tree or bush in the door path / garage forecourt / gate approach of a walled house"
+  },
+  "plotWallOnRoad": {
+   "count": 0,
+   "worst": [],
+   "note": "a corner of the 1.9 m wall reaches into an arterial carriageway"
+  },
+  "houseInsidePlotWall": {
+   "count": 0,
+   "worst": [],
+   "note": "another house footprint cuts through this house's wall rectangle"
+  },
+  "treeInParkFeature": {
+   "count": 0,
+   "worst": [],
+   "byWhy": {},
+   "note": "tree in a fountain, on a park path / plaza, or on a bench / lamp spot (parkPlan, not in the tile data)"
+  },
+  "treeInPondWater": {
+   "count": 0,
+   "worst": []
+  },
+  "alignment": {
+   "alongRoads": {
+    "measured": 1643,
+    "within5deg": 61.9,
+    "within10deg": 69.4,
+    "over20deg": 265,
+    "medianDeg": 1.2
+   },
+   "withNeighbours": {
+    "measured": 17023,
+    "within5deg": 77.7,
+    "within10deg": 94.4,
+    "medianDeg": 1.8
+   },
+   "worstAgainstRoad": [
+    {
+     "x": -1221,
+     "z": 33.6,
+     "road": "H1",
+     "type": "west_row",
+     "depth": 43.9
+    },
+    {
+     "x": -1204.9,
+     "z": 130.4,
+     "road": "H1",
+     "type": "west_row",
+     "depth": 43.2
+    },
+    {
+     "x": -909.5,
+     "z": 264.2,
+     "road": "MKT",
+     "type": "old_haveli",
+     "depth": 43
+    },
+    {
+     "x": -846.8,
+     "z": 289.1,
+     "road": "MKT",
+     "type": "old_haveli",
+     "depth": 42.3
+    },
+    {
+     "x": -1174.2,
+     "z": 96.2,
+     "road": "H1",
+     "type": "west_row",
+     "depth": 41.4
+    },
+    {
+     "x": -920.3,
+     "z": 157.3,
+     "road": "BR1",
+     "type": "old_haveli",
+     "depth": 41.3
+    }
+   ]
+  },
+  "emptiness": {
+   "builtUpCells50m": 7216,
+   "completelyBareCells": 2451,
+   "barePercent": 34,
+   "sampleCentres": [
+    [
+     -2525,
+     -125
+    ],
+    [
+     -2475,
+     -25
+    ],
+    [
+     -2425,
+     75
+    ],
+    [
+     -2425,
+     -475
+    ],
+    [
+     -2475,
+     -575
+    ],
+    [
+     -2525,
+     -675
+    ]
+   ]
+  },
+  "scale": {
+   "footprintOver60m": 0,
+   "footprintUnder3m": 0,
+   "over10floors": 0,
+   "byType": {
+    "west_row": {
+     "n": 9224,
+     "medianW": 9.6,
+     "medianD": 17.7,
+     "medianFloors": 3
+    },
+    "shop_row": {
+     "n": 900,
+     "medianW": 18,
+     "medianD": 12.3,
+     "medianFloors": 2
+    },
+    "apartment": {
+     "n": 436,
+     "medianW": 18.7,
+     "medianD": 18,
+     "medianFloors": 5
+    },
+    "farm_shed": {
+     "n": 315,
+     "medianW": 13.2,
+     "medianD": 7.2,
+     "medianFloors": 1
+    },
+    "bungalow": {
+     "n": 527,
+     "medianW": 8,
+     "medianD": 16.5,
+     "medianFloors": 2
+    },
+    "crest_classic": {
+     "n": 1017,
+     "medianW": 9.6,
+     "medianD": 16.5,
+     "medianFloors": 2
+    },
+    "grey_structure": {
+     "n": 636,
+     "medianW": 7.6,
+     "medianD": 16.5,
+     "medianFloors": 3
+    },
+    "crest_modern": {
+     "n": 1071,
+     "medianW": 8,
+     "medianD": 16.5,
+     "medianFloors": 2
+    },
+    "old_haveli": {
+     "n": 3232,
+     "medianW": 7.7,
+     "medianD": 10.4,
+     "medianFloors": 2
+    }
+   }
+  },
+  "counts": {
+   "buildings": 17358,
+   "trees": 42643,
+   "arterialRoads": 29,
+   "speciesUsed": 17,
+   "typesUsed": 9
+  },
+  "ground": {
+   "note": "buildings and trees sit on a flat y = 0 ground by construction; real-mesh ray tests live in the browser audit (OzDebug.audit.floatingTrees)"
+  }
+ }
+}

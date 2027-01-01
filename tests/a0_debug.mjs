@@ -19,6 +19,9 @@ check('door present with flag', await p.evaluate(() => typeof window.__OZ_DEBUG 
 // the game keeps running between the two snapshots (real physics settles the hero by a fraction of a millimetre, the camera follows), so positions are compared with a 1 cm tolerance; everything discrete (object count, health, collider count) must match exactly
 const snap = () => p.evaluate(() => { const a = window.__opzero; let n = 0; a.scene.traverse(() => n++); return { hero: a.hero.position.toArray(), cam: a.camera.position.toArray(), nodes: n, health: a.hero.health, col: window.__OZ_DEBUG ? window.__OZ_DEBUG.listObjects('collider').length : 0 }; });
 const TOL = 0.01, drift = (x, y) => Math.max(...x.map((v, i) => Math.abs(v - y[i])));
+// The live game now also adds and removes things by itself (townsfolk and their name labels, story items, the lab). The point of this test is that the
+// DEBUG QUERIES change nothing, so the game's own life is frozen for the two snapshots.
+await p.evaluate(() => { const a = window.__opzero; a.townsfolk.enabled = false; for (const k of [a.story, a.partnerTalk, a.partnerBrain, a.journal]) if (k) k.update = () => {}; });
 const before = await snap();
 const lists = await p.evaluate(() => { const d = window.__OZ_DEBUG; return { trees: d.listObjects('tree').length, colliders: d.listObjects('collider').length, vehicles: d.listObjects('vehicle').length, zombies: d.listObjects('zombie').length, player: d.playerState(), perf: d.perf() }; });
 check('lists objects', lists.trees > 0 && lists.colliders > 0 && lists.vehicles > 0, JSON.stringify({ trees: lists.trees, colliders: lists.colliders, vehicles: lists.vehicles, zombies: lists.zombies }));

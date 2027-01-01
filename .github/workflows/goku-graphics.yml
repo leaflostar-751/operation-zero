@@ -1,0 +1,40 @@
+# GOKU graphics audit: builds the game, opens it in headless Chromium at fixed camera markers, measures it and uploads the
+# report + contact sheet as a workflow artifact. Report only: it never pushes and never touches main.
+name: goku-graphics
+on:
+  pull_request:
+    paths: ['src/**', 'public/**', 'tools/goku-graphics/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the production build
+        run: |
+          nohup npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+      - name: Run the audit
+        run: node tools/goku-graphics/graphics_audit.mjs --url "http://localhost:4173/?oz_debug=1&map=v2" --label "CI ${{ github.sha }}" --commit "${GITHUB_SHA::7}" --out goku/graphics/latest
+      - name: Show the report in the job summary
+        if: always()
+        run: test -f goku/graphics/latest/graphics_report.md && cat goku/graphics/latest/graphics_report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goku-graphics-report
+          path: |
+            goku/graphics/latest/
+            goku/graphics_ledger.json

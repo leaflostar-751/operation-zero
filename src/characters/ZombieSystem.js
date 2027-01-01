@@ -1,6 +1,8 @@
 import { MAP_BOUNDS } from '../world/CityData.js';
 import * as THREE from 'three';
 import { buildHumanoid, characterShadowRange } from './CharacterBuilder.js';
+import { nightLevel } from '../world/DayPhase.js';
+import { audio } from '../audio/AudioManager.js';
 
 const TAU = Math.PI * 2;
 const _e = new THREE.Euler();
@@ -88,6 +90,7 @@ class Zombie {
     this.fallDir = dir && dir.z < 0 ? -1 : 1;
     this.sys.kills += 1;
     this.sys.combat.kills += 1;
+    if (this.sys.onDeath) { try { this.sys.onDeath(this); } catch (_) { /* a listener must never break the zombie */ } }
     // free the collider and the combat target now: a corpse must neither block, be shot, nor be punched,
     // and must not leak physics bodies / target entries while it lies there
     if (this.phys) this.sys.physics.removeEntry(this.phys);
@@ -218,7 +221,18 @@ class Zombie {
       }
     }
     if (this.phys) this.phys.body.setNextKinematicTranslation({ x: this.pos.x, y: 0.9, z: this.pos.z });
-    this.phase += dt * (1.6 + this.moveSpeed * (this.runner ? 2.1 : 3.4));
+    // FOOT LOCK for the shamble: a planted foot must travel backwards at exactly the body speed. The thigh sweeps +-A, so the step rate is
+    // pi*v / (2*A*legLength). (The old rate was a guess and every foot slid 60-140 cm/s: zombies glided.)
+    this.stepPhase(dt);
+  }
+
+  stepPhase(dt) {
+    const A = (this.runner ? 0.75 : 0.42) * clamp01(this.moveSpeed / (this.runner ? 3 : 1.4));
+    this.phase += dt * (A > 0.04 ? Math.min(12, (Math.PI * this.moveSpeed) / (2 * A * 0.9)) : 1.6);
+    // heel strike of the left foot at phase 0, of the right foot at phase PI: that is when the footstep sound plays
+    const k = Math.floor(this.phase / Math.PI);
+    if (this._stepK === undefined) this._stepK = k;
+    else if (k !== this._stepK) { this._stepK = k; if (this.moveSpeed > 0.4 && A > 0.04) audio.step('zombie', { x: this.pos.x, y: 0.05, z: this.pos.z }, this.moveSpeed); }
   }
 
   // ---------------------------------------------------------------------- per frame pose
@@ -263,10 +277,13 @@ class Zombie {
     const stride = (this.runner ? 0.75 : 0.42) * walk;
     const dragL = L > 0 ? 0.55 : 1;
     const dragR = L > 0 ? 1 : 0.55;
-    setRot(b.LeftUpLeg, -s * stride * dragL + 0.02, 0, 0.03);
-    setRot(b.RightUpLeg, s * stride * dragR + 0.02, 0, -0.03);
-    setRot(b.LeftLeg, Math.max(0, s) * 0.55 * walk * dragL + (L > 0 ? 0.15 * walk : 0.04), 0, 0);
-    setRot(b.RightLeg, Math.max(0, -s) * 0.55 * walk * dragR + (L > 0 ? 0.04 : 0.15 * walk), 0, 0);
+    // stance = the foot sweeps back at a CONSTANT speed (so it can stand still on the ground), swing = it lifts and comes forward again
+    const gait = (ph) => { const u = ((ph % TAU) + TAU) % TAU; return u < Math.PI ? { g: 1 - (2 * u) / Math.PI, lift: 0 } : { g: -1 + 2 * smooth((u - Math.PI) / Math.PI), lift: Math.sin(u - Math.PI) }; };
+    const gl = gait(this.phase), gr = gait(this.phase + Math.PI);
+    setRot(b.LeftUpLeg, -gl.g * stride * dragL + 0.02, 0, 0.03);
+    setRot(b.RightUpLeg, -gr.g * stride * dragR + 0.02, 0, -0.03);
+    setRot(b.LeftLeg, gl.lift * 0.55 * walk * dragL + (L > 0 ? 0.15 * walk : 0.04), 0, 0);
+    setRot(b.RightLeg, gr.lift * 0.55 * walk * dragR + (L > 0 ? 0.04 : 0.15 * walk), 0, 0);
     setRot(b.LeftFoot, 0.0, 0, 0);
     setRot(b.RightFoot, 0.0, 0, 0);
 
@@ -574,6 +591,34 @@ export class ZombieSystem {
     this.hurtT = 0;
     this.respawnT = 0;
     this.maxZombies = 14;
+    this.weather = null;            // set by main: the night brings zombies, the day takes them away
+    this.nightT = 2; this.nightStats = { spawned: 0, removed: 0 };
+  }
+
+  /** NIGHT LIFE (fixed step): from 18:30 on, zombies keep coming out of the dark 30-55 m from the hero (up to ~9 extra at full night);
+   *  in daylight the ones that came with the night are taken away once they are far from him. Zombies that were placed by hand stay. */
+  updateNight(dt) {
+    const w = this.weather; if (!w) return;
+    const lvl = nightLevel(w.hour);
+    const want = Math.round(lvl * 9);
+    this.maxZombies = 14 + Math.round(lvl * 6);
+    const mine = this.zombies.filter((q) => q.night && q.state !== 'dead' && !q.remove);
+    this.nightT -= dt;
+    if (this.nightT <= 0) {
+      this.nightT = lvl > 0.7 ? 3 : 6;
+      if (mine.length < want) {
+        const h = this.hero.position;
+        for (let k = 0; k < 10; k++) {
+          const a = Math.random() * TAU, d = 30 + Math.random() * 25;
+          const x = clampX(h.x + Math.sin(a) * d), z = clampZ(h.z + Math.cos(a) * d);
+          if (this.city?.hitsBuilding?.(x, z)) continue;
+          const zb = this.spawnZombie(x, z, { runner: Math.random() < 0.15 });
+          if (zb) { zb.night = true; zb.wanderYaw = Math.atan2(h.x - x, h.z - z); zb.wanderGo = true; zb.wanderT = 6; this.nightStats.spawned++; }
+          break;
+        }
+      }
+    }
+    if (lvl < 0.05) for (const z of mine) { const d = Math.hypot(z.pos.x - this.hero.position.x, z.pos.z - this.hero.position.z); if (d > 45 && z.state !== 'attack') { z.remove = true; this.nightStats.removed++; } }
   }
 
   spawnZombie(x, z, opts = {}) {
@@ -656,6 +701,7 @@ export class ZombieSystem {
     this.time += dt;
     for (const z of this.zombies) z.update(dt);
     for (const c of this.civilians) if (!c.removed) c.update(dt);
+    this.updateNight(dt);
 
     if (this.respawnT > 0) {
       this.respawnT -= dt;
@@ -663,9 +709,8 @@ export class ZombieSystem {
         const h = this.hero;
         h.health = h.maxHealth;
         h.teleportTo(0, 0, 4, 0);
-        this.combat.ammo = 30;
-        this.combat.reserve = 120;
-        this.combat.reloadT = -1;
+        if (this.combat.refillAll) this.combat.refillAll();
+        else { this.combat.ammo = 30; this.combat.reserve = 120; this.combat.reloadT = -1; }
         this.combat.melee = null;
       }
     }

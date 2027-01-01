@@ -1,0 +1,54 @@
+# GOKU "oz" skill in the cloud: GOKU itself (tools/goku-f35/oz_qa.py, the same file that lives inside GOKU F35 as brain/oz_qa.py) runs the audits
+# (world, then the browser audits model / lod / weather / graphics), re-checks the world data with its OWN independent Python code, remembers the
+# run, and prints the next job from goku/improvement_backlog.json. Report only: it never pushes and never touches main or the reports branch.
+name: goku-oz
+on:
+  pull_request:
+    paths: ['src/**', 'public/**', 'tools/goku-graphics/**', 'tools/goku-f35/**', 'goku/improvement_backlog.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-save --no-audit --no-fund playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the production build
+        run: |
+          nohup npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+      - name: GOKU self-test (the checkers must be able to FAIL)
+        env:
+          GOKU_HOME: ${{ runner.temp }}/goku
+        run: python tools/goku-f35/oz_qa.py selftest | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: GOKU oz loop
+        env:
+          GOKU_HOME: ${{ runner.temp }}/goku
+          OZ_REPO: ${{ github.workspace }}
+        run: |
+          python tools/goku-f35/oz_qa.py loop "http://localhost:4173/?oz_debug=1&map=v2" | tee oz_loop.txt
+          { echo '## GOKU oz loop'; echo '```'; cat oz_loop.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goku-oz-report
+          path: |
+            oz_loop.txt
+            ${{ runner.temp }}/goku/reports/oz/*.md
+            ${{ runner.temp }}/goku/memory/oz_runs.jsonl
+            goku/analysis/*.md
+            goku/analysis/*.json

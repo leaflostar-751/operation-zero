@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { MotionPolish } from './MotionPolish.js';
+import { FootLock } from './FootLock.js';
 
 export const ANIM_STATES = {
   IDLE: 'idle',
@@ -35,6 +37,12 @@ export class AnimationController {
     this.landTimer = 0;
     this.wasAirborne = false;
     this.peakFallSpeed = 0;
+    this.footLock = new FootLock(characterRoot, bonesMap);   // a planted foot stays where it landed
+    // the owner (hero / GOKU / APEX / townsperson) sets onFootstep(side, {x,y,z}, speed, state): called at the exact heel strike
+    this.onFootstep = null;
+    this.footLock.onPlant = (side, pos, spd) => { if (this.onFootstep) this.onFootstep(side, { x: pos.x, y: pos.y, z: pos.z }, this.currentState === 'crouch-walk' ? spd * 0.55 : spd, this.currentState); };
+    this.polish = new MotionPolish(bonesMap);      // lean into turns, landing absorb, jump prep (additive, on top of any clip)
+    this.plantPhase = {};                          // per state: where in the cycle the left foot lands (set by calibrate())
 
     // Lookup of the skeleton's real bone names for Mixamo retargeting
     this.boneNameLookup = new Map();
@@ -129,6 +137,16 @@ export class AnimationController {
     nextAction.enabled = true;
     if (oneShot) nextAction.reset();
     nextAction.setEffectiveWeight(1.0);
+    // Cycle to cycle (walk / run / sprint / crouch-walk): start the new cycle at the SAME point of the stride, so the foot that is on the
+    // ground stays the foot on the ground while the two poses blend. Without this the feet of two different phases are mixed (floating, sliding).
+    if (!oneShot && this.currentState && this.plantPhase[this.currentState] !== undefined && this.plantPhase[nextState] !== undefined && this.currentAction) {
+      const cd = this.currentAction.getClip().duration, nd = nextAction.getClip().duration;
+      const ph = ((this.currentAction.time % cd) + cd) % cd / cd;
+      const since = (((ph - this.plantPhase[this.currentState]) % 1) + 1) % 1;
+      nextAction.time = ((this.plantPhase[nextState] + since) % 1) * nd;
+    } else if (!oneShot && this.plantPhase[nextState] !== undefined && (!this.currentState || this.currentState === ANIM_STATES.IDLE || this.currentState === ANIM_STATES.CROUCH)) {
+      nextAction.time = this.plantPhase[nextState] * nextAction.getClip().duration;   // a walk from standstill starts with the left foot down
+    }
 
     if (this.currentAction) {
       this.currentAction.crossFadeTo(nextAction, fadeDuration, false);
@@ -153,9 +171,12 @@ export class AnimationController {
       isSprinting,
       justJumped,
       yawDelta,
-      forwardSpeed = horizontalSpeed
+      forwardSpeed = horizontalSpeed,
+      jumpPrep = 0
     } = info;
+    const yawRate = info.yawRate !== undefined ? info.yawRate : (dt > 1e-4 ? yawDelta / dt : 0);
 
+    this.restoreCleanPose();
     if (this.landTimer > 0) this.landTimer -= dt;
 
     const airborne = justJumped || airTime > 0.12;
@@ -171,6 +192,7 @@ export class AnimationController {
         // just touched down: only play the landing for a real fall, not a hop off a stair
         this.wasAirborne = false;
         if (this.peakFallSpeed > 3.5) this.landTimer = 0.3;
+        this.polish.land(this.peakFallSpeed, horizontalSpeed > 1.5);   // knees take the landing, moving or not
         this.peakFallSpeed = 0;
       }
 
@@ -196,9 +218,9 @@ export class AnimationController {
 
     // Speed-matched playback so feet never skate
     if (this.currentAction) {
-      const ref = (AnimationController.synthesized && AnimationController.SYNTH_SPEEDS[this.currentState]) || AUTHORED_SPEEDS[this.currentState];
+      const ref = (this.refSpeeds && this.refSpeeds[this.currentState]) || (AnimationController.synthesized && AnimationController.SYNTH_SPEEDS[this.currentState]) || AUTHORED_SPEEDS[this.currentState];
       if (ref) {
-        const matched = THREE.MathUtils.clamp(horizontalSpeed / ref, 0.55, 1.75);
+        const matched = THREE.MathUtils.clamp(horizontalSpeed / ref, 0.3, 2.0);
         // moving backwards relative to the body: play the walk/run clip in reverse so the legs
         // swing the right way (fixes the documented backward aim-strafe foot skating)
         const backwards = forwardSpeed < -0.35 * Math.max(horizontalSpeed, 0.01) && horizontalSpeed > 0.3
@@ -210,6 +232,74 @@ export class AnimationController {
     }
 
     this.mixer.update(dt);
+    this.captureCleanPose();
+    this.polish.apply(dt, { speed: horizontalSpeed, yawRate, grounded: !airborne, jumpPrep, crouching: isCrouching });
+    this.footLock.apply(dt, this.currentState, horizontalSpeed, !airborne);
+  }
+
+  /**
+   * FOOT LOCKING, step 1: find out how fast each walking / running clip REALLY moves its planted foot back under the pelvis (on this very
+   * skeleton), and where in the cycle the left foot lands. The playback speed is then speed / that value, so a planted foot stays where it
+   * is on the ground. (The old reference was averaged over a band that also contained the swinging foot, so it came out about 25% too low:
+   * every step slid 50-110 cm/s.) Takes a few milliseconds per body size, cached.
+   */
+  calibrate() {
+    const states = ['walk', 'run', 'sprint', 'crouch-walk'];
+    const hips = this.bones.Hips, lf = this.bones.LeftFoot, rf = this.bones.RightFoot;
+    if (!hips || !lf || !rf) return;
+    const key = hips.position.y.toFixed(3) + ':' + (this.bones.LeftLeg ? this.bones.LeftLeg.position.length().toFixed(3) : '0');
+    AnimationController._calib = AnimationController._calib || new Map();
+    const tmp = new THREE.AnimationMixer(this.root); const v = new THREE.Vector3(), hp = new THREE.Vector3();
+    this.refSpeeds = this.refSpeeds || {};
+    for (const st of states) {
+      const act = this.actions.get(st); if (!act) continue;
+      const clip = act.getClip(); const ck = `${key}:${st}:${clip.duration.toFixed(3)}:${clip.tracks.length}`;
+      let m = AnimationController._calib.get(ck);
+      if (!m) {
+        const n = Math.max(24, Math.round(clip.duration * 60)); const a = tmp.clipAction(clip); a.play();
+        const L = [], R = [];
+        for (let i = 0; i <= n; i++) {
+          tmp.setTime((i / n) * clip.duration); this.root.updateMatrixWorld(true);
+          hips.getWorldPosition(hp); this.root.worldToLocal(hp);
+          lf.getWorldPosition(v); this.root.worldToLocal(v); L.push([v.y, v.z - hp.z]);
+          rf.getWorldPosition(v); this.root.worldToLocal(v); R.push([v.y, v.z - hp.z]);
+        }
+        tmp.stopAllAction(); tmp.uncacheClip(clip);
+        const dt = clip.duration / n; let sum = 0, cnt = 0, plant = null;
+        for (const [feet, isLeft] of [[L, true], [R, false]]) {
+          const ymin = Math.min(...feet.map((f) => f[0]));
+          for (let i = 0; i < n; i++) {
+            const c0 = feet[i][0] < ymin + 0.03, c1 = feet[i + 1][0] < ymin + 0.03, back = (feet[i + 1][1] - feet[i][1]) / dt;
+            if (c0 && c1 && back < -0.05) { sum += -back; cnt++; }
+            if (isLeft && !c0 && c1 && plant === null) plant = (i + 1) / n;
+          }
+        }
+        m = { speed: cnt > 3 ? sum / cnt : 0, plant: plant === null ? 0 : plant };
+        AnimationController._calib.set(ck, m);
+      }
+      if (m.speed > 0.3) this.refSpeeds[st] = m.speed;
+      this.plantPhase[st] = m.plant;
+    }
+    tmp.uncacheRoot(this.root);
+    this.root.updateMatrixWorld(true);
+  }
+
+  /**
+   * THE 'CURLED-UP HERO' FIX. Three.js only writes a bone when the clip value CHANGED since its last write. Constant tracks
+   * (crouch spine, idle legs ...) are therefore written once and never again, while foot IK, the weapon pose and the pickup pose
+   * rotate the same bones after the mixer every frame: the extra rotation piled up (measured: spine 99 degrees after 2 s of crouching).
+   * So: remember the pose the mixer left, and put it back at the start of the next frame, before the mixer runs.
+   */
+  captureCleanPose() {
+    if (!this._clean) {
+      this._clean = [];
+      for (const b of new Set(Object.values(this.bones || {}))) if (b && b.isObject3D) this._clean.push({ b, q: new THREE.Quaternion(), p: b === this.bones.Hips ? new THREE.Vector3() : null });
+    }
+    for (const c of this._clean) { c.q.copy(c.b.quaternion); if (c.p) c.p.copy(c.b.position); }
+  }
+  restoreCleanPose() {
+    if (!this._clean) return;
+    for (const c of this._clean) { c.b.quaternion.copy(c.q); if (c.p) c.b.position.copy(c.p); }
   }
 
   /**
@@ -412,3 +502,21 @@ export class AnimationController {
 }
 AnimationController.SYNTH_SPEEDS = {};
 AnimationController.synthesized = false;
+
+/**
+ * Registers every state on `anim`: real Mixamo locomotion (idle / walk / run / sprint, baked onto the game skeleton) when the soldier file
+ * is loaded, the built-in procedural clips for everything else (jump, fall, land, crouch, turn ...) and for everything when it is not.
+ */
+AnimationController.registerAll = function registerAll(anim, bones, specs, real) {
+  const synth = AnimationController.createSynthesizedMixamoClips(bones);
+  const speeds = {};
+  for (const spec of specs) {
+    const r = real && real.clips[spec.state];
+    anim.registerClip(spec.state, r || synth[spec.state], spec.once);
+    if (r && real.speeds[spec.state]) speeds[spec.state] = real.speeds[spec.state];
+  }
+  anim.refSpeeds = speeds;
+  anim.calibrate();
+  return !!(real && Object.keys(real.clips).length);
+};
+
