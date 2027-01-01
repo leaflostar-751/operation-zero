@@ -38,6 +38,9 @@ export class AnimationController {
     this.wasAirborne = false;
     this.peakFallSpeed = 0;
     this.footLock = new FootLock(characterRoot, bonesMap);   // a planted foot stays where it landed
+    // the owner (hero / GOKU / APEX / townsperson) sets onFootstep(side, {x,y,z}, speed, state): called at the exact heel strike
+    this.onFootstep = null;
+    this.footLock.onPlant = (side, pos, spd) => { if (this.onFootstep) this.onFootstep(side, { x: pos.x, y: pos.y, z: pos.z }, this.currentState === 'crouch-walk' ? spd * 0.55 : spd, this.currentState); };
     this.polish = new MotionPolish(bonesMap);      // lean into turns, landing absorb, jump prep (additive, on top of any clip)
     this.plantPhase = {};                          // per state: where in the cycle the left foot lands (set by calibrate())
 

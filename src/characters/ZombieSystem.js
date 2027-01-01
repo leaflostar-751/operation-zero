@@ -2,6 +2,7 @@ import { MAP_BOUNDS } from '../world/CityData.js';
 import * as THREE from 'three';
 import { buildHumanoid, characterShadowRange } from './CharacterBuilder.js';
 import { nightLevel } from '../world/DayPhase.js';
+import { audio } from '../audio/AudioManager.js';
 
 const TAU = Math.PI * 2;
 const _e = new THREE.Euler();
@@ -228,6 +229,10 @@ class Zombie {
   stepPhase(dt) {
     const A = (this.runner ? 0.75 : 0.42) * clamp01(this.moveSpeed / (this.runner ? 3 : 1.4));
     this.phase += dt * (A > 0.04 ? Math.min(12, (Math.PI * this.moveSpeed) / (2 * A * 0.9)) : 1.6);
+    // heel strike of the left foot at phase 0, of the right foot at phase PI: that is when the footstep sound plays
+    const k = Math.floor(this.phase / Math.PI);
+    if (this._stepK === undefined) this._stepK = k;
+    else if (k !== this._stepK) { this._stepK = k; if (this.moveSpeed > 0.4 && A > 0.04) audio.step('zombie', { x: this.pos.x, y: 0.05, z: this.pos.z }, this.moveSpeed); }
   }
 
   // ---------------------------------------------------------------------- per frame pose

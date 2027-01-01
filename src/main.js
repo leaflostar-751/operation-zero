@@ -1,4 +1,5 @@
 import { feel } from './core/CameraFeel.js';
+import { audio } from './audio/AudioManager.js';
 import * as THREE from 'three';
 import { QUALITY_TIERS, detectDefaultQualityTier } from './core/QualityConfig.js';
 import { Renderer } from './core/Renderer.js';
@@ -168,6 +169,9 @@ class OperationZeroApp {
     this.testChecklist = new TestChecklist();
     this.minimap = new Minimap(this.world.city);
     this.weather = new WeatherSystem(this.scene, this.camera, this.world, this.activeTierName);
+    audio.surfaceAt = (x, z, y) => (this.world.city?.surfaceAt ? this.world.city.surfaceAt(x, z, y) : 'concrete');   // footsteps: what is under the foot
+    audio.wetness = () => (this.weather?.state?.wet || 0);
+    this.audio = audio;
     this.world.weather = this.weather;
     this.zombies.sense = this.weather.sense;
     this.weather.vehicles = this.vehicles;   // cars get wet (darker, glossier) in the rain
@@ -404,6 +408,7 @@ class OperationZeroApp {
     }
     this.postProcessing.render(dt, elapsed);
     feel.restore(this.camera);
+    audio.update(dt, this.camera);   // the ears follow the camera
     this.debugOverlay.update(dt);
   }
 

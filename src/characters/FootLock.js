@@ -17,11 +17,11 @@ export class FootLock {
   constructor(root, bones) {
     this.root = root; this.bones = bones; this.enabled = FootLock.enabled;
     this.legs = ['Left', 'Right'].map((side) => ({
-      up: bones[side + 'UpLeg'], knee: bones[side + 'Leg'], foot: bones[side + 'Foot'],
+      side, lastPlant: -9, up: bones[side + 'UpLeg'], knee: bones[side + 'Leg'], foot: bones[side + 'Foot'],
       locked: false, lx: 0, lz: 0, w: 0, base: null, prev: new THREE.Vector3(), havePrev: false
     }));
     this.hipsPrev = new THREE.Vector3(); this.havePrev = false; this.rootPrev = new THREE.Vector3();
-    this.stats = { locks: 0, maxCorrection: 0 };
+    this.stats = { locks: 0, plants: 0, maxCorrection: 0 }; this.clock = 0; this.onPlant = null;
     this.valid = this.legs.every((l) => l.up && l.knee && l.foot) && !!bones.Hips;
   }
 
@@ -29,14 +29,14 @@ export class FootLock {
   apply(dt, state, speed, grounded) {
     this.enabled = FootLock.enabled;
     if (!this.valid) return;
-    dt = Math.max(dt, 1e-4);
+    dt = Math.max(dt, 1e-4); this.clock += dt;
     this.root.updateMatrixWorld(true);
     this.root.getWorldPosition(_rp);
     this.bones.Hips.getWorldPosition(_hp);
     const teleported = this.havePrev && _rp.distanceTo(this.rootPrev) > 1.5;
     // pelvis speed over the ground (what a planted foot must NOT share)
     const vp = this.havePrev && !teleported ? Math.hypot(_hp.x - this.hipsPrev.x, _hp.z - this.hipsPrev.z) / dt : 0;
-    const active = this.enabled && grounded && LOCO.has(state) && speed > 0.35 && !teleported;
+    const active = grounded && LOCO.has(state) && speed > 0.35 && !teleported;   // plant detection runs even when the IK pin is switched off (footstep sounds need it)
     for (const leg of this.legs) {
       leg.foot.getWorldPosition(_p);
       const h = _p.y - _rp.y;
@@ -46,12 +46,15 @@ export class FootLock {
       const ref = Math.max(vp, 0.3), low = h < leg.base + 0.04;
       if (!active) { leg.locked = false; }
       else if (!leg.locked) {
-        if (low && fs < 0.4 * ref) { leg.locked = true; leg.lx = _p.x; leg.lz = _p.z; this.stats.locks++; }
+        if (low && fs < 0.4 * ref) {
+          leg.locked = true; leg.lx = _p.x; leg.lz = _p.z; this.stats.locks++;
+          if (this.onPlant && this.clock - leg.lastPlant > 0.16) { leg.lastPlant = this.clock; this.stats.plants++; this.onPlant(leg.side, _p, vp); }   // heel strike: the footstep sound fires here
+        }
       } else if (h > leg.base + 0.07 || fs > 0.8 * ref || Math.hypot(_p.x - leg.lx, _p.z - leg.lz) > 0.24) {
         leg.locked = false;
       }
       const drift = Math.hypot(_p.x - leg.lx, _p.z - leg.lz);
-      const tw = leg.locked ? (1 - sm(0.09, 0.2, drift)) * (1 - sm(leg.base + 0.04, leg.base + 0.07, h)) : 0;
+      const tw = leg.locked && this.enabled ? (1 - sm(0.09, 0.2, drift)) * (1 - sm(leg.base + 0.04, leg.base + 0.07, h)) : 0;
       leg.w += (tw - leg.w) * Math.min(1, dt * 30);
       if (leg.w > 0.02) {
         leg.foot.getWorldQuaternion(_fq);

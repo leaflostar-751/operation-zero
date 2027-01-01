@@ -15,6 +15,7 @@ import { phaseOf, nightLevel } from '../world/DayPhase.js';
 import { NavGrid } from './NavGrid.js';
 import { roleFor, dutyFor, lineFor } from '../game/Roles.js';
 import { makeTag, disposeTag } from '../ui/Tag3D.js';
+import { audio } from '../audio/AudioManager.js';
 
 const STATES = [['idle', false], ['walk', false], ['run', false], ['sprint', false], ['jump', true], ['fall', false], ['land', true], ['crouch', false], ['crouch-walk', false], ['turn', false]];
 const OUTFITS = ['executive', 'survivor', 'racer'];
@@ -61,6 +62,7 @@ export class Townsfolk {
     this.assetLoader.applyCharacterPBRMaterials(built.group);
     const group = new THREE.Group(); group.add(built.group); this.scene.add(group);
     const anim = new AnimationController(built.group, built.bones);
+    anim.onFootstep = (side, p, v) => audio.step('npc', p, v);
     AnimationController.registerAll(anim, built.bones, STATES.map(([state, once]) => ({ state, once })), realLocomotionClips(built.bones));
     anim.transitionTo('idle', 0.01);
     const n = {

@@ -297,6 +297,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
     const g = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200, 32, 32), mat);
     g.rotation.x = -Math.PI / 2; g.position.set(0, -0.04, 0); g.receiveShadow = true; g.name = 'ground'; g.frustumCulled = false;
     this.groundMesh = g; this.group.add(g);
+    this._splatPixels();   // read the painted colours now, so the first footsteps already know grass from dirt
   }
 
   _buildMaterials() {
@@ -565,6 +566,47 @@ float ph(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`
     return { c: best, road: which, np };
   }
   canalClearance(x, z) { return nearestOnPolyline(this.canal.sp, x, z).d - this.canal.w / 2; }
+
+  /**
+   * OZ-053: what is under a foot at (x,z)? 'asphalt' | 'concrete' | 'gravel' | 'dirt' | 'grass' | 'puddle' | 'wood'.
+   * Order: water (canal, ponds) -> road surface -> pavement edge of a road -> park lawn -> the painted ground colour (grass or dirt).
+   * Used by the footstep sounds, and by anything that wants to leave marks that depend on the ground (tyre tracks, dust).
+   */
+  surfaceAt(x, z, y = 0) {
+    if (y > 1.6) return 'concrete';                                    // on a roof or an upper floor
+    const I = this.index;
+    const rc = this.roadClearance(x, z);
+    if (rc.road && rc.c < 0) return 'asphalt';                        // the road itself (also a bridge over the canal)
+    if (this.canal.sp.length > 1 && this.canalClearance(x, z) < 0) return 'puddle';
+    if (!this._parkBB) {
+      this._parkBB = (I.parks || []).map((pk) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of pk.pts) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); } return [a, b, c, d]; });
+    }
+    for (let i = 0; i < this._parkBB.length; i++) {
+      const bb = this._parkBB[i]; if (x < bb[0] || x > bb[2] || z < bb[1] || z > bb[3]) continue;
+      const pts = I.parks[i].pts; let inside = false;
+      for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const xi = pts[a][0], zi = pts[a][1], xj = pts[b][0], zj = pts[b][1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside; }
+      if (inside) return I.parks[i].kind === 'water' ? 'puddle' : 'grass';
+    }
+    if (rc.road && rc.c < 2.4) return rc.road.type === 'main' ? 'concrete' : 'gravel';   // the verge / pavement beside a road
+    const px = this._splatPixels();
+    if (px) {
+      const S = I.splat, u = (x - S.x0) / S.w, v = (z - S.z0) / S.h;
+      if (u >= 0 && u < 1 && v >= 0 && v < 1) { const k = (Math.floor(v * px.h) * px.w + Math.floor(u * px.w)) * 4; return px.d[k + 1] - px.d[k] > 8 ? 'grass' : 'dirt'; }
+    }
+    return 'grass';
+  }
+  /** the painted ground colours as plain pixels (read once, lazily; null where there is no canvas, e.g. in node tests) */
+  _splatPixels() {
+    if (this._splatPx !== undefined) return this._splatPx;
+    this._splatPx = null;
+    if (typeof document === 'undefined') return null;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); this._splatPx = { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; } catch (e) { this._splatPx = null; this._splatFailed = true; }
+    };
+    img.src = this.base + this.index.splat.file; this._splatLoading = true;
+    return null;
+  }
 
   blockersNear(x, z, r) {
     const ix = Math.floor(x / TILE), iz = Math.floor(z / TILE), out = [], k0 = Math.floor(x / 12) + ',' + Math.floor(z / 12);

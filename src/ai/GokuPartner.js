@@ -12,6 +12,7 @@ import { buildHumanoid } from '../characters/CharacterBuilder.js';
 import { AnimationController } from '../characters/AnimationController.js';
 import { realLocomotionClips } from '../characters/ModelSkin.js';
 import { NavGrid } from './NavGrid.js';
+import { audio } from '../audio/AudioManager.js';
 
 const STATES = [['idle', false], ['walk', false], ['run', false], ['sprint', false], ['jump', true], ['fall', false], ['land', true], ['crouch', false], ['crouch-walk', false], ['turn', false]];
 const MAP = { minX: -1000, maxX: 1250, minZ: -480, maxZ: 740 };
@@ -43,6 +44,7 @@ export class GokuPartner {
     this.human = built; this.bones = built.bones;
     this.group = new THREE.Group(); this.group.add(built.group); this.scene.add(this.group);
     this.anim = new AnimationController(built.group, built.bones);
+    this.anim.onFootstep = (side, p, v) => audio.step('partner', p, v);
     AnimationController.registerAll(this.anim, built.bones, STATES.map(([state, once]) => ({ state, once })), realLocomotionClips(built.bones));
     this.anim.transitionTo('idle', 0.01);
     // name tag

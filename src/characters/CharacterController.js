@@ -5,6 +5,7 @@ import { buildHumanoid, OUTFIT_IDS, OUTFITS } from './CharacterBuilder.js';
 import { realLocomotionClips } from './ModelSkin.js';
 import { rotateBoneAboutAxis } from './TwoBoneIK.js';
 import { assetUrl } from '../utils/assetUrl.js';
+import { audio } from '../audio/AudioManager.js';
 
 const HERO_HEIGHT = 1.8;
 
@@ -170,6 +171,7 @@ export class CharacterController {
     this.normaliseModel();
 
     this.animController = new AnimationController(this.modelRoot, this.bones);
+    this.animController.onFootstep = (side, p, v) => audio.step('hero', p, v);
     const synthesizedClips = AnimationController.createSynthesizedMixamoClips(this.bones);
     const real = realLocomotionClips(this.bones);          // real motion-captured idle / walk / run baked onto the game skeleton (null if the file is missing)
     const refSpeeds = {};
@@ -621,6 +623,7 @@ export class CharacterController {
     this.modelHolder.visible = !wasFp;
 
     this.animController = new AnimationController(this.modelRoot, this.bones);
+    this.animController.onFootstep = (side, p, v) => audio.step('hero', p, v);
     AnimationController.registerAll(this.animController, this.bones, ANIM_SPECS, realLocomotionClips(this.bones));
     this.animController.transitionTo('idle', 0.01);
     this.rootGroup.updateMatrixWorld(true);

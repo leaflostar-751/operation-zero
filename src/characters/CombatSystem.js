@@ -1,5 +1,6 @@
 import { meleeChain } from './MotionPolish.js';
 import { feel } from '../core/CameraFeel.js';
+import { audio } from '../audio/AudioManager.js';
 import * as THREE from 'three';
 import { buildGun } from './GunModels.js';
 import { Loadout, WEAPONS, falloff } from '../game/Guns.js';
@@ -700,8 +701,11 @@ export class CombatSystem {
         }
       }
     }
-    if (kind === 'bullet') this.spawnImpact(hit.point, hit.normal, !!target);
+    if (kind === 'bullet') { this.spawnImpact(hit.point, hit.normal, !!target); audio.impact(hit.point, target ? 'flesh' : 'wall'); }
   }
+
+  /** someone else fired from `from` to `to`: plays the supersonic whizz if it passes close to the player (no enemy gunmen yet; GOKU/tests call it) */
+  incomingShot(from, to) { return audio.flyby(from, to); }
 
   spawnTracer(from, to, strength = 0.75) {
     const tr = this.tracers[this.tracerIdx++ % this.tracers.length];
